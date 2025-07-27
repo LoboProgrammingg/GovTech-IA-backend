@@ -1,0 +1,208 @@
+# =============================================================================
+# DOCKER COMPOSE - TESTES
+# Configuração otimizada para execução de testes automatizados
+# =============================================================================
+
+version: '3.8'
+
+services:
+  # -----------------------------------------------------------------------------
+  # BANCO DE DADOS POSTGRESQL PARA TESTES
+  # -----------------------------------------------------------------------------
+  db-test:
+    image: pgvector/pgvector:pg16
+    container_name: postgres_db_ia_test
+    restart: "no"
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_USER: test_user
+      POSTGRES_PASSWORD: test_password
+      POSTGRES_DB: ia_vector_test_db
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    volumes:
+      - postgres_data_test:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test_user -d ia_vector_test_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - ia-network-test
+
+  # -----------------------------------------------------------------------------
+  # REDIS PARA TESTES
+  # -----------------------------------------------------------------------------
+  redis-test:
+    image: redis:7-alpine
+    container_name: redis_ia_test
+    restart: "no"
+    ports:
+      - "6380:6379"
+    command: redis-server --appendonly no --requirepass test_redis_password
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - ia-network-test
+
+  # -----------------------------------------------------------------------------
+  # KEYCLOAK PARA TESTES
+  # -----------------------------------------------------------------------------
+  keycloak-test:
+    image: quay.io/keycloak/keycloak:24.0.2
+    container_name: keycloak_ia_test
+    restart: "no"
+    ports:
+      - "8081:8080"
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db-test:5432/keycloak_test_db
+      KC_DB_USERNAME: keycloak_test_user
+      KC_DB_PASSWORD: keycloak_test_pass
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "false"
+    command: start-dev
+    depends_on:
+      db-test:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - ia-network-test
+
+  # -----------------------------------------------------------------------------
+  # TESTES - APLICAÇÃO PRINCIPAL
+  # -----------------------------------------------------------------------------
+  test:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: dev
+    container_name: ia_test
+    restart: "no"
+    environment:
+      # Configurações da aplicação
+      ENVIRONMENT: test
+      DEBUG: "false"
+      HOST: 0.0.0.0
+      PORT: 8000
+      
+      # Banco de dados de teste
+      DATABASE_URL: postgresql://test_user:test_password@db-test:5432/ia_vector_test_db
+      
+      # Redis de teste
+      REDIS_URL: redis://:test_redis_password@redis-test:6379/0
+      
+      # Keycloak de teste
+      KEYCLOAK_URL: http://keycloak-test:8080
+      KEYCLOAK_REALM: ia-markdown-test
+      KEYCLOAK_CLIENT_ID: test-client
+      KEYCLOAK_CLIENT_SECRET: test-secret-key
+      KEYCLOAK_AUDIENCE: ia-markdown-test-api
+      
+      # Segurança de teste
+      SECRET_KEY: test-secret-key-for-testing-only
+      ACCESS_TOKEN_SECRET_KEY: test-access-token-secret
+      REFRESH_TOKEN_SECRET_KEY: test-refresh-token-secret
+      
+      # CORS para testes
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:8080,http://localhost:8000
+      
+      # Rate limiting para testes
+      RATE_LIMIT_PER_MINUTE: 10000
+      
+      # Logging para testes
+      LOG_LEVEL: WARNING
+      LOG_FORMAT: text
+      
+      # Configurações de teste
+      PYTEST_ADDOPTS: "--tb=short --strict-markers"
+      PYTEST_CURRENT_TEST: "true"
+    volumes:
+      - ../src:/app/src:ro
+      - ../tests:/app/tests:ro
+      - ../docs:/app/docs:ro
+      - ../configs:/app/configs:ro
+      - test_results:/app/test-results
+    depends_on:
+      db-test:
+        condition: service_healthy
+      redis-test:
+        condition: service_healthy
+      keycloak-test:
+        condition: service_healthy
+    networks:
+      - ia-network-test
+    command: >
+      sh -c "
+        echo 'Aguardando serviços ficarem prontos...' &&
+        sleep 10 &&
+        echo 'Executando testes...' &&
+        python -m pytest tests/ -v --cov=src --cov-report=html --cov-report=term-missing --cov-report=xml &&
+        echo 'Testes concluídos!'
+      "
+
+  # -----------------------------------------------------------------------------
+  # TESTES DE INTEGRAÇÃO
+  # -----------------------------------------------------------------------------
+  integration-test:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: dev
+    container_name: ia_integration_test
+    restart: "no"
+    environment:
+      ENVIRONMENT: test
+      DATABASE_URL: postgresql://test_user:test_password@db-test:5432/ia_vector_test_db
+      REDIS_URL: redis://:test_redis_password@redis-test:6379/0
+      KEYCLOAK_URL: http://keycloak-test:8080
+      SECRET_KEY: test-secret-key-for-testing-only
+    volumes:
+      - ../src:/app/src:ro
+      - ../tests:/app/tests:ro
+      - test_results:/app/test-results
+    depends_on:
+      db-test:
+        condition: service_healthy
+      redis-test:
+        condition: service_healthy
+      keycloak-test:
+        condition: service_healthy
+    networks:
+      - ia-network-test
+    command: >
+      sh -c "
+        echo 'Executando testes de integração...' &&
+        python -m pytest tests/test_integration/ -v &&
+        echo 'Testes de integração concluídos!'
+      "
+
+# -----------------------------------------------------------------------------
+# VOLUMES
+# -----------------------------------------------------------------------------
+volumes:
+  postgres_data_test:
+    driver: local
+  test_results:
+    driver: local
+
+# -----------------------------------------------------------------------------
+# REDES
+# -----------------------------------------------------------------------------
+networks:
+  ia-network-test:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.22.0.0/16 
