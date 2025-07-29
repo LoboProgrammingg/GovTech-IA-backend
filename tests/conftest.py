@@ -32,8 +32,8 @@ def mock_settings(monkeypatch):
         "cors_allowed_origins": "http://localhost:3000,http://localhost:8080",
         "environment": "test",
     }
-    
+
     for key, value in test_settings.items():
         monkeypatch.setenv(key.upper(), str(value))
-    
-    return test_settings 
+
+    return test_settings

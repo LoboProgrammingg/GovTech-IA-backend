@@ -8,14 +8,8 @@ DEFAULT_PIPELINE_CONFIGS = {
     "multi_vectorstore": {
         "model": "gemini-2.5-pro",
         "temperature": 0.2,
-        "max_output_tokens": 64000,
+        "max_output_tokens": 65536,
         "thinking_budget": 2000,
-    },
-    "single_vectorstore": {
-        "model": "gemini-1.5-pro",
-        "temperature": 0.3,
-        "max_output_tokens": 8192,
-        "thinking_budget": 3300,
     },
 }
 
@@ -56,11 +50,33 @@ def get_config(pipeline_type: str) -> Dict[str, Any]:
     return _current_configs.get(pipeline_type, {})
 
 
+def get_configurations() -> Dict[str, Any]:
+    """Retorna todas as configurações de pipeline."""
+    return _current_configs
+
+
+def get_configuration(pipeline_name: str) -> Dict[str, Any]:
+    """Retorna a configuração de um pipeline específico."""
+    return _current_configs.get(pipeline_name, {})
+
+
 def update_config(pipeline_type: str, new_config: Dict[str, Any]):
     if pipeline_type not in _current_configs:
         _current_configs[pipeline_type] = {}
     _current_configs[pipeline_type].update(new_config)
     save_configurations()
+
+
+def update_configuration(
+    pipeline_name: str, update_data: Dict[str, Any]
+) -> Dict[str, Any]:
+    """Atualiza a configuração de um pipeline específico."""
+    if pipeline_name not in _current_configs:
+        _current_configs[pipeline_name] = {}
+
+    _current_configs[pipeline_name].update(update_data)
+    save_configurations()
+    return _current_configs[pipeline_name]
 
 
 def reset_to_defaults():

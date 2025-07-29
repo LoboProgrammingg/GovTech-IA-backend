@@ -1,10 +1,14 @@
+from sqlalchemy import delete as sqlalchemy_delete
+from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import update as sqlalchemy_update, delete as sqlalchemy_delete
+
+from src.api.database import SessionLocal
+
 from ..models import User as UserModel
 from ..schemas.user import UserCreate, UserUpdate
-from src.api.database import SessionLocal
 from ..security import get_password_hash
+
 
 async def create_user(db: AsyncSession, user: UserCreate):
     hashed_password = get_password_hash(user.password)
@@ -20,17 +24,21 @@ async def create_user(db: AsyncSession, user: UserCreate):
     await db.refresh(db_user)
     return db_user
 
+
 async def get_user(db: AsyncSession, user_id: int):
     result = await db.execute(select(UserModel).where(UserModel.id == user_id))
     return result.scalar_one_or_none()
+
 
 async def get_user_by_email(db: AsyncSession, email: str):
     result = await db.execute(select(UserModel).where(UserModel.email == email))
     return result.scalar_one_or_none()
 
+
 async def get_users(db: AsyncSession, skip: int = 0, limit: int = 100):
     result = await db.execute(select(UserModel).offset(skip).limit(limit))
     return result.scalars().all()
+
 
 async def update_user(db: AsyncSession, user_id: int, user_update: UserUpdate):
     db_user = await get_user(db, user_id)
@@ -44,6 +52,7 @@ async def update_user(db: AsyncSession, user_id: int, user_update: UserUpdate):
     await db.commit()
     await db.refresh(db_user)
     return db_user
+
 
 async def delete_user(db: AsyncSession, user_id: int):
     db_user = await get_user(db, user_id)

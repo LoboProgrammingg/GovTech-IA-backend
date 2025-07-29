@@ -20,14 +20,13 @@ def test_chat_multi_endpoint_exists(client: TestClient):
     assert response.status_code == 401
 
 
-def test_chat_multi_with_valid_data(client: TestClient, sample_question, sample_session_id):
+def test_chat_multi_with_valid_data(
+    client: TestClient, sample_question, sample_session_id
+):
     """Testa o endpoint de chat multi com dados válidos"""
-    data = {
-        "pergunta": sample_question,
-        "session_id": sample_session_id
-    }
+    data = {"pergunta": sample_question, "session_id": sample_session_id}
     response = client.post("/chat/multi", data=data)
-    
+
     assert response.status_code == 401
 
 

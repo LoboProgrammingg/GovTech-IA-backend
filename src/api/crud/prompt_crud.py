@@ -20,7 +20,9 @@ def _load_prompts():
 def _save_prompts():
     try:
         with open(PROMPTS_FILE, "w", encoding="utf-8") as f:
-            json.dump([prompt.dict() for prompt in _prompts_cache.values()], f, indent=2)
+            json.dump(
+                [prompt.dict() for prompt in _prompts_cache.values()], f, indent=2
+            )
     except IOError:
         pass
 

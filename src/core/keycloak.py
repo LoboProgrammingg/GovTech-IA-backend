@@ -37,22 +37,22 @@ def get_public_key(token: str) -> str:
         if key["kid"] == unverified_header["kid"]:
             # Construir a chave pública no formato PEM
             import base64
+
             n = base64.urlsafe_b64decode(key["n"] + "==")
             e = base64.urlsafe_b64decode(key["e"] + "==")
-            
-            from cryptography.hazmat.primitives.asymmetric import rsa
+
             from cryptography.hazmat.primitives import serialization
-            
+            from cryptography.hazmat.primitives.asymmetric import rsa
+
             public_numbers = rsa.RSAPublicNumbers(
-                int.from_bytes(e, byteorder='big'),
-                int.from_bytes(n, byteorder='big')
+                int.from_bytes(e, byteorder="big"), int.from_bytes(n, byteorder="big")
             )
             public_key = public_numbers.public_key()
-            
+
             return public_key.public_bytes(
                 encoding=serialization.Encoding.PEM,
-                format=serialization.PublicFormat.SubjectPublicKeyInfo
-            ).decode('utf-8')
+                format=serialization.PublicFormat.SubjectPublicKeyInfo,
+            ).decode("utf-8")
     logger.warning(
         json.dumps(
             {
@@ -114,9 +114,7 @@ def require_roles(*roles):
                     }
                 )
             )
-            raise HTTPException(
-                status_code=403, detail="Permissão negada."
-            )
+            raise HTTPException(status_code=403, detail="Permissão negada.")
         return user
 
     return dependency

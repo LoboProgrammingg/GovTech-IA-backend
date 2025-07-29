@@ -10,17 +10,17 @@ from redis.asyncio import from_url
 from redis.exceptions import ConnectionError as RedisConnectionError
 
 from ..core.config import settings
-from .routers import auth, chat, documents, health, system, users
+from .routers import auth, chat, documents, health, system, tools, users
 from .utils.responses import error_response, success_response
 
 
 def setup_logging():
     """Configura o sistema de logging da aplicação."""
-    
+
     logging.getLogger("langchain_community.utils.math").setLevel(logging.ERROR)
     logging.getLogger("faiss").setLevel(logging.ERROR)
     logging.getLogger("pydantic").setLevel(logging.ERROR)
-    
+
     if settings.environment == "production":
 
         class JsonFormatter(logging.Formatter):
@@ -47,62 +47,87 @@ def setup_logging():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Gerencia o ciclo de vida da aplicação."""
-    logging.info("🚀 Iniciando IA-MARKDOWN API...")
+    print("🚀 Iniciando IA-MARKDOWN API...")
 
-    # Configurar LangSmith
-    if settings.langsmith_tracing and settings.langsmith_tracing.lower() == "true":
+    if hasattr(settings, "redis_url") and settings.redis_url:
         try:
-            import os
-            os.environ["LANGCHAIN_TRACING_V2"] = "true"
-            os.environ["LANGCHAIN_ENDPOINT"] = settings.langsmith_endpoint or "https://api.smith.langchain.com"
-            os.environ["LANGCHAIN_API_KEY"] = settings.langsmith_api_key or ""
-            os.environ["LANGCHAIN_PROJECT"] = settings.langsmith_project or "default"
-            
-            logging.info(f"✅ LangSmith configurado - Projeto: {settings.langsmith_project}")
-            logging.info(f"✅ LangSmith endpoint: {settings.langsmith_endpoint}")
-        except Exception as e:
-            logging.error(f"❌ Erro ao configurar LangSmith: {e}")
-    else:
-        logging.info("⚠️ LangSmith não configurado")
+            redis_client = from_url(settings.redis_url)
+            await redis_client.ping()
+            print("✅ Conexão com Redis estabelecida.")
+        except RedisConnectionError:
+            print("⚠️ Não foi possível conectar com Redis.")
 
-    try:
-        from fastapi_limiter import FastAPILimiter
-
-        redis = from_url(settings.redis_url, encoding="utf-8", decode_responses=True)
-        await FastAPILimiter.init(redis)
-        logging.info("✅ Redis conectado para rate limiting")
-    except RedisConnectionError as e:
-        logging.warning(f"⚠️ Redis não disponível: {e}")
-        logging.warning("⚠️ Rate limiting desabilitado")
-
-    try:
-        from ..ai.pipeline.config_manager import (
-            load_configurations as load_pipeline_configs,
-        )
-        from ..ai.retriever.config_manager import (
-            load_configurations as load_retriever_configs,
-        )
-
-        load_pipeline_configs()
-        load_retriever_configs()
-        logging.info("✅ Configurações de IA carregadas")
-    except Exception as e:
-        logging.error(f"❌ Erro ao carregar configurações de IA: {e}")
-
-    logging.info("✅ IA-MARKDOWN API iniciada com sucesso!")
+    print("✅ IA-MARKDOWN API iniciada com sucesso!")
 
     yield
 
-    logging.info("🛑 Encerrando IA-MARKDOWN API...")
+    print("🛑 Encerrando IA-MARKDOWN API...")
 
 
-app = FastAPI(
-    title=settings.app_name,
-    version=settings.app_version,
-    description="""
+def create_app() -> FastAPI:
+    """Cria e configura a aplicação FastAPI."""
+
+    app = FastAPI(
+        title=settings.app_name,
+        version=settings.app_version,
+        description="""
 # IA-MARKDOWN API
 
 API para gerenciamento de recursos de IA (documentos, prompts, contextos, pipelines, retrievers, etc).
+
+## Funcionalidades
+
+### Busca na Web
+
+A API agora suporta busca na web para enriquecer as respostas da IA com informações atualizadas. Esta funcionalidade é **opcional** e pode ser habilitada via parâmetro.
+
+#### Como Usar
+
+1. **Habilitar busca na web**:
+   ```json
+   {
+     "pergunta": "Quais são as últimas notícias sobre LGPD?",
+     "session_id": "abc123",
+     "use_web_search": true
+   }
+   ```
+
+2. **Busca normal** (sem web):
+   ```json
+   {
+     "pergunta": "Quais são os riscos da UGGOV?",
+     "session_id": "abc123",
+     "use_web_search": false
+   }
+   ```
+
+#### Configuração
+
+1. **Serper API** (Recomendado):
+   - Obtenha uma API key em [serper.dev](https://serper.dev)
+   - Configure a variável de ambiente: `SERPER_API_KEY=your-key`
+
+2. **DuckDuckGo** (Fallback gratuito):
+   - Funciona sem API key
+   - Usado automaticamente se Serper não estiver configurado
+
+#### Palavras-chave que ativam busca na web
+
+#### Endpoints Disponíveis
+
+- `POST /chat/multi` - Chat com todos os vectorstores
+- `POST /chat/single/{vectorstore_name}` - Chat com vectorstore específico
+- `POST /chat/test` - Teste sem autenticação
+
+#### Resposta
+
+```json
+{
+  "resposta": "Resposta da IA...",
+  "session_id": "abc123",
+  "web_search_used": true
+}
+```
 
 ## Autenticação
 
@@ -129,90 +154,72 @@ Todos os endpoints protegidos exigem JWT emitido pelo Keycloak.
 
 ## RBAC
 
-Endpoints sensíveis exigem roles específicos do Keycloak (ex: `admin`).
+Endpoints sensíveis exigem roles específicas do Keycloak (ex: `admin`).
 
 **Não existe mais login/logout local.**
 """,
-    contact={
-        "name": "Matheus Lobo Camara",
-        "email": "matheuscamara@mti.mt.gov.br",
-    },
-    license_info={
-        "name": "MTI - GOV",
-        "url": "https://www.mti.mt.gov.br/",
-    },
-    lifespan=lifespan,
-    docs_url="/docs",
-    redoc_url="/redoc",
-)
-
-setup_logging()
-
-allowed_origins = [
-    origin.strip()
-    for origin in settings.cors_allowed_origins.split(",")
-    if origin.strip()
-]
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=allowed_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-app.include_router(health.router, prefix="/health", tags=["Health"])
-app.include_router(auth.router, tags=["Authentication"])
-app.include_router(users.router, tags=["Users"])
-app.include_router(documents.router, tags=["Documents"])
-app.include_router(chat.router, tags=["Chat"])
-app.include_router(system.router, tags=["System"])
-
-
-@app.get("/", tags=["Root"], summary="Verificar o status da API")
-def read_root():
-    """Endpoint raiz que retorna uma mensagem de boas-vindas e o status da API."""
-    return success_response(
-        data={
-            "app_name": settings.app_name,
-            "version": settings.app_version,
-            "environment": settings.environment,
-            "docs_url": "/docs" if settings.debug else None,
+        contact={
+            "name": "Matheus Lobo Camara",
+            "email": "matheuscamara@mti.mt.gov.br",
         },
-        message="API online e funcionando!",
+        license_info={
+            "name": "MTI - GOV",
+            "url": "https://www.mti.mt.gov.br/",
+        },
+        lifespan=lifespan,
+        docs_url="/docs",
+        redoc_url="/redoc",
     )
 
-@app.exception_handler(RequestValidationError)
-def validation_exception_handler(request: Request, exc: RequestValidationError):
-    """Handler para erros de validação de requisição."""
-    return error_response(
-        message="Erro de validação nos dados enviados.",
-        status_code=422,
-        error_code="validation_error",
-        details=exc.errors(),
+    setup_logging()
+
+    allowed_origins = [
+        origin.strip()
+        for origin in settings.cors_allowed_origins.split(",")
+        if origin.strip()
+    ]
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
 
+    app.include_router(health.router, prefix="/health", tags=["Health"])
+    app.include_router(auth.router, tags=["Authentication"])
+    app.include_router(users.router, tags=["Users"])
+    app.include_router(documents.router, tags=["Documents"])
+    app.include_router(chat.router, tags=["Chat"])
+    app.include_router(system.router, tags=["System"])
+    app.include_router(tools.router, tags=["Tools"])
 
-@app.exception_handler(Exception)
-def generic_exception_handler(request: Request, exc: Exception):
-    """Handler para erros genéricos."""
-    logging.exception(f"Erro inesperado: {exc}")
-    return error_response(
-        message="Erro interno inesperado.",
-        status_code=500,
-        error_code="internal_error",
-        details={"exception": str(exc), "path": request.url.path},
-    )
+    @app.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ):
+        """Handler para erros de validação de requisição."""
+        return JSONResponse(
+            status_code=422,
+            content=error_response(
+                message="Erro de validação dos dados",
+                errors=exc.errors(),
+            ),
+        )
+
+    @app.exception_handler(Exception)
+    async def general_exception_handler(request: Request, exc: Exception):
+        """Handler para exceções gerais."""
+        return JSONResponse(
+            status_code=500,
+            content=error_response(
+                message="Erro interno do servidor",
+                detail=str(exc),
+            ),
+        )
+
+    return app
 
 
-if __name__ == "__main__":
-    import uvicorn
-
-    uvicorn.run(
-        "src.api.main:app",
-        host=settings.host,
-        port=settings.port,
-        reload=settings.reload,
-        log_level=settings.log_level.lower(),
-    )
+app = create_app()

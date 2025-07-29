@@ -8,4 +8,4 @@ def sample_session_id():
 
 @pytest.fixture
 def sample_question():
-    return "Qual é o objetivo principal do projeto?" 
+    return "Qual é o objetivo principal do projeto?"

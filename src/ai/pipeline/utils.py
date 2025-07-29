@@ -3,6 +3,8 @@ from typing import Any, Dict, List, Optional
 
 from langchain.schema import Document
 
+from ..tools.web_search import enhance_context_with_web_search
+
 
 def validate_env_variable(env_var_name):
     value = os.getenv(env_var_name)
@@ -56,3 +58,21 @@ def combine_contexts(inputs):
         "contexto": final_combined_context,
         "memoria": inputs["memoria"],
     }
+
+
+def combine_contexts_with_web_search(inputs, use_web_search: bool = False):
+    """
+    Combina contextos e opcionalmente enriquece com busca na web.
+    """
+    base_result = combine_contexts(inputs)
+
+    if use_web_search:
+        enhanced_context = enhance_context_with_web_search(
+            original_context=base_result["contexto"],
+            question=inputs["pergunta"],
+            use_web_search=use_web_search,
+            web_results_count=3,
+        )
+        base_result["contexto"] = enhanced_context
+
+    return base_result

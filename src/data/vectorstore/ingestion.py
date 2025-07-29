@@ -35,6 +35,7 @@ PROCESSOR_MAP = {
     "imgg_structured.md": markdown_recursive_split,
 }
 
+
 def discover_markdown_files() -> list[str]:
     if not os.path.exists(DOCUMENTATION_DIR):
         print(f"⚠️ Diretório '{DOCUMENTATION_DIR}' não encontrado.")
@@ -44,6 +45,7 @@ def discover_markdown_files() -> list[str]:
         for f in os.listdir(DOCUMENTATION_DIR)
         if f.endswith(".md")
     ]
+
 
 def process_and_ingest_documents():
     print("🚀 Iniciando processo de reindexação para PostgreSQL...")

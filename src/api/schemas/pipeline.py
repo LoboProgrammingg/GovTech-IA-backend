@@ -6,7 +6,6 @@ from pydantic import BaseModel, Field
 
 class PipelineName(str, Enum):
     MULTI_VECTORSTORE = "multi_vectorstore"
-    SINGLE_VECTORSTORE = "single_vectorstore"
 
 
 class PipelineConfig(BaseModel):

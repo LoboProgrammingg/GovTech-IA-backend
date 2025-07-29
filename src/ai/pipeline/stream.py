@@ -1,49 +1,41 @@
 import logging
+from typing import AsyncGenerator
 
 from dotenv import find_dotenv, load_dotenv
 
 from ..memory.memory_handler import get_session_history
-from .handler import (
-    create_pipeline_single_vectorstore,
-    create_pipeline_with_separated_vectorstores,
-)
+from .handler import create_pipeline_with_separated_vectorstores
 
 _ = load_dotenv(find_dotenv())
 
 
-def get_response_stream(question: str, session_id: str):
+def get_response_stream(question: str, session_id: str, use_web_search: bool = False):
     logging.debug(
-        f"Iniciando processamento para a pergunta: {question} | Sessão: {session_id}"
+        f"Iniciando processamento para a pergunta: {question} | Sessão: {session_id} | Web Search: {use_web_search}"
     )
-    pipeline = create_pipeline_with_separated_vectorstores()
-    history = get_session_history(session_id)
+    pipeline = create_pipeline_with_separated_vectorstores(
+        use_web_search=use_web_search
+    )
+
+    config = {"configurable": {"session_id": session_id}}
+
     try:
-        response = pipeline.stream(
-            {"pergunta": question, "memoria": history.messages},
-            config={"configurable": {"session_id": session_id}},
-        )
-        logging.debug(f"Processamento concluído para a sessão: {session_id}")
+        response = pipeline.invoke({"pergunta": question}, config=config)
         return response
     except Exception as e:
-        logging.error(f"[ERROR] Falha ao processar a pergunta: {str(e)}")
-        return None
+        logging.error(f"Erro durante o processamento: {e}")
+        raise e
 
 
-def get_response_stream_single_vectorstore(
-    question: str, session_id: str, vectorstore: str
-):
-    logging.debug(
-        f"Iniciando processamento filtrado para a pergunta: {question} | Sessão: {session_id}, Vectorstore: {vectorstore}"
-    )
-    pipeline = create_pipeline_single_vectorstore(vectorstore)
-    history = get_session_history(session_id)
+async def get_response_stream_async(
+    question: str, session_id: str, use_web_search: bool = False
+) -> AsyncGenerator[str, None]:
+    """
+    Gera resposta de forma assíncrona para streaming.
+    """
     try:
-        response = pipeline.stream(
-            {"pergunta": question, "memoria": history.messages},
-            config={"configurable": {"session_id": session_id}},
-        )
-        logging.debug(f"Processamento filtrado concluído para a sessão: {session_id}")
-        return response
+        response = get_response_stream(question, session_id, use_web_search)
+        yield response
     except Exception as e:
-        logging.error(f"[ERROR] Falha ao processar a pergunta filtrada: {str(e)}")
-        return None
+        logging.error(f"Erro no streaming: {e}")
+        yield f"Erro ao processar a pergunta: {str(e)}"

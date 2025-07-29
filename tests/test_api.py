@@ -62,10 +62,9 @@ def test_openapi_schema(client: TestClient):
 @pytest.mark.integration
 def test_chat_endpoint_requires_auth(client: TestClient):
     """Testa que o endpoint de chat requer autenticação."""
-    response = client.post("/chat/multi", json={
-        "pergunta": "teste",
-        "session_id": "test-session"
-    })
+    response = client.post(
+        "/chat/multi", json={"pergunta": "teste", "session_id": "test-session"}
+    )
     assert response.status_code == 401
 
 
@@ -80,4 +79,4 @@ def test_documents_endpoint_requires_auth(client: TestClient):
 def test_users_endpoint_requires_auth(client: TestClient):
     """Testa que o endpoint de usuários requer autenticação."""
     response = client.get("/users/profile")
-    assert response.status_code == 401 
+    assert response.status_code == 401

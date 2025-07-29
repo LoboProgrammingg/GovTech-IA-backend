@@ -1,7 +1,8 @@
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
-from retriever.section import Section
+
+from src.ai.retriever.section import Section
 
 
 class RetrieverConfigBase(BaseModel):

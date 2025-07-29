@@ -24,7 +24,7 @@ def create_optimized_retriever(
     vectorstore_getter,
     search_type="mmr",
     k=15,
-    fetch_k=40,
+    fetch_k=65,
     rerank_top_n=10,
     use_reranker=True,
 ):
@@ -40,18 +40,18 @@ def create_optimized_retriever(
 
     # Retriever otimizado com MMR para diversidade e relevância
     base_retriever = vectorstore.as_retriever(
-        search_type=search_type, 
+        search_type=search_type,
         search_kwargs={
-            "k": k, 
+            "k": k,
             "fetch_k": fetch_k,
-            "lambda_mult": 0.8  # Aumenta relevância sobre diversidade
-        }
+            "lambda_mult": 0.8,  # Aumenta relevância sobre diversidade
+        },
     )
 
     print(
         f"✅ Retriever otimizado criado para {vectorstore_getter.__name__} com k={k}, fetch_k={fetch_k}."
     )
-    
+
     return base_retriever
 
 
@@ -106,33 +106,35 @@ def fetch_connections_optimized(question: str):
     """
     connections = []
     relevant_sections = []
-    
+
     # Identifica seções mais relevantes baseado na pergunta
     question_lower = question.lower()
-    
+
     # Limita a busca a no máximo 3 seções mais relevantes
-    if any(word in question_lower for word in ['om', 'oportunidade', 'melhoria']):
+    if any(word in question_lower for word in ["om", "oportunidade", "melhoria"]):
         relevant_sections.extend([Section.OMS])
-    
-    if any(word in question_lower for word in ['regimento', 'atribuição', 'competência']):
+
+    if any(
+        word in question_lower for word in ["regimento", "atribuição", "competência"]
+    ):
         relevant_sections.append(Section.REGIMENTO_INTERNO)
-    
-    if any(word in question_lower for word in ['pta', 'plano', 'trabalho']):
+
+    if any(word in question_lower for word in ["pta", "plano", "trabalho"]):
         relevant_sections.append(Section.PTA)
-    
-    if any(word in question_lower for word in ['padrão', 'processo']):
+
+    if any(word in question_lower for word in ["padrão", "processo"]):
         relevant_sections.append(Section.PADROES)
-    
-    if any(word in question_lower for word in ['risco']):
+
+    if any(word in question_lower for word in ["risco"]):
         relevant_sections.append(Section.RISCOS)
-    
+
     # Se não identificou seções específicas, busca apenas nas principais
     if not relevant_sections:
         relevant_sections = [Section.REGIMENTO_INTERNO, Section.PTA, Section.OMS]
-    
+
     # Limita a 3 seções para reduzir tokens
     relevant_sections = relevant_sections[:3]
-    
+
     for section_member in relevant_sections:
         retriever = get_retriever(section_member)
         if retriever:

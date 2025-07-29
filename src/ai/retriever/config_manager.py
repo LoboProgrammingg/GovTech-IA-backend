@@ -91,7 +91,9 @@ def get_config(section_name: str) -> Dict[str, Any]:
     return _current_configs.get(section_name, {})
 
 
-def update_configuration(section: Section, new_config_data: Dict[str, Any]) -> Dict[str, Any]:
+def update_configuration(
+    section: Section, new_config_data: Dict[str, Any]
+) -> Dict[str, Any]:
     """
     Atualiza a configuração para uma seção específica no cache e a salva no arquivo.
     """
