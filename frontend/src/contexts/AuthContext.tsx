@@ -1,0 +1,188 @@
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { User } from '@/types/api';
+import { initKeycloak, login as keycloakLogin, logout as keycloakLogout, getUserInfo, isAuthenticated as keycloakIsAuthenticated, setupTokenRefresh, getTokenStorageInfo, clearAllTokens } from '@/lib/keycloak';
+import keycloak from '@/lib/keycloak';
+import tokenStorage from '@/lib/tokenStorage';
+
+interface AuthContextType {
+  user: User | null;
+  isLoading: boolean;
+  isAuthenticated: boolean;
+  login: (username?: string, password?: string) => Promise<void>;
+  logout: () => Promise<void>;
+  updateUser: (userData: Partial<User>) => void;
+  tokenInfo: ReturnType<typeof getTokenStorageInfo>;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};
+
+interface AuthProviderProps {
+  children: ReactNode;
+}
+
+export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [tokenInfo, setTokenInfo] = useState(getTokenStorageInfo());
+
+  // Verificar autenticação real do Keycloak
+  const isAuthenticated = !!user && keycloakIsAuthenticated();
+
+  const login = async (username?: string, password?: string): Promise<void> => {
+    try {
+      console.log('🔐 Iniciando processo de login...');
+      
+      // Verificar se o Keycloak já está inicializado
+      const isAlreadyInitialized = keycloakIsAuthenticated() || keycloak.token;
+      
+      if (!isAlreadyInitialized) {
+        console.log('🔧 Inicializando Keycloak...');
+        await initKeycloak();
+      } else {
+        console.log('✅ Keycloak já inicializado');
+      }
+      
+      if (username && password) {
+        console.log('🔑 Fazendo login programático...');
+        // Login direto com credenciais
+        await keycloakLogin(username, password);
+        // Configurar refresh automático de token
+        setupTokenRefresh();
+        // Buscar informações do usuário após login
+        console.log('👤 Buscando informações do usuário...');
+        await fetchUser();
+        console.log('✅ Login concluído com sucesso!');
+      } else {
+        // Login padrão (redirecionamento)
+        await keycloakLogin();
+      }
+      
+      // Atualizar informações do token
+      setTokenInfo(getTokenStorageInfo());
+    } catch (error) {
+      console.error('❌ Erro no login:', error);
+      throw error;
+    }
+  };
+
+  const logout = async (): Promise<void> => {
+    try {
+      console.log('🚪 Iniciando logout...');
+      await keycloakLogout();
+      setUser(null);
+      setTokenInfo(getTokenStorageInfo());
+      console.log('✅ Logout concluído');
+    } catch (error) {
+      console.error('Erro no logout:', error);
+      throw error;
+    }
+  };
+
+  const updateUser = (userData: Partial<User>) => {
+    if (user) {
+      setUser({ ...user, ...userData });
+    }
+  };
+
+  const fetchUser = async () => {
+    try {
+      console.log('🔍 Verificando autenticação...');
+      const authenticated = keycloakIsAuthenticated();
+      console.log('🔐 Usuário autenticado:', authenticated);
+      
+      if (authenticated) {
+        console.log('📋 Obtendo informações do usuário...');
+        const userInfo = getUserInfo();
+        console.log('👤 Informações do usuário:', userInfo);
+        console.log('🆔 ID do usuário:', userInfo?.id);
+        console.log('📧 Email do usuário:', userInfo?.email);
+        console.log('👤 Nome do usuário:', userInfo?.full_name);
+        console.log('🎭 Roles do usuário:', userInfo?.roles);
+        
+        if (userInfo && userInfo.id) {
+          const user = {
+            id: parseInt(userInfo.id) || 1,
+            email: userInfo.email || '',
+            full_name: userInfo.full_name || '',
+            is_active: userInfo.is_active,
+            role: userInfo.roles.includes('admin') ? 'admin' : 'user'
+          };
+          console.log('✅ Usuário configurado:', user);
+          setUser(user);
+        } else {
+          console.log('⚠️ Informações do usuário incompletas');
+          console.log('❌ ID ausente ou inválido:', userInfo?.id);
+          setUser(null);
+        }
+      } else {
+        console.log('❌ Usuário não autenticado');
+        setUser(null);
+      }
+    } catch (error) {
+      console.error('❌ Erro ao buscar perfil do usuário:', error);
+      setUser(null);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const initializeAuth = async () => {
+      try {
+        // Verificar se há token armazenado
+        const storedToken = tokenStorage.getToken();
+        if (storedToken) {
+          console.log('🔍 Token encontrado no storage, restaurando sessão...');
+          await fetchUser();
+        } else {
+          console.log('🔍 Nenhum token encontrado no storage');
+          setIsLoading(false);
+        }
+      } catch (error) {
+        console.error('Erro ao inicializar autenticação:', error);
+        setIsLoading(false);
+      }
+    };
+
+    initializeAuth();
+  }, []);
+
+  // Atualizar informações do token periodicamente (menos frequente)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTokenInfo(getTokenStorageInfo());
+      
+      // Verificar se ainda está autenticado
+      if (!keycloakIsAuthenticated() && user) {
+        console.log('⚠️ Usuário desconectado detectado no AuthContext');
+        setUser(null);
+      }
+    }, 300000); // Atualizar a cada 5 minutos (muito menos frequente)
+
+    return () => clearInterval(interval);
+  }, [user]);
+
+  const value: AuthContextType = {
+    user,
+    isLoading,
+    isAuthenticated,
+    login,
+    logout,
+    updateUser,
+    tokenInfo,
+  };
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
+}; 

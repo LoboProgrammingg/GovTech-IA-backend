@@ -1,7 +1,6 @@
 """
 Testes para a API FastAPI
 """
-import pytest
 from fastapi.testclient import TestClient
 
 

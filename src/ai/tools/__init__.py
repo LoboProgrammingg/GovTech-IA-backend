@@ -1,4 +1,13 @@
 from .config import ToolConfig, WebSearchConfig
+from .reflection import (
+    ReflectionConfig,
+    ReflectionInput,
+    ReflectionResult,
+    ReflectionTool,
+    create_reflection_tool,
+    enhance_response_with_reflection,
+    should_use_reflection,
+)
 from .web_search import (
     WebSearchResult,
     WebSearchTool,
@@ -16,5 +25,12 @@ __all__ = [
     "should_use_web_search",
     "enhance_context_with_web_search",
     "WebSearchConfig",
+    "ReflectionTool",
+    "ReflectionInput",
+    "ReflectionResult",
+    "create_reflection_tool",
+    "enhance_response_with_reflection",
+    "should_use_reflection",
+    "ReflectionConfig",
     "ToolConfig",
 ]

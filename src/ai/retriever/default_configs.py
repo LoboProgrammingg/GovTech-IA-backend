@@ -91,7 +91,7 @@ DEFAULT_RETRIEVER_CONFIGS = {
         get_padroes_vectorstore,
         dict(
             search_type="mmr",
-            k=6,
+            k=11,
             fetch_k=11,
             rerank_top_n=2,
             use_reranker=True,
@@ -101,7 +101,7 @@ DEFAULT_RETRIEVER_CONFIGS = {
         get_pta_vectorstore,
         dict(
             search_type="mmr",
-            k=6,
+            k=12,
             fetch_k=22,
             rerank_top_n=3,
             use_reranker=True,

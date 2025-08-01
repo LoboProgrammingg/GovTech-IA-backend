@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Body, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from prompt.prompt_template import PROMPT_SISTEMA_MTI_FINAL
 
 from api.crud import prompt_crud

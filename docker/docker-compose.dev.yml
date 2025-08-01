@@ -1,205 +1,124 @@
 version: '3.8'
 
-
 services:
- db:
-   image: pgvector/pgvector:pg16
-   container_name: postgres_db_ia_dev
-   restart: unless-stopped
-   ports:
-     - "5433:5432"
-   environment:
-     POSTGRES_USER: api_user
-     POSTGRES_PASSWORD: api_ia_mti
-     POSTGRES_DB: ia_vector_db
-     POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
-   volumes:
-     - postgres_data_dev:/var/lib/postgresql/data
-     - ./init-keycloak.sql:/docker-entrypoint-initdb.d/01-init-keycloak.sql
-   healthcheck:
-     test: ["CMD-SHELL", "pg_isready -U api_user -d ia_vector_db"]
-     interval: 30s
-     timeout: 10s
-     retries: 5
-     start_period: 60s
-   networks:
-     - ia-network-dev
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: postgres_db_ia_dev
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: api_user
+      POSTGRES_PASSWORD: api_ia_mti
+      POSTGRES_DB: ia_vector_db
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    volumes:
+      - postgres_data_dev:/var/lib/postgresql/data
+    networks:
+      - ia-network-dev
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U api_user -d ia_vector_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.2
+    container_name: keycloak_ia_dev
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "false"
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+      KC_HOSTNAME_ADMIN: "localhost"
+      KC_HOSTNAME: "localhost"
+      KC_HTTP_RELATIVE_PATH: "/"
+      KC_LOG_LEVEL: "INFO"
+      KC_OPTIMIZE: "true"
+      KC_OPTIMIZE_BUILDTIME: "true"
+      KC_OPTIMIZE_RUNTIME: "true"
+      KC_OPTIMIZE_JVM: "true"
+      KC_OPTIMIZE_JVM_OPTS: "-XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+UseStringDeduplication -XX:+OptimizeStringConcat -XX:+UseCompressedOops -XX:+UseCompressedClassPointers"
+      KC_OPTIMIZE_JVM_OPTS_APPEND: "-Djava.security.egd=file:/dev/./urandom -Dkeycloak.profile=preview -Dkeycloak.profile.feature.scripts=disabled -Dkeycloak.profile.feature.account=disabled -Dkeycloak.profile.feature.account2=disabled -Dkeycloak.profile.feature.admin_fine_grained_authz=disabled -Dkeycloak.profile.feature.impersonation=disabled -Dkeycloak.profile.feature.par=disabled -Dkeycloak.profile.feature.web_authn=disabled -Dkeycloak.profile.feature.webauthn=disabled -Dkeycloak.profile.feature.token_exchange=disabled -Dkeycloak.profile.feature.dynamic_scope=disabled"
+    command: start-dev
+    networks:
+      - ia-network-dev
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
 
- # -----------------------------------------------------------------------------
- # PGADMIN - INTERFACE WEB PARA POSTGRESQL
- # -----------------------------------------------------------------------------
- pgadmin:
-   image: dpage/pgadmin4:latest
-   container_name: pgadmin_ia_dev
-   restart: unless-stopped
-   ports:
-     - "5050:80"
-   environment:
-     PGADMIN_DEFAULT_EMAIL: admin@example.com
-     PGADMIN_DEFAULT_PASSWORD: admin
-     PGADMIN_CONFIG_SERVER_MODE: 'False'
-     PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
-   volumes:
-     - pgadmin_data_dev:/var/lib/pgadmin
-   depends_on:
-     db:
-       condition: service_healthy
-   networks:
-     - ia-network-dev
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: dev
+    container_name: ia_api_dev
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - ../.env
+    volumes:
+      - api_logs_dev:/app/logs
+      - api_temp_dev:/app/temp
+      - ../src:/app/src:ro
+      - ../docs:/app/docs:ro
+      - ../configs:/app/configs:ro
+    depends_on:
+      - db
+      - keycloak
+    networks:
+      - ia-network-dev
+    command: ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--workers", "1", "--log-level", "warning", "--timeout-keep-alive", "300"]
 
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.frontend
+      target: dev
+    container_name: ia_frontend_dev
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - ../.env
+    volumes:
+      - ../frontend/src:/app/src:ro
+      - ../frontend/public:/app/public:ro
+      - ../frontend/package.json:/app/package.json:ro
+      - ../frontend/vite.config.ts:/app/vite.config.ts:ro
+      - ../frontend/tailwind.config.js:/app/tailwind.config.js:ro
+      - ../frontend/postcss.config.js:/app/postcss.config.js:ro
+      - ../frontend/tsconfig.json:/app/tsconfig.json:ro
+      - ../frontend/index.html:/app/index.html:ro
+    depends_on:
+      - api
+      - keycloak
+    networks:
+      - ia-network-dev
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "3000"]
 
- # -----------------------------------------------------------------------------
- # KEYCLOAK - AUTENTICAÇÃO E AUTORIZAÇÃO
- # -----------------------------------------------------------------------------
- keycloak:
-   image: quay.io/keycloak/keycloak:24.0.2
-   container_name: keycloak_ia_dev
-   restart: unless-stopped
-   ports:
-     - "8080:8080"
-   environment:
-     KEYCLOAK_ADMIN: admin
-     KEYCLOAK_ADMIN_PASSWORD: admin
-     KC_DB: postgres
-     KC_DB_URL: jdbc:postgresql://db:5432/keycloak_db
-     KC_DB_USERNAME: keycloak_user
-     KC_DB_PASSWORD: keycloak_pass
-     KC_HEALTH_ENABLED: "true"
-     KC_METRICS_ENABLED: "true"
-   command: start-dev
-   depends_on:
-     db:
-       condition: service_healthy
-   healthcheck:
-     test: ["CMD-SHELL", "timeout 10 bash -c 'cat < /dev/null > /dev/tcp/127.0.0.1/8080' || exit 1"]
-     interval: 30s
-     timeout: 10s
-     retries: 10
-     start_period: 120s
-   networks:
-     - ia-network-dev
-
-
- # -----------------------------------------------------------------------------
- # REDIS - CACHE E RATE LIMITING
- # -----------------------------------------------------------------------------
- redis:
-   image: redis:7-alpine
-   container_name: redis_ia_dev
-   restart: unless-stopped
-   ports:
-     - "6379:6379"
-   command: redis-server --appendonly yes --requirepass redis_password
-   volumes:
-     - redis_data_dev:/data
-   healthcheck:
-     test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
-     interval: 30s
-     timeout: 10s
-     retries: 3
-   networks:
-     - ia-network-dev
-
-
- # -----------------------------------------------------------------------------
- # API - APLICAÇÃO PRINCIPAL (DESENVOLVIMENTO)
- # -----------------------------------------------------------------------------
- api:
-   build:
-     context: ..
-     dockerfile: docker/Dockerfile
-     target: dev
-   container_name: ia_api_dev
-   restart: unless-stopped
-   ports:
-     - "8000:8000"
-   environment:
-     # Configurações da aplicação
-     ENVIRONMENT: development
-     DEBUG: "true"
-     HOST: 0.0.0.0
-     PORT: 8000
-    
-     # Banco de dados
-     DATABASE_URL: postgresql+asyncpg://api_user:api_ia_mti@db:5432/ia_vector_db
-    
-     # Redis
-     REDIS_URL: redis://:redis_password@redis:6379/0
-    
-     # Keycloak
-     KEYCLOAK_URL: http://keycloak:8080
-     KEYCLOAK_REALM: ia-markdown
-     KEYCLOAK_CLIENT_ID: ia-markdown-client
-     KEYCLOAK_CLIENT_SECRET: jdK8rEhDDRGnDc65YP0eF7AU13pUadMZ
-     KEYCLOAK_AUDIENCE: ia-markdown
-    
-     # Segurança
-     SECRET_KEY: dev-secret-key-change-in-production
-     ACCESS_TOKEN_SECRET_KEY: dev-access-token-secret
-     REFRESH_TOKEN_SECRET_KEY: dev-refresh-token-secret
-    
-     # CORS
-     CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:8080,http://localhost:8000
-    
-     # Rate limiting
-     RATE_LIMIT_PER_MINUTE: 1000
-    
-     # Logging
-     LOG_LEVEL: DEBUG
-     LOG_FORMAT: text
-   env_file:
-     - ../.env
-   volumes:
-     # Volume para logs
-     - api_logs_dev:/app/logs
-     # Volume para dados temporários
-     - api_temp_dev:/app/temp
-     # Volume para hot reload (desenvolvimento)
-     - ../src:/app/src:ro
-     - ../docs:/app/docs:ro
-     - ../configs:/app/configs:ro
-   depends_on:
-     db:
-       condition: service_healthy
-     redis:
-       condition: service_healthy
-     keycloak:
-       condition: service_healthy
-   healthcheck:
-     test: ["CMD-SHELL", "timeout 10 bash -c 'cat < /dev/null > /dev/tcp/127.0.0.1/8080' || exit 1"]
-     interval: 30s
-     timeout: 10s
-     retries: 3
-     start_period: 40s
-   networks:
-     - ia-network-dev
-   command: ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--workers", "1"]
-
-
-# -----------------------------------------------------------------------------
-# VOLUMES
-# -----------------------------------------------------------------------------
 volumes:
- postgres_data_dev:
-   driver: local
- pgadmin_data_dev:
-   driver: local
- redis_data_dev:
-   driver: local
- api_logs_dev:
-   driver: local
- api_temp_dev:
-   driver: local
+  postgres_data_dev:
+    driver: local
+  api_logs_dev:
+    driver: local
+  api_temp_dev:
+    driver: local
 
-
-# -----------------------------------------------------------------------------
-# REDES
-# -----------------------------------------------------------------------------
 networks:
- ia-network-dev:
-   driver: bridge
-   ipam:
-     config:
-       - subnet: 172.21.0.0/16
+  ia-network-dev:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.21.0.0/16
 

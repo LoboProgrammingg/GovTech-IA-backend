@@ -2,14 +2,11 @@ from functools import lru_cache
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from langchain_core.language_models.llms import BaseLLM
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..ai.pipeline.handler import create_pipeline_with_separated_vectorstores
 from ..core import security
-from .crud import token_crud, user_crud
 from .database import SessionLocal
-from .schemas.user import User
 
 http_bearer_scheme = HTTPBearer(
     description="Insira o seu Access Token JWT aqui, prefixado com 'Bearer '."
@@ -28,28 +25,41 @@ def get_pipeline_multi_vs():
         raise RuntimeError(f"Não foi possível inicializar o pipeline: {e}") from e
 
 
-def get_pipeline_with_web_search(use_web_search: bool = False):
+def get_pipeline_with_web_search(
+    use_web_search: bool = False, use_reflection: bool = False
+):
     """
-    Retorna um pipeline configurado com ou sem busca na web.
+    Retorna um pipeline configurado com ou sem busca na web e reflexão.
     Não usa cache para permitir diferentes configurações.
     """
     try:
-        print(f"🔧 Carregando pipeline com busca na web: {use_web_search}")
-        pipeline = create_pipeline_with_separated_vectorstores(
-            use_web_search=use_web_search
+        print(
+            f"🔧 Carregando pipeline com busca na web: {use_web_search} e reflexão: {use_reflection}"
         )
-        print("✅ Pipeline carregado com sucesso.")
+        print(f"🔍 DEBUG: Parâmetro use_web_search recebido: {use_web_search}")
+        print(f"🔍 DEBUG: Parâmetro use_reflection recebido: {use_reflection}")
+        print(f"🔍 DEBUG: Tipo do parâmetro use_web_search: {type(use_web_search)}")
+        print(f"🔍 DEBUG: Tipo do parâmetro use_reflection: {type(use_reflection)}")
+        print(f"🔍 DEBUG: Valor booleano use_web_search: {bool(use_web_search)}")
+        print(f"🔍 DEBUG: Valor booleano use_reflection: {bool(use_reflection)}")
+
+        pipeline = create_pipeline_with_separated_vectorstores(
+            use_web_search=use_web_search, use_reflection=use_reflection
+        )
+        print(
+            f"✅ Pipeline carregado com sucesso. use_web_search: {use_web_search}, use_reflection: {use_reflection}"
+        )
         return pipeline
     except Exception as e:
         print(f"❌ Erro crítico ao carregar o pipeline: {e}")
         raise RuntimeError(f"Não foi possível inicializar o pipeline: {e}") from e
 
 
-def get_active_pipeline(use_web_search: bool = False):
+def get_active_pipeline(use_web_search: bool = False, use_reflection: bool = False):
     """
-    Dependência para obter o pipeline ativo com suporte opcional à busca na web.
+    Dependência para obter o pipeline ativo com suporte opcional à busca na web e reflexão.
     """
-    return get_pipeline_with_web_search(use_web_search)
+    return get_pipeline_with_web_search(use_web_search, use_reflection)
 
 
 async def get_db() -> AsyncSession:

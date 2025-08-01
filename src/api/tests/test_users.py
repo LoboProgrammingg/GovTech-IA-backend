@@ -2,12 +2,10 @@ import asyncio
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.database import SessionLocal
 from src.api.dependencies import get_db
 from src.api.main import app
-from src.api.schemas.user import UserCreate, UserUpdate
 
 
 @pytest.fixture

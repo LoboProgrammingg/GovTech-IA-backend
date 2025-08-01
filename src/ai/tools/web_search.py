@@ -1,12 +1,7 @@
-import json
-import os
-import time
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
-from urllib.parse import quote_plus
+from typing import List, Optional
 
 import requests
-from langchain.schema import Document
 
 from .config import WebSearchConfig
 
@@ -38,50 +33,13 @@ class WebSearchTool:
         self, results: List[WebSearchResult]
     ) -> List[WebSearchResult]:
         """
-        Filtra resultados para incluir apenas sites permitidos.
+        Retorna todos os resultados sem filtro - IA livre para escolher.
         """
-        allowed_sites = self.config["allowed_sites"]
-        blocked_sites = self.config["blocked_sites"]
+        print(
+            f"🔍 DEBUG: IA livre para escolher - {len(results)} resultados disponíveis"
+        )
 
-        filtered_results = []
-
-        for result in results:
-            url_lower = result.url.lower()
-
-            if any(blocked in url_lower for blocked in blocked_sites):
-                continue
-
-            if any(allowed in url_lower for allowed in allowed_sites):
-                filtered_results.append(result)
-
-        return filtered_results
-
-    def _determine_search_type(self, query: str) -> str:
-        """
-        Determina o tipo de busca baseado na query.
-        """
-        query_lower = query.lower()
-
-        if any(
-            word in query_lower for word in ["gestão", "governança", "planejamento"]
-        ):
-            return "gestao"
-        elif any(
-            word in query_lower for word in ["tecnologia", "ti", "digital", "inovação"]
-        ):
-            return "tecnologia"
-        elif any(
-            word in query_lower for word in ["lgpd", "proteção de dados", "privacidade"]
-        ):
-            return "lgpd"
-        elif any(word in query_lower for word in ["iso", "padrão", "norma"]):
-            return "iso"
-        elif any(
-            word in query_lower for word in ["ágil", "scrum", "kanban", "metodologia"]
-        ):
-            return "agile"
-        else:
-            return "default"
+        return results
 
     def search_google_serper(
         self, query: str, num_results: int = 5
@@ -95,25 +53,13 @@ class WebSearchTool:
             return []
 
         try:
-            search_type = self._determine_search_type(query)
-            enhanced_query = WebSearchConfig.get_search_query_with_sites(
-                query, search_type
-            )
-
-            print(f"🔍 Buscando: {enhanced_query}")
+            print(f"🔍 DEBUG: Busca livre - Query: {query}")
 
             url = "https://google.serper.dev/search"
-            headers = {"X-API-KEY": self.api_key, "Content-Type": "application/json"}
-
-            payload = {
-                "q": enhanced_query,
-                "num": num_results * 2,
-                "gl": "br",
-                "hl": "pt",
-            }
+            payload = {"q": query, "num": num_results, "gl": "br", "hl": "pt"}
 
             response = self.session.post(
-                url, headers=headers, json=payload, timeout=self.config["timeout"]
+                url, json=payload, headers={"X-API-KEY": self.api_key}
             )
             response.raise_for_status()
 
@@ -121,23 +67,19 @@ class WebSearchTool:
             results = []
 
             if "organic" in data:
-                for item in data["organic"][: num_results * 2]:
-                    results.append(
-                        WebSearchResult(
-                            title=item.get("title", ""),
-                            url=item.get("link", ""),
-                            snippet=item.get("snippet", ""),
-                            source="google_serper",
-                        )
+                for item in data["organic"][:num_results]:
+                    result = WebSearchResult(
+                        title=item.get("title", ""),
+                        url=item.get("link", ""),
+                        snippet=item.get("snippet", ""),
+                        source="serper",
                     )
-
-            filtered_results = self._filter_results_by_allowed_sites(results)
+                    results.append(result)
 
             print(
-                f"✅ Encontrados {len(filtered_results)} resultados de sites permitidos"
+                f"✅ DEBUG: Busca livre concluída - {len(results)} resultados encontrados"
             )
-
-            return filtered_results[:num_results]
+            return results
 
         except Exception as e:
             print(f"❌ Erro na busca Serper: {e}")
@@ -150,16 +92,11 @@ class WebSearchTool:
         Busca usando DuckDuckGo (gratuito, sem API key).
         """
         try:
-            search_type = self._determine_search_type(query)
-            enhanced_query = WebSearchConfig.get_search_query_with_sites(
-                query, search_type
-            )
-
-            print(f"🔍 Buscando (DuckDuckGo): {enhanced_query}")
+            print(f"🔍 DEBUG: Busca livre DuckDuckGo - Query: {query}")
 
             url = "https://api.duckduckgo.com/"
             params = {
-                "q": enhanced_query,
+                "q": query,
                 "format": "json",
                 "no_html": "1",
                 "skip_disambig": "1",
@@ -195,13 +132,10 @@ class WebSearchTool:
                         )
                     )
 
-            filtered_results = self._filter_results_by_allowed_sites(results)
-
             print(
-                f"✅ Encontrados {len(filtered_results)} resultados de sites permitidos"
+                f"✅ DEBUG: Busca livre DuckDuckGo concluída - {len(results)} resultados encontrados"
             )
-
-            return filtered_results[:num_results]
+            return results[:num_results]
 
         except Exception as e:
             print(f"❌ Erro na busca DuckDuckGo: {e}")
@@ -266,9 +200,22 @@ def search_web_and_format(query: str, num_results: int = None) -> str:
     """
     Função utilitária para buscar na web e formatar resultados.
     """
+    print(f"🔍 DEBUG: search_web_and_format chamado")
+    print(f"   - query: {query}")
+    print(f"   - num_results: {num_results}")
+
     tool = create_web_search_tool()
+    print(f"🔧 DEBUG: WebSearchTool criada")
+
     results = tool.search(query, num_results or WebSearchConfig.DEFAULT_NUM_RESULTS)
-    return tool.format_results_for_context(results)
+    print(f"✅ DEBUG: Busca executada. Resultados encontrados: {len(results)}")
+
+    formatted_result = tool.format_results_for_context(results)
+    print(
+        f"✅ DEBUG: Resultados formatados. Tamanho: {len(formatted_result)} caracteres"
+    )
+
+    return formatted_result
 
 
 def should_use_web_search(question: str) -> bool:
@@ -285,24 +232,106 @@ def enhance_context_with_web_search(
     web_results_count: int = None,
 ) -> str:
     """
-    Enriquece o contexto original com informações da web quando apropriado.
+    Enriquece o contexto com informações da web.
+
+    Args:
+        original_context: Contexto original
+        question: Pergunta do usuário
+        use_web_search: Se deve usar busca na web
+        web_results_count: Número de resultados da web
+
+    Returns:
+        Contexto enriquecido com informações da web
     """
-    if not use_web_search or not should_use_web_search(question):
+    if not use_web_search:
         return original_context
+
+    print(f"🌐 DEBUG: Iniciando busca na web para enriquecer contexto")
+    print(f"   Pergunta: {question}")
+    print(f"   Contexto original: {len(original_context)} caracteres")
+
+    detailed_process = []
+    detailed_process.append("🌐 **PROCESSO DE BUSCA NA WEB**")
+    detailed_process.append("=" * 50)
+
+    detailed_process.append(f"\n📝 **PASSO 1: ANÁLISE DA PERGUNTA**")
+    detailed_process.append(f"Pergunta: '{question}'")
+    detailed_process.append("Análise: Identificando termos de busca relevantes...")
+
+    detailed_process.append(f"\n🔍 **PASSO 2: PREPARAÇÃO DA BUSCA**")
+    detailed_process.append("Configurando parâmetros de busca...")
+    detailed_process.append(f"- Número de resultados: {web_results_count or 3}")
+    detailed_process.append("- Provedor: Automático (Serper -> DuckDuckGo)")
+    detailed_process.append("- Região: Brasil")
+    detailed_process.append("- Idioma: Português")
 
     try:
-        web_info = search_web_and_format(question, web_results_count)
+        tool = create_web_search_tool()
+        detailed_process.append(f"\n✅ **PASSO 3: EXECUTANDO BUSCA**")
+        detailed_process.append("Conectando com provedores de busca...")
 
-        enhanced_context = f"""
-{original_context}
+        results = tool.search(question, num_results=web_results_count or 3)
 
----
-## Informações Adicionais da Web (Sites Confiáveis)
-{web_info}
----
-"""
-        return enhanced_context
+        if results:
+            detailed_process.append(f"\n📊 **PASSO 4: RESULTADOS ENCONTRADOS**")
+            detailed_process.append(f"Total de resultados: {len(results)}")
+
+            for i, result in enumerate(results, 1):
+                detailed_process.append(f"\n**Resultado {i}:**")
+                detailed_process.append(f"- Título: {result.title}")
+                detailed_process.append(f"- URL: {result.url}")
+                detailed_process.append(f"- Fonte: {result.source}")
+                detailed_process.append(f"- Snippet: {result.snippet[:100]}...")
+
+            detailed_process.append(f"\n📝 **PASSO 5: FORMATAÇÃO DOS RESULTADOS**")
+            detailed_process.append(
+                "Convertendo resultados para formato de contexto..."
+            )
+
+            formatted_results = tool.format_results_for_context(results)
+
+            detailed_process.append(f"\n✅ **PASSO 6: CONTEXTO ENRIQUECIDO**")
+            detailed_process.append(
+                "Combinando contexto original com informações da web..."
+            )
+            detailed_process.append(
+                f"- Contexto original: {len(original_context)} caracteres"
+            )
+            detailed_process.append(
+                f"- Informações da web: {len(formatted_results)} caracteres"
+            )
+
+            enhanced_context = f"{original_context}\n\n🌐 **INFORMAÇÕES ATUALIZADAS DA WEB:**\n{formatted_results}"
+
+            detailed_process.append(f"\n🎯 **RESULTADO FINAL**")
+            detailed_process.append(
+                f"Contexto enriquecido com {len(results)} fontes da web."
+            )
+            detailed_process.append("Informações atualizadas integradas ao contexto.")
+
+        else:
+            detailed_process.append(f"\n⚠️ **PASSO 4: NENHUM RESULTADO ENCONTRADO**")
+            detailed_process.append("Nenhum resultado relevante encontrado na web.")
+            detailed_process.append("Mantendo apenas o contexto original.")
+
+            enhanced_context = original_context
 
     except Exception as e:
-        print(f"⚠️ Erro ao buscar informações na web: {e}")
-        return original_context
+        detailed_process.append(f"\n❌ **ERRO NA BUSCA**")
+        detailed_process.append(f"Erro: {str(e)}")
+        detailed_process.append("Mantendo apenas o contexto original.")
+
+        enhanced_context = original_context
+
+    detailed_process_text = "\n".join(detailed_process)
+
+    final_context = f"""
+{detailed_process_text}
+
+---
+
+{enhanced_context}
+"""
+
+    print(f"✅ DEBUG: Busca na web concluída - Contexto enriquecido")
+    return final_context

@@ -14,7 +14,6 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
 lib64/
 parts/
 sdist/
@@ -58,7 +57,6 @@ cover/
 # Django stuff:
 *.log
 local_settings.py
-db.sqlite3
 db.sqlite3-journal
 
 # Flask stuff:
@@ -120,9 +118,10 @@ celerybeat.pid
 *.sage.py
 
 # Environments
-.env
-.env.docker
-.env.local
+# ⚠️ IMPORTANTE: Manter arquivos de ambiente para DevOps
+# .env
+# .env.docker
+# .env.local
 .venv
 env/
 venv/
@@ -170,19 +169,20 @@ cython_debug/
 # VS Code
 .vscode/
 
-# Project specific
+# Project specific - CORRIGIDO PARA DEVOPS
+# ⚠️ NÃO IGNORAR arquivos essenciais para deploy
 *.db
-*.sqlite3
+# *.sqlite3  # Comentado - pode ser necessário para desenvolvimento
 *.log
-*.md
-*.json
+# *.md      # Comentado - documentação importante
+# *.json    # Comentado - configs importantes
 *.csv
 *.ipynb
 .git/
-.gitignore
+# .gitignore # Comentado - necessário para o projeto
 *.DS_Store
-*.egg-info/
-node_modules/
+# *.egg-info/ # Comentado - pode afetar instalação
+# node_modules/ # Comentado - necessário para frontend
 *.bak
 *.swp
 *.tmp
@@ -200,9 +200,26 @@ database/vector_data/
 # Chat histories
 chat_histories/
 
-# Config files with sensitive data
+# Config files with sensitive data - CORRIGIDO
+# ⚠️ Manter apenas arquivos realmente sensíveis
 user.json
 user_hashed.json
 config/user.json
 config/users.json
 transforming_data/client_secrets.json
+
+# ⚠️ ARQUIVOS ESSENCIAIS PARA DEVOPS (NÃO IGNORAR)
+# .env.example
+# docker-compose.yml
+# docker-compose.dev.yml
+# Dockerfile
+# Dockerfile.frontend
+# docker-compose.prod.yml
+# nginx.conf
+# package.json
+# package-lock.json
+# poetry.lock
+# pyproject.toml
+# requirements.txt
+# README.md
+# .dockerignore

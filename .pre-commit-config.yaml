@@ -1,6 +1,0 @@
-# Pre-commit configuration
-# This file points to the actual configuration in .github/
-# For local development, you can use: pre-commit install --config .github/.pre-commit-config.yaml
-
-# The actual configuration is in .github/.pre-commit-config.yaml
-# This file exists for compatibility with tools that expect it in the root 

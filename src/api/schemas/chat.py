@@ -10,6 +10,10 @@ class ChatRequest(BaseModel):
         default=False,
         description="Habilita busca na web para enriquecer a resposta com informações atualizadas.",
     )
+    use_reflection: bool = Field(
+        default=False,
+        description="Habilita reflexão para que a IA pense melhor antes de responder.",
+    )
 
 
 class ChatResponse(BaseModel):
@@ -17,4 +21,7 @@ class ChatResponse(BaseModel):
     session_id: str
     web_search_used: bool = Field(
         default=False, description="Indica se a busca na web foi utilizada na resposta."
+    )
+    reflection_used: bool = Field(
+        default=False, description="Indica se a reflexão foi utilizada na resposta."
     )

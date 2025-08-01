@@ -4,12 +4,11 @@ from functools import lru_cache
 from typing import Any, Dict
 
 import httpx
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request
 from jose import JWTError, jwt
 
 from .config import get_settings
 
-# Configuração básica de logging estruturado
 logger = logging.getLogger("auth")
 handler = logging.StreamHandler()
 formatter = logging.Formatter(
@@ -35,7 +34,6 @@ def get_public_key(token: str) -> str:
     unverified_header = jwt.get_unverified_header(token)
     for key in jwks["keys"]:
         if key["kid"] == unverified_header["kid"]:
-            # Construir a chave pública no formato PEM
             import base64
 
             n = base64.urlsafe_b64decode(key["n"] + "==")
@@ -68,7 +66,7 @@ def get_public_key(token: str) -> str:
 
 
 def verify_jwt_token(token: str) -> Dict[str, Any]:
-    settings = get_settings()
+    get_settings()
     try:
         public_key = get_public_key(token)
         payload = jwt.decode(

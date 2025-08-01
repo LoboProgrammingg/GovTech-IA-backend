@@ -1,9 +1,5 @@
-from sqlalchemy import delete as sqlalchemy_delete
-from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-
-from src.api.database import SessionLocal
 
 from ..models import User as UserModel
 from ..schemas.user import UserCreate, UserUpdate

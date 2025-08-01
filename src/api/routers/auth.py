@@ -1,12 +1,7 @@
 import httpx
-from fastapi import APIRouter, Body, Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials
-from fastapi_limiter.depends import RateLimiter
+from fastapi import APIRouter, Body, HTTPException
 
-from ...core import security
 from ...core.config import settings
-from ..crud import token_crud
-from ..dependencies import http_bearer_scheme
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 

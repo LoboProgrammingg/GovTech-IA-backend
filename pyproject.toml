@@ -50,6 +50,9 @@ flake8 = "^6.0.0"
 mypy = "^1.7.0"
 pre-commit = "^3.5.0"
 alembic = "^1.16.4"
+mkdocs = "^1.6.1"
+mkdocs-material = "^9.6.16"
+autoflake = "^2.2.0"
 
 [tool.poetry.group.test.dependencies]
 pytest = "^7.4.0"
@@ -99,6 +102,50 @@ warn_unused_ignores = true
 warn_no_return = true
 warn_unreachable = true
 strict_equality = true
+
+[tool.flake8]
+max-line-length = 88
+extend-ignore = [
+    "E501",  # Line too long (handled by black)
+    "F541",  # f-string is missing placeholders
+    "E712",  # Comparison to True/False
+    "W291",  # Trailing whitespace
+    "W293",  # Blank line contains whitespace
+]
+exclude = [
+    "*/__pycache__/*",
+    "*/\\.*/*",
+    "*/venv/*",
+    "*/env/*",
+    "*/\\.venv/*",
+    "*/\\.env/*",
+    "*/build/*",
+    "*/dist/*",
+    "*/\\.mypy_cache/*",
+    "*/\\.pytest_cache/*"
+]
+
+[tool.autoflake]
+remove-all-unused-imports = true
+remove-unused-variables = true
+remove-duplicate-keys = true
+expand-star-imports = true
+remove-redundant-imports = ["os", "sys", "typing"]
+ignore-init-module-imports = true
+recursive = true
+in-place = true
+exclude = [
+    "*/__pycache__/*",
+    "*/\\.*/*",
+    "*/venv/*",
+    "*/env/*",
+    "*/\\.venv/*",
+    "*/\\.env/*",
+    "*/build/*",
+    "*/dist/*",
+    "*/\\.mypy_cache/*",
+    "*/\\.pytest_cache/*"
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

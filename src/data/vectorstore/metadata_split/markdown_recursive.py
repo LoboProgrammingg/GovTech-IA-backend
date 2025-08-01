@@ -3,7 +3,7 @@ from langchain_core.documents import Document
 
 
 def markdown_recursive_split(
-    markdown_text, filepath, chunk_size=1000, chunk_overlap=250
+    markdown_text, filepath, chunk_size=3000, chunk_overlap=300
 ):
     text_splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size,

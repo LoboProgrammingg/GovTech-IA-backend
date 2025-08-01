@@ -38,13 +38,12 @@ def create_optimized_retriever(
         )
         return None
 
-    # Retriever otimizado com MMR para diversidade e relevância
     base_retriever = vectorstore.as_retriever(
         search_type=search_type,
         search_kwargs={
             "k": k,
             "fetch_k": fetch_k,
-            "lambda_mult": 0.8,  # Aumenta relevância sobre diversidade
+            "lambda_mult": 0.8,
         },
     )
 
@@ -107,10 +106,8 @@ def fetch_connections_optimized(question: str):
     connections = []
     relevant_sections = []
 
-    # Identifica seções mais relevantes baseado na pergunta
     question_lower = question.lower()
 
-    # Limita a busca a no máximo 3 seções mais relevantes
     if any(word in question_lower for word in ["om", "oportunidade", "melhoria"]):
         relevant_sections.extend([Section.OMS])
 
@@ -128,11 +125,9 @@ def fetch_connections_optimized(question: str):
     if any(word in question_lower for word in ["risco"]):
         relevant_sections.append(Section.RISCOS)
 
-    # Se não identificou seções específicas, busca apenas nas principais
     if not relevant_sections:
         relevant_sections = [Section.REGIMENTO_INTERNO, Section.PTA, Section.OMS]
 
-    # Limita a 3 seções para reduzir tokens
     relevant_sections = relevant_sections[:3]
 
     for section_member in relevant_sections:

@@ -4,7 +4,7 @@ from functools import lru_cache
 from typing import Any, Dict
 
 import httpx
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request
 from jose import JWTError, jwt
 
 from ..core.config import get_settings
@@ -67,7 +67,7 @@ def get_public_key(token: str) -> str:
 
 
 def verify_jwt_token(token: str) -> Dict[str, Any]:
-    settings = get_settings()
+    get_settings()
     try:
         public_key = get_public_key(token)
         payload = jwt.decode(
@@ -83,6 +83,17 @@ def verify_jwt_token(token: str) -> Dict[str, Any]:
 
 
 def get_current_user(request: Request) -> Dict[str, Any]:
+    logger.info(
+        json.dumps(
+            {
+                "event": "auth_request",
+                "msg": "Verificando autenticação",
+                "headers": dict(request.headers),
+                "authorization_header": request.headers.get("Authorization"),
+            }
+        )
+    )
+    
     auth_header = request.headers.get("Authorization")
     if not auth_header or not auth_header.startswith("Bearer "):
         logger.info(

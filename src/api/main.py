@@ -11,7 +11,7 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 
 from ..core.config import settings
 from .routers import auth, chat, documents, health, system, tools, users
-from .utils.responses import error_response, success_response
+from .utils.responses import error_response
 
 
 def setup_logging():

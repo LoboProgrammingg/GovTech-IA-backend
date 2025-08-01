@@ -1,10 +1,9 @@
 import os
-from typing import List
 
 from fastapi import APIRouter, Body, Depends, HTTPException, status
 
 from ...core.keycloak import get_current_user
-from ..schemas.document import Document, DocumentListResponse, DocumentMetadata
+from ..schemas.document import Document, DocumentListResponse
 
 router = APIRouter(
     prefix="/documents",

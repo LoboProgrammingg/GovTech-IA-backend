@@ -49,11 +49,12 @@ class Settings(BaseSettings):
     log_level: str = Field("INFO", env="LOG_LEVEL")
     log_format: str = Field("json", env="LOG_FORMAT")
 
-    # LangSmith configuration
     langsmith_tracing: Optional[str] = Field(None, env="LANGSMITH_TRACING")
     langsmith_endpoint: Optional[str] = Field(None, env="LANGSMITH_ENDPOINT")
     langsmith_api_key: Optional[str] = Field(None, env="LANGSMITH_API_KEY")
     langsmith_project: Optional[str] = Field(None, env="LANGSMITH_PROJECT")
+
+    serper_api_key: Optional[str] = Field(None, env="SERPER_API_KEY")
 
     @field_validator("environment")
     @classmethod

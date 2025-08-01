@@ -1,4 +1,3 @@
-from google.genai import types
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnableParallel
 from langchain_core.runnables.history import RunnableWithMessageHistory
@@ -11,14 +10,39 @@ from ..retriever.section import Section
 from . import config_manager
 from .utils import (
     combine_contexts,
+    combine_contexts_with_reflection,
     combine_contexts_with_web_search,
+    combine_contexts_with_web_search_and_reflection,
     safe_invoke,
     validate_env_variable,
 )
 
 
-def create_pipeline_with_separated_vectorstores(use_web_search: bool = False):
+def create_pipeline_with_separated_vectorstores(
+    use_web_search: bool = False, use_reflection: bool = False
+):
     """Cria um pipeline de RAG que consulta todos os vectorstores em paralelo."""
+
+    import os
+
+    langsmith_tracing = os.getenv("LANGSMITH_TRACING")
+    langsmith_project = os.getenv("LANGSMITH_PROJECT")
+    langsmith_api_key = os.getenv("LANGSMITH_API_KEY")
+
+    if langsmith_tracing == "true" and langsmith_api_key:
+        print("✅ LangSmith tracing ativado!")
+        print(f"🔍 LANGSMITH_PROJECT: {langsmith_project}")
+        print(f"🔍 LANGSMITH_API_KEY: {langsmith_api_key[:10]}...")
+
+        os.environ["LANGCHAIN_TRACING_V2"] = "true"
+        os.environ["LANGCHAIN_ENDPOINT"] = os.getenv(
+            "LANGSMITH_ENDPOINT", "https://api.smith.langchain.com"
+        )
+        os.environ["LANGCHAIN_API_KEY"] = langsmith_api_key
+        os.environ["LANGCHAIN_PROJECT"] = langsmith_project
+    else:
+        print("⚠️ LangSmith tracing não está ativo!")
+
     config = config_manager.get_config("multi_vectorstore")
 
     retriever_map = {
@@ -35,9 +59,25 @@ def create_pipeline_with_separated_vectorstores(use_web_search: bool = False):
 
     content_preparation = RunnableParallel(content_preparation_steps)
 
-    if use_web_search:
-        combine_contexts_step = content_preparation | combine_contexts_with_web_search
+    if use_web_search and use_reflection:
+        print(f"🔄 DEBUG: Criando pipeline COM web search E reflection")
+        combine_contexts_step = content_preparation | (
+            lambda x: combine_contexts_with_web_search_and_reflection(
+                x, use_web_search=True, use_reflection=True
+            )
+        )
+    elif use_web_search:
+        print(f"🌐 DEBUG: Criando pipeline COM web search")
+        combine_contexts_step = content_preparation | (
+            lambda x: combine_contexts_with_web_search(x, use_web_search=True)
+        )
+    elif use_reflection:
+        print(f"🤔 DEBUG: Criando pipeline COM reflection")
+        combine_contexts_step = content_preparation | (
+            lambda x: combine_contexts_with_reflection(x, use_reflection=True)
+        )
     else:
+        print(f"🔍 DEBUG: Criando pipeline SEM web search e SEM reflection")
         combine_contexts_step = content_preparation | combine_contexts
 
     gemini_api_key = validate_env_variable("GEMINI_API_KEY")

@@ -13,7 +13,6 @@ ALGORITHM = "HS256"
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-# Configuração básica de logging estruturado
 logger = logging.getLogger("security")
 handler = logging.StreamHandler()
 formatter = logging.Formatter(
