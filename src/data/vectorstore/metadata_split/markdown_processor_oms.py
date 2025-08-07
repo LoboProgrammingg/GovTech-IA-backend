@@ -2,6 +2,10 @@ import re
 
 from langchain_core.documents import Document
 
+from ...logging_config import get_metadata_logger
+
+logger = get_metadata_logger()
+
 
 def process_oms_markdown(markdown_text, filepath):
     documents = []
@@ -18,7 +22,7 @@ def process_oms_markdown(markdown_text, filepath):
                 unidade_content = unidades[i + 1].strip()
                 unidade_name = unidade_content.split("\n", 1)[0].split("_")[0].strip()
 
-                print(f"[DEBUG] Processando Unidade: {unidade_name}")
+                logger.debug(f"🔍 Processando Unidade: {unidade_name}")
 
                 combined_text = (
                     f"{unidades[i]} {unidade_name}\n{unidade_content.strip()}"
@@ -30,7 +34,7 @@ def process_oms_markdown(markdown_text, filepath):
                     )
                 )
             except IndexError:
-                print(f"[ERRO] Não foi possível processar a unidade em {i}")
+                logger.error(f"❌ Não foi possível processar a unidade em {i}")
 
     else:
         raise ValueError("❌ O arquivo fornecido não é 'oms_unidade.md'.")

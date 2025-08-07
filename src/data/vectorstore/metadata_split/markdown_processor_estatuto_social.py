@@ -2,6 +2,10 @@ import re
 
 from langchain_core.documents import Document
 
+from ...logging_config import get_metadata_logger
+
+logger = get_metadata_logger()
+
 
 def process_estatuto_markdown(markdown_text: str, filepath: str) -> list[Document]:
     documents = []
@@ -21,7 +25,7 @@ def process_estatuto_markdown(markdown_text: str, filepath: str) -> list[Documen
                 content.split("\n", 1)[0].replace("## CAPÍTULO:", "").strip()
             )
 
-            print(f"[DEBUG] Processando Capítulo: {capitulo_name}")
+            logger.debug(f"🔍 Processando Capítulo: {capitulo_name}")
 
             document_text = content.strip()
 

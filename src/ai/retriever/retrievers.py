@@ -1,9 +1,12 @@
 from langchain.chains.retrieval_qa.base import RetrievalQA
 from langchain.prompts import PromptTemplate
 
+from ..logging_config import get_retriever_logger
 from . import config_manager
 from .default_configs import DEFAULT_RETRIEVER_CONFIGS
 from .section import Section
+
+logger = get_retriever_logger()
 
 prompt_template = PromptTemplate(
     input_variables=["section", "question", "connections"],
@@ -31,27 +34,39 @@ def create_optimized_retriever(
     """
     Cria uma instância de retriever otimizada para reduzir consumo de tokens.
     """
-    vectorstore = vectorstore_getter()
-    if vectorstore is None:
-        print(
-            f"⚠️ Falha ao obter vectorstore para {vectorstore_getter.__name__}. O retriever pode não funcionar."
+    logger.debug(f"Criando retriever otimizado para {vectorstore_getter}")
+
+    # Verificar se vectorstore_getter é uma função
+    if not callable(vectorstore_getter):
+        logger.error(
+            f"❌ vectorstore_getter não é uma função: {type(vectorstore_getter)}"
         )
         return None
 
-    base_retriever = vectorstore.as_retriever(
-        search_type=search_type,
-        search_kwargs={
-            "k": k,
-            "fetch_k": fetch_k,
-            "lambda_mult": 0.8,
-        },
-    )
+    try:
+        vectorstore = vectorstore_getter()
+        if vectorstore is None:
+            logger.error(
+                f"❌ Falha ao obter vectorstore para {vectorstore_getter.__name__}. O retriever pode não funcionar."
+            )
+            return None
 
-    print(
-        f"✅ Retriever otimizado criado para {vectorstore_getter.__name__} com k={k}, fetch_k={fetch_k}."
-    )
+        base_retriever = vectorstore.as_retriever(
+            search_type=search_type,
+            search_kwargs={
+                "k": k,
+                "fetch_k": fetch_k,
+                "lambda_mult": 0.8,
+            },
+        )
 
-    return base_retriever
+        logger.info(
+            f"✅ Retriever otimizado criado para {vectorstore_getter.__name__} com k={k}, fetch_k={fetch_k}"
+        )
+        return base_retriever
+    except Exception as e:
+        logger.error(f"❌ Erro ao criar retriever para {vectorstore_getter}: {e}")
+        return None
 
 
 def create_retriever(
@@ -78,23 +93,36 @@ def get_retriever(section: Section):
     Obtém uma instância de retriever para a seção especificada, usando a configuração atual.
     Utiliza um cache para evitar a recriação em chamadas subsequentes, a menos que a config mude.
     """
+    logger.debug(f"Obtendo retriever para seção: {section}")
+
     if section not in _retriever_cache:
+        logger.info(
+            f"Retriever não encontrado em cache para seção: {section}, criando novo..."
+        )
+
         config_data = config_manager.get_configuration(section)
         if not config_data:
-            print(f"❌ Configuração de retriever não encontrada para a seção: {section}")
+            logger.error(
+                f"Configuração de retriever não encontrada para a seção: {section}"
+            )
             return None
 
         if section not in DEFAULT_RETRIEVER_CONFIGS:
-            print(f"❌ Getter de vectorstore não encontrado para a seção: {section}")
+            logger.error(
+                f"Getter de vectorstore não encontrado para a seção: {section}"
+            )
             return None
 
         getter = DEFAULT_RETRIEVER_CONFIGS[section][0]
         retriever_instance = create_retriever(getter, **config_data)
         if retriever_instance is None:
-            print(f"⚠️ Não foi possível criar o retriever para a seção: {section}")
+            logger.error(f"Não foi possível criar o retriever para a seção: {section}")
             return None
 
         _retriever_cache[section] = retriever_instance
+        logger.info(f"Retriever criado e armazenado em cache para seção: {section}")
+    else:
+        logger.debug(f"Retriever encontrado em cache para seção: {section}")
 
     return _retriever_cache[section]
 
@@ -140,8 +168,8 @@ def fetch_connections_optimized(question: str):
                         f"Dados relacionados encontrados no vectorstore '{section_member.value}'."
                     )
             except Exception as e:
-                print(
-                    f"⚠️ Erro ao buscar documentos relevantes para '{section_member.value}': {e}"
+                logger.error(
+                    f"Erro ao buscar documentos relevantes para '{section_member.value}': {e}"
                 )
 
     return (
@@ -194,8 +222,45 @@ def answer_with_connections(section_name: str, question: str, llm_model):
 
 
 def get_retriever_for_section(section: Section):
+    logger.debug(f"🔍 Obtendo retriever para seção: {section.value}")
+
     if section not in DEFAULT_RETRIEVER_CONFIGS:
+        logger.error(
+            f"❌ Seção {section.value} não encontrada em DEFAULT_RETRIEVER_CONFIGS"
+        )
         return None
 
-    vectorstore_getter, config = DEFAULT_RETRIEVER_CONFIGS[section]
-    return create_retriever(vectorstore_getter, **config)
+    vectorstore_getter, default_config = DEFAULT_RETRIEVER_CONFIGS[section]
+    logger.debug(f"✅ Configuração encontrada para {section.value}")
+    logger.debug(
+        f"🔍 vectorstore_getter: {vectorstore_getter} (tipo: {type(vectorstore_getter)})"
+    )
+    logger.debug(f"🔍 default_config: {default_config}")
+
+    try:
+        # Usar configuração do config_manager se disponível, senão usar default
+        config_data = config_manager.get_config(
+            section.name
+        )  # Usar section.name em vez de section.value
+        if config_data:
+            logger.debug(
+                f"✅ Usando configuração do config_manager para {section.value}"
+            )
+            final_config = {**default_config, **config_data}
+        else:
+            logger.debug(f"✅ Usando configuração padrão para {section.value}")
+            final_config = default_config
+
+        logger.debug(f"🔍 final_config: {final_config}")
+
+        retriever = create_retriever(vectorstore_getter, **final_config)
+        if retriever:
+            logger.info(f"✅ Retriever criado com sucesso para {section.value}")
+        else:
+            logger.error(f"❌ Falha ao criar retriever para {section.value}")
+        return retriever
+    except Exception as e:
+        logger.error(f"❌ Erro ao criar retriever para {section.value}: {e}")
+        logger.error(f"❌ vectorstore_getter: {vectorstore_getter}")
+        logger.error(f"❌ Tipo: {type(vectorstore_getter)}")
+        return None

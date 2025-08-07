@@ -20,7 +20,7 @@ class ApiResponse(BaseModel):
     )
 
     class Config:
-        schema_extra = {
+        json_schema_extra = {
             "example": {
                 "success": True,
                 "message": "Operação realizada com sucesso.",
@@ -46,7 +46,7 @@ class ApiError(BaseModel):
     )
 
     class Config:
-        schema_extra = {
+        json_schema_extra = {
             "example": {
                 "success": False,
                 "message": "Recurso não encontrado.",
@@ -59,7 +59,7 @@ class ApiError(BaseModel):
 def success_response(data: Any = None, message: Optional[str] = None) -> JSONResponse:
     return JSONResponse(
         status_code=200,
-        content=ApiResponse(success=True, message=message, data=data).dict(
+        content=ApiResponse(success=True, message=message, data=data).model_dump(
             exclude_none=True
         ),
     )
@@ -75,5 +75,5 @@ def error_response(
         status_code=status_code,
         content=ApiError(
             success=False, message=message, error_code=error_code, details=details
-        ).dict(exclude_none=True),
+        ).model_dump(exclude_none=True),
     )

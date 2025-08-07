@@ -3,7 +3,10 @@ Router para endpoints de health check e monitoramento.
 """
 from fastapi import APIRouter
 
+from ..logging_config import get_router_logger
 from ..utils.responses import success_response
+
+logger = get_router_logger()
 
 router = APIRouter()
 
@@ -15,6 +18,7 @@ router = APIRouter()
 )
 def healthcheck():
     """Endpoint de health check básico."""
+    logger.info("🏥 Health check solicitado")
     return success_response(
         message="API saudável", data={"status": "ok", "service": "ia-markdown-api"}
     )
@@ -27,6 +31,7 @@ def healthcheck():
 )
 def readiness_check():
     """Endpoint de readiness check."""
+    logger.info("✅ Readiness check solicitado")
     return success_response(
         message="API pronta", data={"status": "ready", "service": "ia-markdown-api"}
     )
@@ -39,6 +44,7 @@ def readiness_check():
 )
 def liveness_check():
     """Endpoint de liveness check."""
+    logger.info("💓 Liveness check solicitado")
     return success_response(
         message="API viva", data={"status": "alive", "service": "ia-markdown-api"}
     )

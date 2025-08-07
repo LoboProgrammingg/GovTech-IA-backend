@@ -21,7 +21,7 @@ __all__ = [
     "WebSearchTool",
     "WebSearchResult",
     "create_web_search_tool",
-    "search_web_and_format",
+    "search_web_search_and_format",
     "should_use_web_search",
     "enhance_context_with_web_search",
     "WebSearchConfig",

@@ -3,7 +3,10 @@ from typing import List, Optional
 
 import requests
 
+from ..logging_config import get_tools_logger
 from .config import WebSearchConfig
+
+logger = get_tools_logger()
 
 
 @dataclass
@@ -35,10 +38,7 @@ class WebSearchTool:
         """
         Retorna todos os resultados sem filtro - IA livre para escolher.
         """
-        print(
-            f"🔍 DEBUG: IA livre para escolher - {len(results)} resultados disponíveis"
-        )
-
+        logger.debug(f"IA livre para escolher - {len(results)} resultados disponíveis")
         return results
 
     def search_google_serper(
@@ -49,11 +49,11 @@ class WebSearchTool:
         Requer API key do Serper.dev
         """
         if not self.api_key:
-            print("⚠️ SERPER_API_KEY não configurada. Pulando busca na web.")
+            logger.warning("SERPER_API_KEY não configurada. Pulando busca na web.")
             return []
 
         try:
-            print(f"🔍 DEBUG: Busca livre - Query: {query}")
+            logger.info(f"Iniciando busca Serper - Query: {query[:100]}...")
 
             url = "https://google.serper.dev/search"
             payload = {"q": query, "num": num_results, "gl": "br", "hl": "pt"}
@@ -76,13 +76,13 @@ class WebSearchTool:
                     )
                     results.append(result)
 
-            print(
-                f"✅ DEBUG: Busca livre concluída - {len(results)} resultados encontrados"
+            logger.info(
+                f"Busca Serper concluída - {len(results)} resultados encontrados"
             )
             return results
 
         except Exception as e:
-            print(f"❌ Erro na busca Serper: {e}")
+            logger.error(f"Erro na busca Serper: {e}")
             return []
 
     def search_duckduckgo(
@@ -92,7 +92,7 @@ class WebSearchTool:
         Busca usando DuckDuckGo (gratuito, sem API key).
         """
         try:
-            print(f"🔍 DEBUG: Busca livre DuckDuckGo - Query: {query}")
+            logger.info(f"Busca DuckDuckGo - Query: {query[:100]}...")
 
             url = "https://api.duckduckgo.com/"
             params = {
@@ -132,13 +132,13 @@ class WebSearchTool:
                         )
                     )
 
-            print(
-                f"✅ DEBUG: Busca livre DuckDuckGo concluída - {len(results)} resultados encontrados"
+            logger.info(
+                f"Busca DuckDuckGo concluída - {len(results)} resultados encontrados"
             )
             return results[:num_results]
 
         except Exception as e:
-            print(f"❌ Erro na busca DuckDuckGo: {e}")
+            logger.error(f"Erro na busca DuckDuckGo: {e}")
             return []
 
     def search(
@@ -167,7 +167,7 @@ class WebSearchTool:
         elif provider == "duckduckgo":
             results = self.search_duckduckgo(query, num_results)
         else:
-            print(f"⚠️ Provedor '{provider}' não reconhecido. Usando DuckDuckGo.")
+            logger.warning(f"Provedor '{provider}' não reconhecido. Usando DuckDuckGo.")
             results = self.search_duckduckgo(query, num_results)
 
         return results[:num_results]
@@ -200,20 +200,18 @@ def search_web_and_format(query: str, num_results: int = None) -> str:
     """
     Função utilitária para buscar na web e formatar resultados.
     """
-    print(f"🔍 DEBUG: search_web_and_format chamado")
-    print(f"   - query: {query}")
-    print(f"   - num_results: {num_results}")
+    logger.debug(
+        f"search_web_and_format chamado - query: {query[:100]}... - num_results: {num_results}"
+    )
 
     tool = create_web_search_tool()
-    print(f"🔧 DEBUG: WebSearchTool criada")
+    logger.debug("WebSearchTool criada")
 
     results = tool.search(query, num_results or WebSearchConfig.DEFAULT_NUM_RESULTS)
-    print(f"✅ DEBUG: Busca executada. Resultados encontrados: {len(results)}")
+    logger.info(f"Busca executada. Resultados encontrados: {len(results)}")
 
     formatted_result = tool.format_results_for_context(results)
-    print(
-        f"✅ DEBUG: Resultados formatados. Tamanho: {len(formatted_result)} caracteres"
-    )
+    logger.debug(f"Resultados formatados. Tamanho: {len(formatted_result)} caracteres")
 
     return formatted_result
 
@@ -246,9 +244,9 @@ def enhance_context_with_web_search(
     if not use_web_search:
         return original_context
 
-    print(f"🌐 DEBUG: Iniciando busca na web para enriquecer contexto")
-    print(f"   Pergunta: {question}")
-    print(f"   Contexto original: {len(original_context)} caracteres")
+    logger.info(
+        f"Iniciando busca na web para enriquecer contexto - Pergunta: {question[:100]}... - Contexto original: {len(original_context)} caracteres"
+    )
 
     detailed_process = []
     detailed_process.append("🌐 **PROCESSO DE BUSCA NA WEB**")
@@ -333,5 +331,5 @@ def enhance_context_with_web_search(
 {enhanced_context}
 """
 
-    print(f"✅ DEBUG: Busca na web concluída - Contexto enriquecido")
+    logger.info("Busca na web concluída - Contexto enriquecido")
     return final_context

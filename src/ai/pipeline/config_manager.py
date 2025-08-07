@@ -2,6 +2,10 @@ import json
 import os
 from typing import Any, Dict
 
+from ..logging_config import get_pipeline_logger
+
+logger = get_pipeline_logger()
+
 CONFIG_FILE_PATH = "pipeline_configs.json"
 
 DEFAULT_PIPELINE_CONFIGS = {
@@ -22,16 +26,16 @@ def load_configurations():
         try:
             with open(CONFIG_FILE_PATH, "r", encoding="utf-8") as f:
                 _current_configs = json.load(f)
-            print(f"✅ Configurações do pipeline carregadas de '{CONFIG_FILE_PATH}'.")
+            logger.info(f"Configurações do pipeline carregadas de '{CONFIG_FILE_PATH}'")
         except (json.JSONDecodeError, IOError) as e:
-            print(
-                f"⚠️ Erro ao ler '{CONFIG_FILE_PATH}': {e}. Carregando configurações padrão."
+            logger.warning(
+                f"Erro ao ler '{CONFIG_FILE_PATH}': {e}. Carregando configurações padrão."
             )
             _current_configs = DEFAULT_PIPELINE_CONFIGS
             save_configurations()
     else:
-        print(
-            f"ℹ️ Arquivo '{CONFIG_FILE_PATH}' não encontrado. Criando com configurações padrão."
+        logger.info(
+            f"Arquivo '{CONFIG_FILE_PATH}' não encontrado. Criando com configurações padrão."
         )
         _current_configs = DEFAULT_PIPELINE_CONFIGS
         save_configurations()
@@ -41,9 +45,9 @@ def save_configurations():
     try:
         with open(CONFIG_FILE_PATH, "w", encoding="utf-8") as f:
             json.dump(_current_configs, f, indent=2, ensure_ascii=False)
-        print(f"💾 Configurações do pipeline salvas em '{CONFIG_FILE_PATH}'.")
+        logger.info(f"Configurações do pipeline salvas em '{CONFIG_FILE_PATH}'")
     except IOError as e:
-        print(f"❌ Erro ao salvar '{CONFIG_FILE_PATH}': {e}")
+        logger.error(f"Erro ao salvar '{CONFIG_FILE_PATH}': {e}")
 
 
 def get_config(pipeline_type: str) -> Dict[str, Any]:
@@ -83,7 +87,7 @@ def reset_to_defaults():
     global _current_configs
     _current_configs = DEFAULT_PIPELINE_CONFIGS.copy()
     save_configurations()
-    print("🔄 Configurações do pipeline resetadas para os valores padrão.")
+    logger.info("Configurações do pipeline resetadas para os valores padrão")
 
 
 load_configurations()

@@ -1,27 +1,23 @@
 from functools import lru_cache
 
-from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..ai.pipeline.handler import create_pipeline_with_separated_vectorstores
-from ..core import security
 from .database import SessionLocal
+from .logging_config import get_dependencies_logger
 
-http_bearer_scheme = HTTPBearer(
-    description="Insira o seu Access Token JWT aqui, prefixado com 'Bearer '."
-)
+logger = get_dependencies_logger()
 
 
 @lru_cache(maxsize=1)
 def get_pipeline_multi_vs():
     try:
-        print("🔧 Carregando o pipeline...")
+        logger.info("🔧 Carregando pipeline multi-vectorstore...")
         pipeline = create_pipeline_with_separated_vectorstores()
-        print("✅ Pipeline carregado com sucesso.")
+        logger.info("✅ Pipeline multi-vectorstore carregado com sucesso")
         return pipeline
     except Exception as e:
-        print(f"❌ Erro crítico ao carregar o pipeline: {e}")
+        logger.error(f"❌ Erro crítico ao carregar o pipeline: {e}")
         raise RuntimeError(f"Não foi possível inicializar o pipeline: {e}") from e
 
 
@@ -33,25 +29,25 @@ def get_pipeline_with_web_search(
     Não usa cache para permitir diferentes configurações.
     """
     try:
-        print(
-            f"🔧 Carregando pipeline com busca na web: {use_web_search} e reflexão: {use_reflection}"
+        logger.info(
+            f"🔧 Carregando pipeline com busca na web: {use_web_search}, reflexão: {use_reflection}"
         )
-        print(f"🔍 DEBUG: Parâmetro use_web_search recebido: {use_web_search}")
-        print(f"🔍 DEBUG: Parâmetro use_reflection recebido: {use_reflection}")
-        print(f"🔍 DEBUG: Tipo do parâmetro use_web_search: {type(use_web_search)}")
-        print(f"🔍 DEBUG: Tipo do parâmetro use_reflection: {type(use_reflection)}")
-        print(f"🔍 DEBUG: Valor booleano use_web_search: {bool(use_web_search)}")
-        print(f"🔍 DEBUG: Valor booleano use_reflection: {bool(use_reflection)}")
+        logger.debug(
+            f"🔍 Parâmetro use_web_search recebido: {use_web_search} (tipo: {type(use_web_search)})"
+        )
+        logger.debug(
+            f"🔍 Parâmetro use_reflection recebido: {use_reflection} (tipo: {type(use_reflection)})"
+        )
 
         pipeline = create_pipeline_with_separated_vectorstores(
             use_web_search=use_web_search, use_reflection=use_reflection
         )
-        print(
+        logger.info(
             f"✅ Pipeline carregado com sucesso. use_web_search: {use_web_search}, use_reflection: {use_reflection}"
         )
         return pipeline
     except Exception as e:
-        print(f"❌ Erro crítico ao carregar o pipeline: {e}")
+        logger.error(f"❌ Erro crítico ao carregar o pipeline: {e}")
         raise RuntimeError(f"Não foi possível inicializar o pipeline: {e}") from e
 
 
@@ -64,40 +60,19 @@ def get_active_pipeline(use_web_search: bool = False, use_reflection: bool = Fal
 
 async def get_db() -> AsyncSession:
     """Dependência para obter uma sessão do banco de dados."""
-    async with SessionLocal() as session:
-        yield session
-
-
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(http_bearer_scheme),
-) -> dict:
-    """
-    Dependência para obter o usuário atual via JWT.
-    """
+    logger.debug("🔗 Obtendo sessão do banco de dados...")
+    session = None
     try:
-        token = credentials.credentials
-        payload = security.decode_jwt_token(token)
-        return payload
+        session = SessionLocal()
+        logger.debug("✅ Sessão do banco de dados obtida")
+        yield session
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token inválido ou expirado",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-
-def require_roles(*required_roles: str):
-    """
-    Decorator para verificar roles específicas do usuário.
-    """
-
-    def role_checker(user: dict = Depends(get_current_user)):
-        user_roles = user.get("realm_access", {}).get("roles", [])
-        if not any(role in user_roles for role in required_roles):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Acesso negado. Roles necessárias: " + ", ".join(required_roles),
-            )
-        return user
-
-    return role_checker
+        logger.error(f"❌ Erro na sessão do banco: {e}")
+        raise
+    finally:
+        if session:
+            try:
+                await session.close()
+                logger.debug("🔒 Sessão do banco de dados fechada")
+            except Exception as close_error:
+                logger.error(f"❌ Erro ao fechar sessão: {close_error}")

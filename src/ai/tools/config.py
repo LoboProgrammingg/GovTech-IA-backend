@@ -1,9 +1,9 @@
-"""
-Configurações para as ferramentas de IA.
-"""
-
 import os
 from typing import Any, Dict
+
+from ..logging_config import get_tools_logger
+
+logger = get_tools_logger()
 
 
 class ReflectionConfig:
@@ -69,22 +69,22 @@ class ReflectionConfig:
         """
         Determina se a pergunta deve usar reflexão baseado em palavras-chave.
         """
-        print(f"🤔 DEBUG: should_use_reflection chamado")
-        print(f"   - question: {question}")
-        print(f"   - is_reflection_enabled: {cls.is_reflection_enabled()}")
+        logger.debug(
+            f"should_use_reflection chamado - question: {question[:100]}... - is_reflection_enabled: {cls.is_reflection_enabled()}"
+        )
 
         if not cls.is_reflection_enabled():
-            print(f"⚠️ DEBUG: Reflexão não está habilitada")
+            logger.debug("Reflexão não está habilitada")
             return False
 
         question_lower = question.lower()
         keywords_found = [
             keyword for keyword in cls.REFLECTION_KEYWORDS if keyword in question_lower
         ]
-        print(f"🤔 DEBUG: Palavras-chave de reflexão encontradas: {keywords_found}")
+        logger.debug(f"Palavras-chave de reflexão encontradas: {keywords_found}")
 
         result = any(keyword in question_lower for keyword in cls.REFLECTION_KEYWORDS)
-        print(f"✅ DEBUG: should_use_reflection retorna: {result}")
+        logger.debug(f"should_use_reflection retorna: {result}")
 
         return result
 
@@ -98,9 +98,9 @@ class WebSearchConfig:
         "auto": "Automático (tenta Serper, depois DuckDuckGo)",
     }
 
-    DEFAULT_NUM_RESULTS = 3
+    DEFAULT_NUM_RESULTS = 5
     DEFAULT_PROVIDER = "auto"
-    DEFAULT_TIMEOUT = 10
+    DEFAULT_TIMEOUT = 15
 
     WEB_SEARCH_KEYWORDS = [
         "comparar",
@@ -149,22 +149,22 @@ class WebSearchConfig:
         """
         Determina se a pergunta deve usar busca na web baseado em palavras-chave.
         """
-        print(f"🔍 DEBUG: should_use_web_search chamado")
-        print(f"   - question: {question}")
-        print(f"   - is_web_search_enabled: {cls.is_web_search_enabled()}")
+        logger.debug(
+            f"should_use_web_search chamado - question: {question[:100]}... - is_web_search_enabled: {cls.is_web_search_enabled()}"
+        )
 
         if not cls.is_web_search_enabled():
-            print(f"⚠️ DEBUG: Web search não está habilitado")
+            logger.debug("Web search não está habilitado")
             return False
 
         question_lower = question.lower()
         keywords_found = [
             keyword for keyword in cls.WEB_SEARCH_KEYWORDS if keyword in question_lower
         ]
-        print(f"🔍 DEBUG: Palavras-chave encontradas: {keywords_found}")
+        logger.debug(f"Palavras-chave encontradas: {keywords_found}")
 
         result = any(keyword in question_lower for keyword in cls.WEB_SEARCH_KEYWORDS)
-        print(f"✅ DEBUG: should_use_web_search retorna: {result}")
+        logger.debug(f"should_use_web_search retorna: {result}")
 
         return result
 

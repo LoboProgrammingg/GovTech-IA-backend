@@ -1,9 +1,9 @@
 from ...data.vectorstore.vectorstore_handler import (
+    get_colaborador_vectorstore,
     get_diagnostico_iesgo_vectorstore,
     get_diagnostico_imgg_vectorstore,
-    get_estatuto_social_vectorstore,
+    get_estatuto_vectorstore,
     get_estrutura_processos_vectorstore,
-    get_gerentes_vectorstore,
     get_iesgo_vectorstore,
     get_imgg_vectorstore,
     get_indicadores_vectorstore,
@@ -11,7 +11,7 @@ from ...data.vectorstore.vectorstore_handler import (
     get_oms_vectorstore,
     get_padroes_vectorstore,
     get_pta_vectorstore,
-    get_regimento_interno_vectorstore,
+    get_regimento_vectorstore,
     get_riscos_vectorstore,
 )
 from .section import Section
@@ -31,8 +31,8 @@ DEFAULT_RETRIEVER_CONFIGS = {
         get_iesgo_vectorstore,
         dict(
             search_type="mmr",
-            k=4,
-            fetch_k=15,
+            k=3,
+            fetch_k=10,
             rerank_top_n=2,
             use_reranker=True,
         ),
@@ -41,7 +41,7 @@ DEFAULT_RETRIEVER_CONFIGS = {
         get_imgg_vectorstore,
         dict(
             search_type="mmr",
-            k=3,
+            k=2,
             fetch_k=10,
             rerank_top_n=2,
             use_reranker=True,
@@ -61,8 +61,8 @@ DEFAULT_RETRIEVER_CONFIGS = {
         get_diagnostico_imgg_vectorstore,
         dict(
             search_type="mmr",
-            k=6,
-            fetch_k=18,
+            k=2,
+            fetch_k=15,
             rerank_top_n=3,
             use_reranker=True,
         ),
@@ -71,8 +71,8 @@ DEFAULT_RETRIEVER_CONFIGS = {
         get_diagnostico_iesgo_vectorstore,
         dict(
             search_type="mmr",
-            k=6,
-            fetch_k=18,
+            k=3,
+            fetch_k=15,
             rerank_top_n=3,
             use_reranker=True,
         ),
@@ -101,7 +101,7 @@ DEFAULT_RETRIEVER_CONFIGS = {
         get_pta_vectorstore,
         dict(
             search_type="mmr",
-            k=12,
+            k=6,
             fetch_k=22,
             rerank_top_n=3,
             use_reranker=True,
@@ -118,11 +118,11 @@ DEFAULT_RETRIEVER_CONFIGS = {
         ),
     ),
     Section.ESTATUTO_SOCIAL: (
-        get_estatuto_social_vectorstore,
+        get_estatuto_vectorstore,
         dict(
             search_type="mmr",
-            k=3,
-            fetch_k=10,
+            k=5,
+            fetch_k=15,
             rerank_top_n=2,
             use_reranker=True,
         ),
@@ -131,14 +131,14 @@ DEFAULT_RETRIEVER_CONFIGS = {
         get_estrutura_processos_vectorstore,
         dict(
             search_type="mmr",
-            k=5,
+            k=4,
             fetch_k=15,
             rerank_top_n=3,
             use_reranker=True,
         ),
     ),
     Section.REGIMENTO_INTERNO: (
-        get_regimento_interno_vectorstore,
+        get_regimento_vectorstore,
         dict(
             search_type="mmr",
             k=8,
@@ -148,7 +148,7 @@ DEFAULT_RETRIEVER_CONFIGS = {
         ),
     ),
     Section.GERENTES: (
-        get_gerentes_vectorstore,
+        get_colaborador_vectorstore,
         dict(
             search_type="mmr",
             k=6,

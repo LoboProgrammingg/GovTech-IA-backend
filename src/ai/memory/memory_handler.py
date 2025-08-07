@@ -1,16 +1,22 @@
 from langchain_community.chat_message_histories import ChatMessageHistory
 
+from ..logging_config import get_memory_logger
 from .compaction import compact_consecutive_messages
 from .filters import filter_irrelevant_messages
 from .summarization import summarize_history
 from .truncation import truncate_history_by_tokens
+
+logger = get_memory_logger()
 
 session_histories = {}
 
 
 def get_session_history(session_id: str) -> ChatMessageHistory:
     if session_id not in session_histories:
+        logger.debug(f"Criando nova sessão de histórico: {session_id}")
         session_histories[session_id] = ChatMessageHistory()
+    else:
+        logger.debug(f"Recuperando sessão existente: {session_id}")
     return session_histories[session_id]
 
 
@@ -65,12 +71,18 @@ def add_message_to_history(
     summary_threshold: int = 10,
     keep_last_n: int = 6,
 ):
+    logger.debug(f"Adicionando mensagem ao histórico da sessão: {session_id}")
+
     history = get_session_history(session_id)
     history.add_message(message)
     compact_consecutive_messages(history)
     filter_irrelevant_messages(history)
     non_system_messages = [msg for msg in history.messages if msg["role"] != "system"]
+
     if len(non_system_messages) > summary_threshold:
+        logger.info(
+            f"Resumo do histórico criado para sessão {session_id} ({len(non_system_messages)} mensagens)"
+        )
         summary = summarize_history(history)
         save_session_history(
             session_id,
@@ -80,6 +92,9 @@ def add_message_to_history(
             keep_last_n=keep_last_n,
         )
     else:
+        logger.debug(
+            f"Histórico salvo sem resumo para sessão {session_id} ({len(non_system_messages)} mensagens)"
+        )
         save_session_history(
             session_id, history, max_tokens=max_tokens, keep_last_n=keep_last_n
         )

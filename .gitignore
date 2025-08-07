@@ -191,8 +191,15 @@ main_api.py
 instrução.md
 transforming_data/
 dashboards/
-pages/
 static/
+
+.prettierrc
+.prettierignore
+
+tests/
+
+.env
+.env.docker
 
 # Vector data (pode ser muito grande)
 database/vector_data/

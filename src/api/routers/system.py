@@ -3,7 +3,10 @@ from fastapi import APIRouter, BackgroundTasks, Depends, status
 from ...core.keycloak import require_roles
 from ...data.vectorstore.ingestion import process_and_ingest_documents
 from ..dependencies import get_pipeline_multi_vs
+from ..logging_config import get_system_logger
 from ..schemas.system import ReindexResponse
+
+logger = get_system_logger()
 
 router = APIRouter(
     prefix="/system",
@@ -13,14 +16,14 @@ router = APIRouter(
 
 
 def reindex_and_clear_caches():
-    print("--- INICIANDO TAREFA DE REINDEXAÇÃO EM BACKGROUND ---")
+    logger.info("🚀 Iniciando tarefa de reindexação em background")
     process_and_ingest_documents()
-    print("--- TAREFA DE INGESTÃO CONCLUÍDA ---")
+    logger.info("✅ Tarefa de ingestão concluída")
 
-    print("🧹 Limpando caches da API em memória...")
+    logger.info("🧹 Limpando caches da API em memória...")
     get_pipeline_multi_vs.cache_clear()
-    print("✅ Caches limpos. A API usará os novos dados na próxima requisição.")
-    print("--- TAREFA DE REINDEXAÇÃO EM BACKGROUND CONCLUÍDA ---")
+    logger.info("✅ Caches limpos. A API usará os novos dados na próxima requisição")
+    logger.info("🎉 Tarefa de reindexação em background concluída")
 
 
 @router.post(
@@ -31,7 +34,7 @@ def reindex_and_clear_caches():
     description="Dispara um processo assíncrono em background para recriar todos os vectorstores a partir dos arquivos encontrados no diretório `/documentation`.",
 )
 def trigger_reindexing(background_tasks: BackgroundTasks):
-    print("⚡ Endpoint de reindexação acionado. Adicionando tarefa em background.")
+    logger.info("⚡ Endpoint de reindexação acionado. Adicionando tarefa em background")
     background_tasks.add_task(reindex_and_clear_caches)
     return {
         "status": "accepted",

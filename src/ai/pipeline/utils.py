@@ -1,7 +1,10 @@
 import os
 
+from ..logging_config import get_pipeline_logger
 from ..tools.reflection import enhance_response_with_reflection, should_use_reflection
 from ..tools.web_search import enhance_context_with_web_search
+
+logger = get_pipeline_logger()
 
 
 def validate_env_variable(env_var_name):
@@ -13,15 +16,33 @@ def validate_env_variable(env_var_name):
 
 def safe_invoke(retriever, question):
     if retriever is None:
+        logger.warning(f"❌ Retriever é None para pergunta: {question}")
         return []
     try:
-        return retriever.invoke(question)
+        logger.debug(f"🔍 Invocando retriever para pergunta: {question[:100]}...")
+        logger.debug(f"🔍 Tipo do retriever: {type(retriever)}")
+
+        result = retriever.invoke(question)
+
+        if isinstance(result, list):
+            logger.debug(f"✅ Retriever retornou {len(result)} documentos")
+            if len(result) > 0:
+                logger.debug(f"✅ Primeiro documento: {result[0].page_content[:100]}...")
+            else:
+                logger.warning(f"⚠️ Retriever retornou lista vazia")
+        else:
+            logger.debug(f"✅ Retriever retornou: {type(result)}")
+
+        return result
     except Exception as e:
-        print(f"Erro ao invocar retriever: {e}")
+        logger.error(f"❌ Erro ao invocar retriever: {e}")
         return []
 
 
 def combine_contexts(inputs):
+    logger.debug("Iniciando combinação de contextos")
+    logger.debug(f"🔍 Inputs recebidos: {list(inputs.keys())}")
+
     context_keys = [
         "iniciativas_contexto",
         "iesgo_contexto",
@@ -40,16 +61,30 @@ def combine_contexts(inputs):
     ]
 
     combined_contexts_list = []
+    contexts_found = 0
+
     for key in context_keys:
         context_data = inputs.get(key)
+        logger.debug(
+            f"🔍 Verificando '{key}': {type(context_data)} - {context_data is not None}"
+        )
+
         if context_data:
+            contexts_found += 1
             if isinstance(context_data, list):
                 context_text = "\n".join([doc.page_content for doc in context_data])
+                logger.debug(f"✅ Contexto '{key}': {len(context_data)} documentos")
             else:
                 context_text = str(context_data)
+                logger.debug(f"✅ Contexto '{key}': texto direto")
             combined_contexts_list.append(context_text)
+        else:
+            logger.debug(f"❌ Contexto '{key}': NÃO encontrado")
 
     final_combined_context = "\n\n".join(filter(None, combined_contexts_list))
+    logger.info(
+        f"Combinação concluída: {contexts_found} contextos encontrados, {len(final_combined_context)} caracteres"
+    )
 
     return {
         "pergunta": inputs["pergunta"],
@@ -62,14 +97,16 @@ def combine_contexts_with_web_search(inputs, use_web_search: bool = False):
     """
     Combina contextos e opcionalmente enriquece com busca na web.
     """
-    print(
-        f"🔍 DEBUG: combine_contexts_with_web_search chamado com use_web_search={use_web_search}"
+    logger.debug(
+        f"combine_contexts_with_web_search chamado com use_web_search={use_web_search}"
     )
 
     base_result = combine_contexts(inputs)
 
     if use_web_search:
-        print(f"🌐 DEBUG: Iniciando busca na web para pergunta: {inputs['pergunta']}")
+        logger.info(
+            f"Iniciando busca na web para pergunta: {inputs['pergunta'][:100]}..."
+        )
         enhanced_context = enhance_context_with_web_search(
             original_context=base_result["contexto"],
             question=inputs["pergunta"],
@@ -77,9 +114,9 @@ def combine_contexts_with_web_search(inputs, use_web_search: bool = False):
             web_results_count=3,
         )
         base_result["contexto"] = enhanced_context
-        print(f"✅ DEBUG: Web search concluído. Contexto enriquecido.")
+        logger.info("Web search concluído. Contexto enriquecido.")
     else:
-        print(f"⚠️ DEBUG: Web search não ativado para esta pergunta.")
+        logger.debug("Web search não ativado para esta pergunta.")
 
     return base_result
 
@@ -88,21 +125,21 @@ def combine_contexts_with_reflection(inputs, use_reflection: bool = False):
     """
     Combina contextos e opcionalmente aplica reflexão.
     """
-    print(
-        f"🤔 DEBUG: combine_contexts_with_reflection chamado com use_reflection={use_reflection}"
+    logger.debug(
+        f"combine_contexts_with_reflection chamado com use_reflection={use_reflection}"
     )
 
     base_result = combine_contexts(inputs)
 
     if use_reflection:
-        print(f"🤔 DEBUG: Iniciando reflexão para pergunta: {inputs['pergunta']}")
+        logger.info(f"Iniciando reflexão para pergunta: {inputs['pergunta'][:100]}...")
 
         if use_reflection:
-            print(f"🤔 DEBUG: Reflexão FORÇADA pelo usuário (use_reflection=True)")
+            logger.debug("Reflexão FORÇADA pelo usuário (use_reflection=True)")
             should_reflect = True
         else:
             should_reflect = should_use_reflection(inputs["pergunta"])
-            print(f"🤔 DEBUG: should_use_reflection retorna: {should_reflect}")
+            logger.debug(f"should_use_reflection retorna: {should_reflect}")
 
         if should_reflect:
             enhanced_context = enhance_response_with_reflection(
@@ -113,11 +150,11 @@ def combine_contexts_with_reflection(inputs, use_reflection: bool = False):
                 force_reflection=use_reflection,
             )
             base_result["contexto"] = enhanced_context
-            print(f"✅ DEBUG: Reflexão aplicada. Contexto enriquecido.")
+            logger.info("Reflexão aplicada. Contexto enriquecido.")
         else:
-            print(f"⚠️ DEBUG: Reflexão não aplicada - pergunta não requer reflexão.")
+            logger.debug("Reflexão não aplicada - pergunta não requer reflexão.")
     else:
-        print(f"⚠️ DEBUG: Reflexão não ativada para esta pergunta.")
+        logger.debug("Reflexão não ativada para esta pergunta.")
 
     return base_result
 
@@ -128,19 +165,18 @@ def combine_contexts_with_web_search_and_reflection(
     """
     Combina contextos, opcionalmente enriquece com busca na web e aplica reflexão.
     """
-    print(
-        f"🔄 DEBUG: combine_contexts_with_web_search_and_reflection chamado"
-        f" | use_web_search={use_web_search} | use_reflection={use_reflection}"
+    logger.debug(
+        f"combine_contexts_with_web_search_and_reflection chamado | use_web_search={use_web_search} | use_reflection={use_reflection}"
     )
 
     if use_web_search:
-        print(f"🌐 DEBUG: Aplicando web search primeiro...")
+        logger.info("Aplicando web search primeiro...")
         result = combine_contexts_with_web_search(inputs, use_web_search=True)
     else:
         result = combine_contexts(inputs)
 
     if use_reflection:
-        print(f"🤔 DEBUG: Aplicando reflexão...")
+        logger.info("Aplicando reflexão...")
 
         reflection_inputs = {
             "pergunta": inputs["pergunta"],

@@ -3,6 +3,7 @@ import os
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import UnstructuredMarkdownLoader
 
+from ..logging_config import get_ingestion_logger
 from .metadata_split.markdown_gerente import process_gerentes_markdown
 from .metadata_split.markdown_indicadores import process_indicadores_markdown
 from .metadata_split.markdown_padroes import process_padroes_markdown
@@ -15,6 +16,8 @@ from .metadata_split.markdown_recursive import markdown_recursive_split
 from .metadata_split.markdown_regimento import process_regimento_markdown
 from .metadata_split.markdown_riscos import process_riscos_markdown
 from .vectorstore_handler import create_vectorstore, get_collection_name
+
+logger = get_ingestion_logger()
 
 DOCUMENTATION_DIR = "docs"
 
@@ -38,27 +41,32 @@ PROCESSOR_MAP = {
 
 def discover_markdown_files() -> list[str]:
     if not os.path.exists(DOCUMENTATION_DIR):
-        print(f"⚠️ Diretório '{DOCUMENTATION_DIR}' não encontrado.")
+        logger.warning(f"⚠️ Diretório '{DOCUMENTATION_DIR}' não encontrado")
         return []
-    return [
+
+    files = [
         os.path.join(DOCUMENTATION_DIR, f)
         for f in os.listdir(DOCUMENTATION_DIR)
         if f.endswith(".md")
     ]
+    logger.debug(f"📁 Arquivos markdown encontrados: {len(files)}")
+    return files
 
 
 def process_and_ingest_documents():
-    print("🚀 Iniciando processo de reindexação para PostgreSQL...")
+    logger.info("🚀 Iniciando processo de reindexação para PostgreSQL...")
 
     markdown_files = discover_markdown_files()
     if not markdown_files:
-        print("🟡 Nenhum documento para processar. Processo de reindexação concluído.")
+        logger.warning(
+            "🟡 Nenhum documento para processar. Processo de reindexação concluído"
+        )
         return {
             "status": "success",
             "message": "Nenhum documento encontrado para processar.",
         }
 
-    print(f"📚 Encontrados {len(markdown_files)} documentos para processar.")
+    logger.info(f"📚 Encontrados {len(markdown_files)} documentos para processar")
 
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=100)
 
@@ -69,43 +77,45 @@ def process_and_ingest_documents():
                 os.path.splitext(file_name)[0].lower().replace("_structured", "")
             )
 
-            print(
-                f"\n📄 Processando '{file_name}' para o collection '{collection_name}'..."
+            logger.info(
+                f"📄 Processando '{file_name}' para o collection '{collection_name}'..."
             )
 
             chunks = []
             if file_name in PROCESSOR_MAP:
                 processor_func = PROCESSOR_MAP[file_name]
-                print(f"   - Usando processador customizado: {processor_func.__name__}")
+                logger.debug(
+                    f"🔧 Usando processador customizado: {processor_func.__name__}"
+                )
                 with open(file_path, "r", encoding="utf-8") as f:
                     content = f.read()
                 chunks = processor_func(content, file_path)
-                print(
-                    f"   - Processador customizado gerou {len(chunks)} documentos (chunks)."
+                logger.debug(
+                    f"📝 Processador customizado gerou {len(chunks)} documentos (chunks)"
                 )
             else:
-                print(
-                    f"   - 🟡 Nenhum processador customizado mapeado. Usando carregador genérico."
+                logger.debug(
+                    "🟡 Nenhum processador customizado mapeado. Usando carregador genérico"
                 )
                 loader = UnstructuredMarkdownLoader(file_path, mode="elements")
                 docs = loader.load()
                 chunks = text_splitter.split_documents(docs)
-                print(
-                    f"   - Carregador genérico dividiu o documento em {len(chunks)} chunks."
+                logger.debug(
+                    f"📝 Carregador genérico dividiu o documento em {len(chunks)} chunks"
                 )
 
             if not chunks:
-                print(f"   - 🟡 Nenhum chunk gerado para '{file_name}'. Pulando.")
+                logger.warning(f"🟡 Nenhum chunk gerado para '{file_name}'. Pulando")
                 continue
 
             create_vectorstore(chunks, collection_name)
 
-            print(f"   - ✅ Collection para '{collection_name}' criado com sucesso.")
+            logger.info(f"✅ Collection para '{collection_name}' criado com sucesso")
 
         except Exception as e:
-            print(f"   - ❌ Erro ao processar o arquivo '{file_path}': {e}")
+            logger.error(f"❌ Erro ao processar o arquivo '{file_path}': {e}")
 
-    print("\n🎉 Processo de reindexação para PostgreSQL concluído com sucesso!")
+    logger.info("🎉 Processo de reindexação para PostgreSQL concluído com sucesso!")
     return {
         "status": "success",
         "message": f"{len(markdown_files)} documentos processados.",

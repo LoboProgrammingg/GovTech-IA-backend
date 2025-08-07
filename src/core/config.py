@@ -1,10 +1,13 @@
-import sys
 from functools import lru_cache
 from typing import Optional
 
 from dotenv import find_dotenv, load_dotenv
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings
+
+from .logging_config import get_config_logger
+
+logger = get_config_logger()
 
 _ = load_dotenv(find_dotenv())
 
@@ -39,12 +42,9 @@ class Settings(BaseSettings):
     keycloak_client_secret: str = Field(..., env="KEYCLOAK_CLIENT_SECRET")
     keycloak_audience: str = Field(..., env="KEYCLOAK_AUDIENCE")
 
-    redis_url: str = Field("redis://localhost:6379/0", env="REDIS_URL")
     cors_allowed_origins: str = Field(
         "http://localhost:3000,http://localhost:8080", env="CORS_ALLOWED_ORIGINS"
     )
-
-    rate_limit_per_minute: int = Field(60, env="RATE_LIMIT_PER_MINUTE")
 
     log_level: str = Field("INFO", env="LOG_LEVEL")
     log_format: str = Field("json", env="LOG_FORMAT")
@@ -80,9 +80,15 @@ class Settings(BaseSettings):
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     try:
-        return Settings()
+        logger.info("🔧 Carregando configurações da aplicação...")
+        settings = Settings()
+        logger.info("✅ Configurações carregadas com sucesso")
+        logger.debug(f"🔍 Ambiente: {settings.environment}")
+        logger.debug(f"🔍 Debug: {settings.debug}")
+        logger.debug(f"🔍 Host: {settings.host}:{settings.port}")
+        return settings
     except Exception as e:
-        print(f"[ERRO] Falha ao carregar configurações: {e}", file=sys.stderr)
+        logger.error(f"❌ Falha ao carregar configurações: {e}")
         raise
 
 

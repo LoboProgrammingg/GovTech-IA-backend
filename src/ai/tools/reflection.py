@@ -124,7 +124,7 @@ class ReflectionTool(BaseTool):
             improved_response=improved_response,
             thinking_steps_used=steps,
             detailed_thinking_process=detailed_thinking_process,
-        ).dict()
+        ).model_dump()
 
     def _analyze_question(
         self, question: str, context: Optional[str], steps: int, prompt: str

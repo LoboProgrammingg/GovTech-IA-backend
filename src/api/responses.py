@@ -3,6 +3,10 @@ from typing import Any, Optional
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from .logging_config import get_responses_logger
+
+logger = get_responses_logger()
+
 
 class ApiResponse(BaseModel):
     success: bool = Field(
@@ -20,7 +24,7 @@ class ApiResponse(BaseModel):
     )
 
     class Config:
-        schema_extra = {
+        json_schema_extra = {
             "example": {
                 "success": True,
                 "message": "Operação realizada com sucesso.",
@@ -46,7 +50,7 @@ class ApiError(BaseModel):
     )
 
     class Config:
-        schema_extra = {
+        json_schema_extra = {
             "example": {
                 "success": False,
                 "message": "Recurso não encontrado.",
@@ -57,9 +61,10 @@ class ApiError(BaseModel):
 
 
 def success_response(data: Any = None, message: Optional[str] = None) -> JSONResponse:
+    logger.debug(f"✅ Resposta de sucesso criada - Mensagem: {message}")
     return JSONResponse(
         status_code=200,
-        content=ApiResponse(success=True, message=message, data=data).dict(
+        content=ApiResponse(success=True, message=message, data=data).model_dump(
             exclude_none=True
         ),
     )
@@ -71,9 +76,12 @@ def error_response(
     error_code: Optional[str] = None,
     details: Any = None,
 ) -> JSONResponse:
+    logger.error(
+        f"❌ Resposta de erro criada - Status: {status_code}, Mensagem: {message}, Código: {error_code}"
+    )
     return JSONResponse(
         status_code=status_code,
         content=ApiError(
             success=False, message=message, error_code=error_code, details=details
-        ).dict(exclude_none=True),
+        ).model_dump(exclude_none=True),
     )

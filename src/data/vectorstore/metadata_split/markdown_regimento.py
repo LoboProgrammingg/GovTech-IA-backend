@@ -2,6 +2,10 @@ import re
 
 from langchain_core.documents import Document
 
+from ...logging_config import get_metadata_logger
+
+logger = get_metadata_logger()
+
 
 def process_regimento_markdown(markdown_text: str, filepath: str) -> list[Document]:
     documents = []
@@ -20,7 +24,7 @@ def process_regimento_markdown(markdown_text: str, filepath: str) -> list[Docume
 
             unidade_name = unidade_content.split("\n", 1)[0].strip()
 
-            print(f"[DEBUG] Processando Unidade: {unidade_name}")
+            logger.debug(f"🔍 Processando Unidade: {unidade_name}")
 
             combined_text = f"{unidade_delimiter}{unidade_content.strip()}"
 

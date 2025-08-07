@@ -1,161 +1,138 @@
-from typing import Any, Dict
+from typing import Any, Dict, List
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
+from pydantic import BaseModel, Field
 
-from ...ai.tools.config import ReflectionConfig, ToolConfig, WebSearchConfig
-from ...ai.tools.reflection import create_reflection_tool, should_use_reflection
-from ...core.keycloak import require_roles
+from ...ai.tools.config import ReflectionConfig, WebSearchConfig
+from ...ai.tools.reflection import create_reflection_tool
+from ...ai.tools.web_search import search_web_and_format
+from ..auth_utils import simple_auth
+from ..logging_config import get_tools_logger
+
+logger = get_tools_logger()
 
 router = APIRouter(
     prefix="/tools",
     tags=["Tools Management"],
-    dependencies=[Depends(require_roles("admin"))],
 )
 
 
-@router.get(
-    "/config",
-    summary="Obter configurações das ferramentas",
-    description="Retorna as configurações atuais de todas as ferramentas disponíveis. Protegido por JWT e requer role 'admin'.",
-)
-def get_tools_config() -> Dict[str, Any]:
-    """Retorna as configurações de todas as ferramentas."""
-    return ToolConfig.get_all_configs()
+class WebSearchTestRequest(BaseModel):
+    """Request model para teste de busca na web."""
+
+    query: str = Field(
+        ..., description="Query para busca na web", min_length=3, max_length=500
+    )
+    num_results: int = Field(default=3, description="Número de resultados", ge=1, le=10)
+
+
+class ReflectionTestRequest(BaseModel):
+    """Request model para teste de reflexão."""
+
+    question: str = Field(
+        ..., description="Pergunta para reflexão", min_length=5, max_length=1000
+    )
+    thinking_steps: int = Field(
+        default=3, description="Número de passos de pensamento", ge=1, le=10
+    )
+
+
+class WebSearchConfigResponse(BaseModel):
+    """Response model para configurações de busca na web."""
+
+    enabled: bool = Field(..., description="Se a busca na web está habilitada")
+    provider: str = Field(..., description="Provedor de busca atual")
+    num_results: int = Field(..., description="Número padrão de resultados")
+    timeout: int = Field(..., description="Timeout em segundos")
+    keywords: List[str] = Field(
+        ..., description="Palavras-chave que ativam busca na web"
+    )
+    has_api_key: bool = Field(..., description="Se tem API key configurada")
+
+
+class ReflectionConfigResponse(BaseModel):
+    """Response model para configurações de reflexão."""
+
+    enabled: bool = Field(..., description="Se a reflexão está habilitada")
+    thinking_steps: int = Field(
+        ..., description="Número padrão de passos de pensamento"
+    )
+    keywords: List[str] = Field(..., description="Palavras-chave que ativam reflexão")
+
+
+class WebSearchTestResponse(BaseModel):
+    """Response model para teste de busca na web."""
+
+    query: str = Field(..., description="Query testada")
+    results: str = Field(..., description="Resultados formatados")
+    status: str = Field(..., description="Status do teste")
+
+
+class ReflectionTestResponse(BaseModel):
+    """Response model para teste de reflexão."""
+
+    question: str = Field(..., description="Pergunta testada")
+    result: Dict[str, Any] = Field(..., description="Resultado da reflexão")
+    status: str = Field(..., description="Status do teste")
 
 
 @router.get(
     "/web-search/config",
     summary="Obter configurações da busca na web",
-    description="Retorna as configurações específicas da ferramenta de busca na web. Protegido por JWT e requer role 'admin'.",
+    description="Retorna as configurações atuais da ferramenta de busca na web.",
+    response_model=WebSearchConfigResponse,
 )
-def get_web_search_config() -> Dict[str, Any]:
+async def get_web_search_config(request: Request):
     """Retorna as configurações da busca na web."""
-    return WebSearchConfig.get_config()
+    user_info = simple_auth(request)
+    logger.info(
+        f"🌐 Configurações de busca na web solicitadas por: {user_info.get('preferred_username')}"
+    )
 
-
-@router.get(
-    "/web-search/providers",
-    summary="Listar provedores de busca disponíveis",
-    description="Retorna a lista de provedores de busca na web disponíveis. Protegido por JWT e requer role 'admin'.",
-)
-def get_web_search_providers() -> Dict[str, str]:
-    """Retorna os provedores de busca disponíveis."""
-    return WebSearchConfig.PROVIDERS
-
-
-@router.get(
-    "/web-search/keywords",
-    summary="Listar palavras-chave que ativam busca na web",
-    description="Retorna a lista de palavras-chave que automaticamente ativam a busca na web. Protegido por JWT e requer role 'admin'.",
-)
-def get_web_search_keywords() -> Dict[str, Any]:
-    """Retorna as palavras-chave que ativam busca na web."""
-    return {
-        "keywords": WebSearchConfig.WEB_SEARCH_KEYWORDS,
-        "count": len(WebSearchConfig.WEB_SEARCH_KEYWORDS),
-    }
-
-
-@router.get(
-    "/web-search/allowed-sites",
-    summary="Listar sites permitidos para busca",
-    description="Retorna a lista de sites permitidos para busca na web. Protegido por JWT e requer role 'admin'.",
-)
-def get_web_search_allowed_sites() -> Dict[str, Any]:
-    """Retorna os sites permitidos para busca."""
     config = WebSearchConfig.get_config()
-    return {
-        "allowed_sites": config["allowed_sites"],
-        "count": len(config["allowed_sites"]),
-        "categories": {
-            "governamentais": [
-                site for site in config["allowed_sites"] if "gov.br" in site
-            ],
-            "gestao_governanca": [
-                site
-                for site in config["allowed_sites"]
-                if any(x in site for x in ["ibge", "tcu", "planejamento", "gestao"])
-            ],
-            "tecnologia_ti": [
-                site
-                for site in config["allowed_sites"]
-                if any(x in site for x in ["digital", "serpro", "dataprev"])
-            ],
-            "normas_padroes": [
-                site
-                for site in config["allowed_sites"]
-                if any(x in site for x in ["iso", "abnt", "inmetro"])
-            ],
-            "metodologias_ageis": [
-                site
-                for site in config["allowed_sites"]
-                if any(x in site for x in ["scrum", "agile"])
-            ],
-            "governanca_ti": [
-                site
-                for site in config["allowed_sites"]
-                if any(x in site for x in ["isaca", "itil", "cobit"])
-            ],
-            "protecao_dados": [
-                site
-                for site in config["allowed_sites"]
-                if any(x in site for x in ["lgpd", "gdpr", "privacidade"])
-            ],
-        },
-    }
 
+    response = WebSearchConfigResponse(
+        enabled=WebSearchConfig.is_web_search_enabled(),
+        provider=config["provider"],
+        num_results=config["num_results"],
+        timeout=config["timeout"],
+        keywords=config["keywords"],
+        has_api_key=bool(config["serper_api_key"]),
+    )
 
-@router.get(
-    "/web-search/blocked-sites",
-    summary="Listar sites bloqueados",
-    description="Retorna a lista de sites bloqueados para busca na web. Protegido por JWT e requer role 'admin'.",
-)
-def get_web_search_blocked_sites() -> Dict[str, Any]:
-    """Retorna os sites bloqueados para busca."""
-    config = WebSearchConfig.get_config()
-    return {
-        "blocked_sites": config["blocked_sites"],
-        "count": len(config["blocked_sites"]),
-    }
-
-
-@router.get(
-    "/web-search/search-prompts",
-    summary="Listar prompts de busca específicos",
-    description="Retorna os prompts específicos usados para diferentes tipos de busca. Protegido por JWT e requer role 'admin'.",
-)
-def get_web_search_prompts() -> Dict[str, Any]:
-    """Retorna os prompts de busca específicos."""
-    return {
-        "prompts": {
-            "gestao_governanca": "Buscar informações sobre gestão e governança em órgãos públicos",
-            "tecnologia_ti": "Buscar informações sobre tecnologia da informação e transformação digital",
-            "normas_padroes": "Buscar informações sobre normas, padrões e certificações",
-            "metodologias_ageis": "Buscar informações sobre metodologias ágeis e gestão de projetos",
-            "governanca_ti": "Buscar informações sobre governança de TI e frameworks",
-            "protecao_dados": "Buscar informações sobre proteção de dados e LGPD",
-        }
-    }
+    logger.info(
+        f"✅ Configurações de busca na web retornadas para: {user_info.get('preferred_username')}"
+    )
+    return response
 
 
 @router.post(
     "/web-search/test",
     summary="Testar busca na web",
-    description="Testa a funcionalidade de busca na web com uma query específica. Protegido por JWT e requer role 'admin'.",
+    description="Testa a funcionalidade de busca na web com uma query específica.",
+    response_model=WebSearchTestResponse,
 )
-def test_web_search(query: str) -> Dict[str, Any]:
+async def test_web_search(request: Request, test_request: WebSearchTestRequest):
     """Testa a funcionalidade de busca na web."""
-    try:
-        from ...ai.tools.web_search import search_web_and_format
+    user_info = simple_auth(request)
+    logger.info(
+        f"🧪 Teste de busca na web solicitado por: {user_info.get('preferred_username')} - Query: {test_request.query[:50]}..."
+    )
 
-        results = search_web_and_format(query, num_results=3)
-        return {
-            "query": query,
-            "results": results,
-            "count": len(results),
-            "status": "success",
-        }
+    try:
+        results = search_web_and_format(test_request.query, test_request.num_results)
+
+        response = WebSearchTestResponse(
+            query=test_request.query, results=results, status="success"
+        )
+
+        logger.info(
+            f"✅ Teste de busca na web concluído para: {user_info.get('preferred_username')}"
+        )
+        return response
+
     except Exception as e:
+        logger.error(f"❌ Erro no teste de busca na web: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Erro ao testar busca na web: {str(e)}",
@@ -163,75 +140,62 @@ def test_web_search(query: str) -> Dict[str, Any]:
 
 
 @router.get(
-    "/web-search/status",
-    summary="Verificar status da busca na web",
-    description="Verifica se a busca na web está habilitada e configurada corretamente. Protegido por JWT e requer role 'admin'.",
-)
-def get_web_search_status() -> Dict[str, Any]:
-    """Verifica o status da busca na web."""
-    config = WebSearchConfig.get_config()
-    return {
-        "enabled": WebSearchConfig.is_web_search_enabled(),
-        "provider": config["provider"],
-        "num_results": config["num_results"],
-        "timeout": config["timeout"],
-        "has_api_key": bool(config["serper_api_key"]),
-        "keywords_count": len(config["keywords"]),
-        "allowed_sites_count": len(config["allowed_sites"]),
-        "blocked_sites_count": len(config["blocked_sites"]),
-    }
-
-
-# ============================================================================
-# REFLECTION ENDPOINTS
-# ============================================================================
-
-
-@router.get(
     "/reflection/config",
     summary="Obter configurações da reflexão",
-    description="Retorna as configurações específicas da ferramenta de reflexão. Protegido por JWT e requer role 'admin'.",
+    description="Retorna as configurações atuais da ferramenta de reflexão.",
+    response_model=ReflectionConfigResponse,
 )
-def get_reflection_config() -> Dict[str, Any]:
+async def get_reflection_config(request: Request):
     """Retorna as configurações da reflexão."""
-    return ReflectionConfig.get_config()
+    user_info = simple_auth(request)
+    logger.info(
+        f"🧠 Configurações de reflexão solicitadas por: {user_info.get('preferred_username')}"
+    )
 
+    config = ReflectionConfig.get_config()
 
-@router.get(
-    "/reflection/keywords",
-    summary="Listar palavras-chave que ativam reflexão",
-    description="Retorna a lista de palavras-chave que automaticamente ativam a reflexão. Protegido por JWT e requer role 'admin'.",
-)
-def get_reflection_keywords() -> Dict[str, Any]:
-    """Retorna as palavras-chave que ativam reflexão."""
-    return {
-        "keywords": ReflectionConfig.REFLECTION_KEYWORDS,
-        "count": len(ReflectionConfig.REFLECTION_KEYWORDS),
-    }
+    response = ReflectionConfigResponse(
+        enabled=ReflectionConfig.is_reflection_enabled(),
+        thinking_steps=config["thinking_steps"],
+        keywords=config["keywords"],
+    )
+
+    logger.info(
+        f"✅ Configurações de reflexão retornadas para: {user_info.get('preferred_username')}"
+    )
+    return response
 
 
 @router.post(
     "/reflection/test",
     summary="Testar reflexão",
-    description="Testa a funcionalidade de reflexão com uma pergunta específica. Protegido por JWT e requer role 'admin'.",
+    description="Testa a funcionalidade de reflexão com uma pergunta específica.",
+    response_model=ReflectionTestResponse,
 )
-def test_reflection(
-    question: str, context: str = None, thinking_steps: int = 3
-) -> Dict[str, Any]:
+async def test_reflection(request: Request, test_request: ReflectionTestRequest):
     """Testa a funcionalidade de reflexão."""
+    user_info = simple_auth(request)
+    logger.info(
+        f"🧪 Teste de reflexão solicitado por: {user_info.get('preferred_username')} - Pergunta: {test_request.question[:50]}..."
+    )
+
     try:
         tool = create_reflection_tool()
         result = tool._run(
-            question=question, context=context, thinking_steps=thinking_steps
+            question=test_request.question, thinking_steps=test_request.thinking_steps
         )
-        return {
-            "question": question,
-            "context": context,
-            "thinking_steps": thinking_steps,
-            "result": result,
-            "status": "success",
-        }
+
+        response = ReflectionTestResponse(
+            question=test_request.question, result=result, status="success"
+        )
+
+        logger.info(
+            f"✅ Teste de reflexão concluído para: {user_info.get('preferred_username')}"
+        )
+        return response
+
     except Exception as e:
+        logger.error(f"❌ Erro no teste de reflexão: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Erro ao testar reflexão: {str(e)}",
@@ -239,39 +203,36 @@ def test_reflection(
 
 
 @router.get(
-    "/reflection/status",
-    summary="Verificar status da reflexão",
-    description="Verifica se a reflexão está habilitada e configurada corretamente. Protegido por JWT e requer role 'admin'.",
+    "/status",
+    summary="Status geral das ferramentas",
+    description="Retorna o status geral de todas as ferramentas disponíveis.",
 )
-def get_reflection_status() -> Dict[str, Any]:
-    """Verifica o status da reflexão."""
-    config = ReflectionConfig.get_config()
-    return {
-        "enabled": ReflectionConfig.is_reflection_enabled(),
-        "thinking_steps": config["thinking_steps"],
-        "keywords_count": len(config["keywords"]),
-        "reflection_prompt": config["reflection_prompt"],
+async def get_tools_status(request: Request):
+    """Retorna o status geral das ferramentas."""
+    user_info = simple_auth(request)
+    logger.info(
+        f"📊 Status das ferramentas solicitado por: {user_info.get('preferred_username')}"
+    )
+
+    web_search_config = WebSearchConfig.get_config()
+    reflection_config = ReflectionConfig.get_config()
+
+    status_info = {
+        "web_search": {
+            "enabled": WebSearchConfig.is_web_search_enabled(),
+            "provider": web_search_config["provider"],
+            "has_api_key": bool(web_search_config["serper_api_key"]),
+            "keywords_count": len(web_search_config["keywords"]),
+        },
+        "reflection": {
+            "enabled": ReflectionConfig.is_reflection_enabled(),
+            "thinking_steps": reflection_config["thinking_steps"],
+            "keywords_count": len(reflection_config["keywords"]),
+        },
+        "timestamp": "2025-08-06T13:55:00Z",
     }
 
-
-@router.post(
-    "/reflection/check",
-    summary="Verificar se uma pergunta deve usar reflexão",
-    description="Verifica se uma pergunta específica deve usar reflexão baseado nas palavras-chave. Protegido por JWT e requer role 'admin'.",
-)
-def check_reflection_usage(question: str) -> Dict[str, Any]:
-    """Verifica se uma pergunta deve usar reflexão."""
-    should_use = should_use_reflection(question)
-    keywords_found = [
-        keyword
-        for keyword in ReflectionConfig.REFLECTION_KEYWORDS
-        if keyword in question.lower()
-    ]
-
-    return {
-        "question": question,
-        "should_use_reflection": should_use,
-        "keywords_found": keywords_found,
-        "keywords_count": len(keywords_found),
-        "all_keywords": ReflectionConfig.REFLECTION_KEYWORDS,
-    }
+    logger.info(
+        f"✅ Status das ferramentas retornado para: {user_info.get('preferred_username')}"
+    )
+    return status_info

@@ -1,114 +1,100 @@
 {
-  "iniciativas_index": {
-    "vectorstore_getter": "get_iniciativas_vectorstore",
-    "search_type": "mmr",
-    "k": 4,
-    "fetch_k": 18,
-    "rerank_top_n": 2,
-    "use_reranker": false
-  },
-  "iesgo_index": {
-    "vectorstore_getter": "get_iesgo_vectorstore",
-    "search_type": "mmr",
-    "k": 6,
-    "fetch_k": 25,
-    "rerank_top_n": 3,
-    "use_reranker": false
-  },
-  "imgg_index": {
-    "vectorstore_getter": "get_imgg_vectorstore",
-    "search_type": "mmr",
-    "k": 2,
-    "fetch_k": 15,
-    "rerank_top_n": 2,
-    "use_reranker": false
-  },
-  "indicadores_index": {
-    "vectorstore_getter": "get_indicadores_vectorstore",
-    "search_type": "mmr",
-    "k": 4,
-    "fetch_k": 18,
-    "rerank_top_n": 2,
-    "use_reranker": false
-  },
-  "diagnostico_imgg_index": {
-    "vectorstore_getter": "get_diagnostico_imgg_vectorstore",
-    "search_type": "mmr",
-    "k": 8,
-    "fetch_k": 25,
-    "rerank_top_n": 3,
-    "use_reranker": false
-  },
-  "diagnostico_iesgo_index": {
-    "vectorstore_getter": "get_diagnostico_iesgo_vectorstore",
-    "search_type": "mmr",
-    "k": 8,
-    "fetch_k": 25,
-    "rerank_top_n": 3,
-    "use_reranker": false
-  },
-  "oms_index": {
-    "vectorstore_getter": "get_oms_vectorstore",
-    "search_type": "mmr",
-    "k": 4,
-    "fetch_k": 18,
-    "rerank_top_n": 2,
-    "use_reranker": false
-  },
-  "padroes_index": {
-    "vectorstore_getter": "get_padroes_vectorstore",
-    "search_type": "mmr",
-    "k": 4,
-    "fetch_k": 18,
-    "rerank_top_n": 2,
-    "use_reranker": false
-  },
-  "pta_index": {
-    "vectorstore_getter": "get_pta_vectorstore",
-    "search_type": "mmr",
-    "k": 4,
-    "fetch_k": 18,
-    "rerank_top_n": 2,
-    "use_reranker": false
-  },
-  "riscos_index": {
-    "vectorstore_getter": "get_riscos_vectorstore",
-    "search_type": "mmr",
-    "k": 4,
-    "fetch_k": 18,
-    "rerank_top_n": 2,
-    "use_reranker": false
-  },
-  "estatuto_index": {
-    "vectorstore_getter": "get_estatuto_social_vectorstore",
-    "search_type": "mmr",
-    "k": 4,
-    "fetch_k": 10,
-    "rerank_top_n": 3,
-    "use_reranker": false
-  },
-  "processos_index": {
-    "vectorstore_getter": "get_estrutura_processos_vectorstore",
-    "search_type": "mmr",
-    "k": 8,
-    "fetch_k": 25,
-    "rerank_top_n": 3,
-    "use_reranker": false
-  },
-  "regimento_index": {
-    "vectorstore_getter": "get_regimento_interno_vectorstore",
-    "search_type": "mmr",
-    "k": 5,
-    "fetch_k": 45,
-    "rerank_top_n": 3,
-    "use_reranker": false
-  },
-  "gerentes_index": {
-    "vectorstore_getter": "get_gerentes_vectorstore",
-    "search_type": "mmr",
-    "k": 6,
-    "fetch_k": 24,
-    "rerank_top_n": 3,
-    "use_reranker": false
-  }
+    "INICIATIVAS": {
+        "search_type": "mmr",
+        "k": 6,
+        "fetch_k": 22,
+        "rerank_top_n": 2,
+        "use_reranker": true
+    },
+    "IESGO": {
+        "search_type": "mmr",
+        "k": 4,
+        "fetch_k": 15,
+        "rerank_top_n": 2,
+        "use_reranker": true
+    },
+    "IMGG": {
+        "search_type": "mmr",
+        "k": 3,
+        "fetch_k": 10,
+        "rerank_top_n": 2,
+        "use_reranker": true
+    },
+    "INDICADORES": {
+        "search_type": "mmr",
+        "k": 6,
+        "fetch_k": 21,
+        "rerank_top_n": 2,
+        "use_reranker": true
+    },
+    "DIAGNOSTICO_IMGG": {
+        "search_type": "mmr",
+        "k": 6,
+        "fetch_k": 18,
+        "rerank_top_n": 3,
+        "use_reranker": true
+    },
+    "DIAGNOSTICO_IESGO": {
+        "search_type": "mmr",
+        "k": 6,
+        "fetch_k": 18,
+        "rerank_top_n": 3,
+        "use_reranker": true
+    },
+    "OMS": {
+        "search_type": "mmr",
+        "k": 6,
+        "fetch_k": 14,
+        "rerank_top_n": 3,
+        "use_reranker": true
+    },
+    "PADROES": {
+        "search_type": "mmr",
+        "k": 11,
+        "fetch_k": 11,
+        "rerank_top_n": 2,
+        "use_reranker": true
+    },
+    "PTA": {
+        "search_type": "mmr",
+        "k": 12,
+        "fetch_k": 22,
+        "rerank_top_n": 3,
+        "use_reranker": true
+    },
+    "RISCOS": {
+        "search_type": "mmr",
+        "k": 6,
+        "fetch_k": 20,
+        "rerank_top_n": 2,
+        "use_reranker": true
+    },
+    "ESTATUTO_SOCIAL": {
+        "search_type": "mmr",
+        "k": 3,
+        "fetch_k": 10,
+        "rerank_top_n": 2,
+        "use_reranker": true
+    },
+    "ESTRUTURA_PROCESSOS": {
+        "search_type": "mmr",
+        "k": 5,
+        "fetch_k": 15,
+        "rerank_top_n": 3,
+        "use_reranker": true
+    },
+    "REGIMENTO_INTERNO": {
+        "search_type": "mmr",
+        "k": 8,
+        "fetch_k": 50,
+        "rerank_top_n": 4,
+        "use_reranker": true
+    },
+    "GERENTES": {
+        "search_type": "mmr",
+        "k": 6,
+        "fetch_k": 25,
+        "rerank_top_n": 2,
+        "use_reranker": true
+    }
 }

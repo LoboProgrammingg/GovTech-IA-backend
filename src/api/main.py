@@ -1,225 +1,185 @@
-import json
-import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from redis.asyncio import from_url
-from redis.exceptions import ConnectionError as RedisConnectionError
+from fastapi.security import HTTPBearer
+from sqlalchemy import text
 
-from ..core.config import settings
-from .routers import auth, chat, documents, health, system, tools, users
-from .utils.responses import error_response
+from .database import get_db_session
+from .logging_config import get_main_logger
+from .routers import auth, chat, configs, documents, health, system, tools
 
+logger = get_main_logger()
 
-def setup_logging():
-    """Configura o sistema de logging da aplicação."""
-
-    logging.getLogger("langchain_community.utils.math").setLevel(logging.ERROR)
-    logging.getLogger("faiss").setLevel(logging.ERROR)
-    logging.getLogger("pydantic").setLevel(logging.ERROR)
-
-    if settings.environment == "production":
-
-        class JsonFormatter(logging.Formatter):
-            def format(self, record):
-                log_record = {
-                    "level": record.levelname,
-                    "time": self.formatTime(record, self.datefmt),
-                    "message": record.getMessage(),
-                    "name": record.name,
-                }
-                if record.exc_info:
-                    log_record["exception"] = self.formatException(record.exc_info)
-                return json.dumps(log_record)
-
-        handler = logging.StreamHandler()
-        handler.setFormatter(JsonFormatter())
-        logging.basicConfig(
-            level=getattr(logging, settings.log_level), handlers=[handler]
-        )
-    else:
-        logging.basicConfig(level=getattr(logging, settings.log_level))
+security = HTTPBearer(auto_error=False)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Gerencia o ciclo de vida da aplicação."""
-    print("🚀 Iniciando IA-MARKDOWN API...")
+    """Context manager para gerenciar o ciclo de vida da aplicação."""
+    logger.info("🚀 Iniciando aplicação IA-MARKDOWN API...")
 
-    if hasattr(settings, "redis_url") and settings.redis_url:
-        try:
-            redis_client = from_url(settings.redis_url)
-            await redis_client.ping()
-            print("✅ Conexão com Redis estabelecida.")
-        except RedisConnectionError:
-            print("⚠️ Não foi possível conectar com Redis.")
-
-    print("✅ IA-MARKDOWN API iniciada com sucesso!")
+    try:
+        async with get_db_session() as session:
+            await session.execute(text("SELECT 1"))
+        logger.info("✅ Conexão com banco de dados estabelecida")
+    except Exception as e:
+        logger.error(f"❌ Erro ao conectar com banco de dados: {e}")
 
     yield
 
-    print("🛑 Encerrando IA-MARKDOWN API...")
+    logger.info("🛑 Encerrando aplicação IA-MARKDOWN API...")
 
 
 def create_app() -> FastAPI:
     """Cria e configura a aplicação FastAPI."""
 
     app = FastAPI(
-        title=settings.app_name,
-        version=settings.app_version,
+        title="IA-MARKDOWN API",
         description="""
-# IA-MARKDOWN API
-
-API para gerenciamento de recursos de IA (documentos, prompts, contextos, pipelines, retrievers, etc).
-
-## Funcionalidades
-
-### Busca na Web
-
-A API agora suporta busca na web para enriquecer as respostas da IA com informações atualizadas. Esta funcionalidade é **opcional** e pode ser habilitada via parâmetro.
-
-#### Como Usar
-
-1. **Habilitar busca na web**:
-   ```json
-   {
-     "pergunta": "Quais são as últimas notícias sobre LGPD?",
-     "session_id": "abc123",
-     "use_web_search": true
-   }
-   ```
-
-2. **Busca normal** (sem web):
-   ```json
-   {
-     "pergunta": "Quais são os riscos da UGGOV?",
-     "session_id": "abc123",
-     "use_web_search": false
-   }
-   ```
-
-#### Configuração
-
-1. **Serper API** (Recomendado):
-   - Obtenha uma API key em [serper.dev](https://serper.dev)
-   - Configure a variável de ambiente: `SERPER_API_KEY=your-key`
-
-2. **DuckDuckGo** (Fallback gratuito):
-   - Funciona sem API key
-   - Usado automaticamente se Serper não estiver configurado
-
-#### Palavras-chave que ativam busca na web
-
-#### Endpoints Disponíveis
-
-- `POST /chat/multi` - Chat com todos os vectorstores
-- `POST /chat/single/{vectorstore_name}` - Chat com vectorstore específico
-- `POST /chat/test` - Teste sem autenticação
-
-#### Resposta
-
-```json
-{
-  "resposta": "Resposta da IA...",
-  "session_id": "abc123",
-  "web_search_used": true
-}
-```
-
-## Autenticação
-
-Todos os endpoints protegidos exigem JWT emitido pelo Keycloak.
-
-### Como obter um token:
-
-1. Faça uma requisição POST para:
-   ```
-   http://<KEYCLOAK_HOST>/realms/<REALM>/protocol/openid-connect/token
-   ```
-
-2. Com os campos:
-   - `grant_type=password`
-   - `client_id=<CLIENT_ID>`
-   - `client_secret=<CLIENT_SECRET>` (se necessário)
-   - `username=<USUÁRIO>`
-   - `password=<SENHA>`
-
-3. Envie o token no header:
-   ```
-   Authorization: Bearer <token>
-   ```
-
-## RBAC
-
-Endpoints sensíveis exigem roles específicas do Keycloak (ex: `admin`).
-
-**Não existe mais login/logout local.**
-""",
-        contact={
-            "name": "Matheus Lobo Camara",
-            "email": "matheuscamara@mti.mt.gov.br",
-        },
-        license_info={
-            "name": "MTI - GOV",
-            "url": "https://www.mti.mt.gov.br/",
-        },
+        API para o sistema IA-MARKDOWN com autenticação JWT via Keycloak.
+        
+        ## Autenticação
+        
+        1. Use `POST /api/v1/auth/token` para obter um token JWT
+        2. Use `POST /api/v1/auth/validate` para validar o token e conceder acesso
+        3. Clique no botão "Authorize" no canto superior direito
+        4. Digite: `Bearer SEU_TOKEN_AQUI`
+        5. Clique em "Authorize"
+        6. Agora você pode acessar todos os endpoints protegidos
+        
+        ## Exemplo de Token Request
+        ```json
+        {
+          "username": "admin.mti",
+          "password": "admin123"
+        }
+        ```
+        """,
+        version="1.0.0",
+        contact={"name": "Equipe IA-MARKDOWN", "email": "admin.mti@mti.mt.gov.br"},
         lifespan=lifespan,
         docs_url="/docs",
         redoc_url="/redoc",
     )
 
-    setup_logging()
-
-    allowed_origins = [
-        origin.strip()
-        for origin in settings.cors_allowed_origins.split(",")
-        if origin.strip()
-    ]
-
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=allowed_origins,
+        allow_origins=["*"],
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
 
-    app.include_router(health.router, prefix="/health", tags=["Health"])
-    app.include_router(auth.router, tags=["Authentication"])
-    app.include_router(users.router, tags=["Users"])
-    app.include_router(documents.router, tags=["Documents"])
-    app.include_router(chat.router, tags=["Chat"])
-    app.include_router(system.router, tags=["System"])
-    app.include_router(tools.router, tags=["Tools"])
+    app.include_router(auth.router, prefix="/api/v1")
+    app.include_router(chat.router, prefix="/api/v1")
+    app.include_router(documents.router, prefix="/api/v1")
+    app.include_router(health.router, prefix="/api/v1")
+    app.include_router(system.router, prefix="/api/v1")
+    app.include_router(tools.router, prefix="/api/v1")
+    app.include_router(configs.router, prefix="/api/v1")
+
+    logger.info("✅ Todos os routers registrados com sucesso")
+
+    def custom_openapi():
+        if app.openapi_schema:
+            return app.openapi_schema
+
+        from fastapi.openapi.utils import get_openapi
+
+        openapi_schema = get_openapi(
+            title=app.title,
+            version=app.version,
+            description=app.description,
+            routes=app.routes,
+        )
+
+        openapi_schema["components"]["securitySchemes"] = {
+            "BearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT",
+                "description": "Digite: Bearer SEU_TOKEN_AQUI",
+            }
+        }
+
+        for path in openapi_schema["paths"]:
+            if not path.startswith("/api/v1/auth") and not path.startswith(
+                "/api/v1/health"
+            ):
+                for method in openapi_schema["paths"][path]:
+                    if method.lower() in ["get", "post", "put", "delete", "patch"]:
+                        if "security" not in openapi_schema["paths"][path][method]:
+                            openapi_schema["paths"][path][method]["security"] = [
+                                {"BearerAuth": []}
+                            ]
+
+        app.openapi_schema = openapi_schema
+        return app.openapi_schema
+
+    app.openapi = custom_openapi
+
+    @app.get("/api/v1/test-auth", tags=["Test"])
+    async def test_auth(request: Request):
+        """Endpoint de teste para verificar se a autenticação está funcionando."""
+        auth_header = request.headers.get("Authorization")
+        if not auth_header:
+            return {
+                "status": "error",
+                "message": "Header Authorization não encontrado",
+                "headers_received": dict(request.headers),
+            }
+
+        if not auth_header.startswith("Bearer "):
+            return {
+                "status": "error",
+                "message": "Formato inválido. Use: Bearer SEU_TOKEN",
+                "auth_header": auth_header,
+            }
+
+        token = auth_header.split()[1]
+
+        from .routers.auth import get_user_info_from_token, is_token_valid
+
+        if not is_token_valid(token):
+            return {
+                "status": "error",
+                "message": "Token inválido ou não validado. Use POST /api/v1/auth/validate primeiro.",
+                "token_preview": token[:20] + "...",
+            }
+
+        user_info = get_user_info_from_token(token)
+        return {
+            "status": "success",
+            "message": "Autenticação funcionando!",
+            "user": user_info,
+            "token_preview": token[:20] + "...",
+        }
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(
         request: Request, exc: RequestValidationError
     ):
         """Handler para erros de validação de requisição."""
+        logger.error(f"❌ Erro de validação: {exc}")
         return JSONResponse(
-            status_code=422,
-            content=error_response(
-                message="Erro de validação dos dados",
-                errors=exc.errors(),
-            ),
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            content={"detail": "Erro de validação dos dados", "errors": exc.errors()},
         )
 
     @app.exception_handler(Exception)
     async def general_exception_handler(request: Request, exc: Exception):
         """Handler para exceções gerais."""
+        logger.error(f"❌ Erro não tratado: {exc}")
         return JSONResponse(
-            status_code=500,
-            content=error_response(
-                message="Erro interno do servidor",
-                detail=str(exc),
-            ),
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={"detail": "Erro interno do servidor", "message": str(exc)},
         )
 
     return app
 
 
 app = create_app()
+logger.info("🚀 Aplicação IA-MARKDOWN API pronta para uso!")

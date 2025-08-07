@@ -2,8 +2,11 @@ import json
 import os
 from typing import Any, Dict
 
+from ..logging_config import get_retriever_logger
 from .default_configs import DEFAULT_RETRIEVER_CONFIGS
 from .section import Section
+
+logger = get_retriever_logger()
 
 CONFIG_FILE_PATH = "retriever_configs.json"
 _current_configs: Dict[str, Any] = {}
@@ -36,17 +39,17 @@ def load_configurations():
                 if section_name in _current_configs:
                     _current_configs[section_name].update(loaded_section_config)
 
-            print(
-                f"✅ Configurações do retriever carregadas e mescladas de '{CONFIG_FILE_PATH}'."
+            logger.info(
+                f"Configurações do retriever carregadas e mescladas de '{CONFIG_FILE_PATH}'"
             )
 
         except (json.JSONDecodeError, IOError) as e:
-            print(
-                f"⚠️ Erro ao ler '{CONFIG_FILE_PATH}': {e}. Usando configurações padrão."
+            logger.warning(
+                f"Erro ao ler '{CONFIG_FILE_PATH}': {e}. Usando configurações padrão."
             )
     else:
-        print(
-            f"ℹ️ Arquivo '{CONFIG_FILE_PATH}' não encontrado. Criando com configurações padrão."
+        logger.info(
+            f"Arquivo '{CONFIG_FILE_PATH}' não encontrado. Criando com configurações padrão."
         )
         save_configurations()
 
@@ -56,13 +59,13 @@ def load_configurations():
             "mmr",
             "similarity_score_threshold",
         ):
-            print(
-                f"⚠️ Valor inválido para 'search_type' na seção '{section_name}'. Revertendo para o padrão."
+            logger.warning(
+                f"Valor inválido para 'search_type' na seção '{section_name}'. Revertendo para o padrão."
             )
             config["search_type"] = default_configs[section_name]["search_type"]
         if not isinstance(config.get("k"), int) or config.get("k") <= 0:
-            print(
-                f"⚠️ Valor inválido para 'k' na seção '{section_name}'. Revertendo para o padrão."
+            logger.warning(
+                f"Valor inválido para 'k' na seção '{section_name}'. Revertendo para o padrão."
             )
             config["k"] = default_configs[section_name]["k"]
 
@@ -72,9 +75,11 @@ def save_configurations():
     try:
         with open(CONFIG_FILE_PATH, "w", encoding="utf-8") as f:
             json.dump(_current_configs, f, indent=4, ensure_ascii=False)
-        print(f"💾 Configurações do retriever salvas em '{CONFIG_FILE_PATH}'.")
+        logger.info(f"Configurações do retriever salvas em '{CONFIG_FILE_PATH}'")
     except IOError as e:
-        print(f"❌ Erro crítico ao salvar configurações em '{CONFIG_FILE_PATH}': {e}")
+        logger.error(
+            f"Erro crítico ao salvar configurações em '{CONFIG_FILE_PATH}': {e}"
+        )
 
 
 def get_configurations() -> Dict[str, Any]:
@@ -116,7 +121,7 @@ def reset_to_defaults():
     global _current_configs
     _current_configs = _get_default_configs_as_dict().copy()
     save_configurations()
-    print("🔄 Configurações do retriever resetadas para os valores padrão.")
+    logger.info("Configurações do retriever resetadas para os valores padrão")
 
 
 load_configurations()

@@ -2,6 +2,10 @@ import re
 
 from langchain_core.documents import Document
 
+from ...logging_config import get_metadata_logger
+
+logger = get_metadata_logger()
+
 
 def process_estrutura_markdown(markdown_text, filepath):
     documents = []
@@ -19,7 +23,7 @@ def process_estrutura_markdown(markdown_text, filepath):
             match = re.match(r"## GERIR[: ]*(.*)", section_title, re.IGNORECASE)
             section_name = match.group(1).strip() if match else section_title
 
-            print(f"[DEBUG] Processando seção: {section_name}")
+            logger.debug(f"🔍 Processando seção: {section_name}")
 
             combined_text = f"{section_title}\n{section_content}"
             documents.append(

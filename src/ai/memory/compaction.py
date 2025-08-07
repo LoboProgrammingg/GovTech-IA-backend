@@ -1,5 +1,9 @@
 from langchain_community.chat_message_histories import ChatMessageHistory
 
+from ..logging_config import get_memory_logger
+
+logger = get_memory_logger()
+
 
 def compact_consecutive_messages(history: ChatMessageHistory):
     if not history.messages:
@@ -12,7 +16,7 @@ def compact_consecutive_messages(history: ChatMessageHistory):
             not isinstance(current_message_dict, dict)
             or "role" not in current_message_dict
         ):
-            print(
+            logger.warning(
                 f"Skipping message with unexpected format during compaction: {type(current_message_dict)} - {current_message_dict}"
             )
             continue
@@ -21,7 +25,7 @@ def compact_consecutive_messages(history: ChatMessageHistory):
         current_content = current_message_dict.get("content", "")
 
         if not current_role:
-            print(
+            logger.warning(
                 f"Skipping message with missing role during compaction: {current_message_dict}"
             )
             continue

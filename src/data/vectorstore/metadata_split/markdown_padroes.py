@@ -2,6 +2,10 @@ import re
 
 from langchain_core.documents import Document
 
+from ...logging_config import get_metadata_logger
+
+logger = get_metadata_logger()
+
 
 def process_padroes_markdown(markdown_text, filepath):
     documents = []
@@ -17,7 +21,7 @@ def process_padroes_markdown(markdown_text, filepath):
             unidade_content = unidades[i + 1]
             unidade_name = unidade_content.split("\n", 1)[0].strip()
 
-            print(f"[DEBUG] Processando Unidade: {unidade_name}")
+            logger.debug(f"🔍 Processando Unidade: {unidade_name}")
 
             combined_text = f"## Unidade: {unidade_name}\n{unidade_content.strip()}"
             documents.append(
