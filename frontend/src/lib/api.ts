@@ -17,14 +17,13 @@ class ApiClient {
 
   constructor() {
     this.client = axios.create({
-      baseURL: '/api',
-      timeout: 300000, // 5 minutos (300 segundos)
+      baseURL: '/api/v1',
+      timeout: 300000,
       headers: {
         'Content-Type': 'application/json',
       },
     });
 
-    // Interceptor para adicionar token de autenticação
     this.client.interceptors.request.use(
       (config) => {
         const token = getToken();
@@ -38,7 +37,6 @@ class ApiClient {
       }
     );
 
-    // Interceptor para refresh automático de token
     this.client.interceptors.response.use(
       (response) => response,
       async (error) => {
@@ -57,7 +55,6 @@ class ApiClient {
               }
             }
           } catch (refreshError) {
-            // Se o refresh falhar, redirecionar para login
             window.location.href = '/login';
           }
         }
@@ -67,13 +64,11 @@ class ApiClient {
     );
   }
 
-  // Autenticação
   async refreshToken(data: RefreshTokenRequest): Promise<AuthTokens> {
     const response = await this.client.post<AuthTokens>('/auth/refresh', data);
     return response.data;
   }
 
-  // Usuários
   async getProfile(): Promise<User> {
     const response = await this.client.get<User>('/users/profile');
     return response.data;
@@ -104,10 +99,9 @@ class ApiClient {
   }
 
   async updatePassword(passwordData: PasswordUpdate): Promise<void> {
-    await this.client.put('/users/password', passwordData);
+    await this.client.put('/users/profile/password', passwordData);
   }
 
-  // Chat
   async chatTest(request: ChatRequest): Promise<ChatResponse> {
     const response = await this.client.post<ChatResponse>('/chat/test', request);
     return response.data;
@@ -118,7 +112,6 @@ class ApiClient {
     return response.data;
   }
 
-  // Documentos
   async getDocuments(): Promise<DocumentListResponse> {
     const response = await this.client.get<DocumentListResponse>('/documents/');
     return response.data;
@@ -129,7 +122,6 @@ class ApiClient {
     return response.data;
   }
 
-  // Prompts
   async getPrompts(): Promise<Prompt[]> {
     const response = await this.client.get<Prompt[]>('/prompts/');
     return response.data;
@@ -149,7 +141,6 @@ class ApiClient {
     await this.client.delete(`/prompts/${promptId}`);
   }
 
-  // Templates
   async getTemplates(): Promise<Template[]> {
     const response = await this.client.get<Template[]>('/templates/');
     return response.data;
@@ -169,46 +160,41 @@ class ApiClient {
     await this.client.delete(`/templates/${templateId}`);
   }
 
-  // Pipelines
   async getPipelineConfigurations(): Promise<AllPipelineConfigsResponse> {
-    const response = await this.client.get<AllPipelineConfigsResponse>('/pipelines/configurations');
+    const response = await this.client.get<AllPipelineConfigsResponse>('/configs/pipelines');
     return response.data;
   }
 
   async getPipelineConfiguration(pipelineName: string): Promise<PipelineConfig> {
-    const response = await this.client.get<PipelineConfig>(`/pipelines/configurations/${pipelineName}`);
+    const response = await this.client.get<PipelineConfig>(`/configs/pipelines/${pipelineName}`);
     return response.data;
   }
 
   async updatePipelineConfiguration(pipelineName: string, config: PipelineConfigUpdate): Promise<PipelineConfig> {
-    const response = await this.client.put<PipelineConfig>(`/pipelines/configurations/${pipelineName}`, config);
+    const response = await this.client.put<PipelineConfig>(`/configs/pipelines/${pipelineName}`, config);
     return response.data;
   }
 
-  // Retrievers
   async getRetrieverConfigurations(): Promise<AllRetrieverConfigsResponse> {
-    const response = await this.client.get<AllRetrieverConfigsResponse>('/retrievers/configurations');
+    const response = await this.client.get<AllRetrieverConfigsResponse>('/configs/retrievers');
     return response.data;
   }
 
   async updateRetrieverConfiguration(section: string, config: RetrieverConfigUpdate): Promise<RetrieverConfig> {
-    const response = await this.client.put<RetrieverConfig>(`/retrievers/configurations/${section}`, config);
+    const response = await this.client.put<RetrieverConfig>(`/configs/retrievers/${section}`, config);
     return response.data;
   }
 
-  // Contextos
   async createContext(context: ContextCreate): Promise<ApiResponse> {
     const response = await this.client.post<ApiResponse>('/contexts/', context);
     return response.data;
   }
 
-  // Sistema
   async reindexDocuments(): Promise<ReindexResponse> {
     const response = await this.client.post<ReindexResponse>('/system/reindex');
     return response.data;
   }
 
-  // Health
   async healthCheck(): Promise<ApiResponse> {
     const response = await this.client.get<ApiResponse>('/health/');
     return response.data;
@@ -220,5 +206,4 @@ class ApiClient {
   }
 }
 
-export const apiClient = new ApiClient();
-export default apiClient; 
+export default new ApiClient(); 

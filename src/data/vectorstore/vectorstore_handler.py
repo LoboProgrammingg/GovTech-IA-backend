@@ -39,18 +39,10 @@ def get_connection_string() -> str:
     if database_url.startswith("postgresql+asyncpg://"):
         database_url = database_url.replace("postgresql+asyncpg://", "postgresql://")
 
-    # Detectar se está rodando fora do Docker (localhost) ou dentro (db)
-    import os
-
-    # Verificar se está dentro do container Docker
     if os.path.exists("/.dockerenv"):
-        # Está dentro do Docker, usar db:5432
         database_url = database_url.replace("localhost:5433", "db:5432")
-        logger.debug("🔍 Detectado: rodando dentro do Docker, usando db:5432")
     else:
-        # Está fora do Docker, usar localhost:5433
         database_url = database_url.replace("db:5432", "localhost:5433")
-        logger.debug("🔍 Detectado: rodando fora do Docker, usando localhost:5433")
 
     if "?" not in database_url:
         database_url += "?application_name=langchain_pgvector"
@@ -106,9 +98,6 @@ def create_vectorstore(chunks: List[Document], collection_name: str):
         logger.info(f"✅ Vectorstore salvo no PostgreSQL: {collection_name}")
     except Exception as e:
         logger.error(f"❌ Erro ao criar vectorstore: {e}")
-        logger.error(
-            f"❌ Connection string: {connection_string.replace('api_ia_mti', '***')}"
-        )
         raise
 
 
@@ -119,20 +108,15 @@ def load_vectorstore(collection_name: str):
 
     try:
         connection_string = get_connection_string()
-        logger.debug(
-            f"🔍 Carregando vectorstore '{collection_name}' com connection: {connection_string.replace('api_ia_mti', '***')}"
-        )
 
         vectorstore = PGVector(
             collection_name=collection_name,
             connection_string=connection_string,
             embedding_function=embeddings,
         )
-        logger.debug(f"✅ Vectorstore '{collection_name}' carregado com sucesso")
         return vectorstore
     except Exception as e:
         logger.error(f"❌ Vectorstore '{collection_name}' não encontrado: {e}")
-        logger.error(f"❌ Tipo do erro: {type(e)}")
         return None
 
 
@@ -194,7 +178,6 @@ def get_diagnostico_imgg_vectorstore():
 
 def list_available_vectorstores() -> List[str]:
     try:
-        logger.debug("📋 Listando vectorstores disponíveis...")
         connection_string = get_connection_string()
         db = PGVector(
             collection_name="temp",
@@ -209,7 +192,6 @@ def list_available_vectorstores() -> List[str]:
             if col.name.startswith("collection_")
         ]
         logger.info(f"✅ Vectorstores disponíveis: {len(available_collections)}")
-        logger.debug(f"📋 Lista: {available_collections}")
         return available_collections
     except Exception as e:
         logger.error(f"❌ Erro ao listar vectorstores: {e}")

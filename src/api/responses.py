@@ -9,19 +9,9 @@ logger = get_responses_logger()
 
 
 class ApiResponse(BaseModel):
-    success: bool = Field(
-        True, description="Indica se a requisição foi bem-sucedida.", example=True
-    )
-    message: Optional[str] = Field(
-        None,
-        description="Mensagem de sucesso ou informação adicional.",
-        example="Operação realizada com sucesso.",
-    )
-    data: Optional[Any] = Field(
-        None,
-        description="Dados retornados pela API.",
-        example={"id": 1, "nome": "Exemplo"},
-    )
+    success: bool = Field(True, description="Indica se a requisição foi bem-sucedida.")
+    message: Optional[str] = Field(None, description="Mensagem de sucesso ou informação adicional.")
+    data: Optional[Any] = Field(None, description="Dados retornados pela API.")
 
     class Config:
         json_schema_extra = {
@@ -34,20 +24,10 @@ class ApiResponse(BaseModel):
 
 
 class ApiError(BaseModel):
-    success: bool = Field(
-        False, description="Indica que houve erro na requisição.", example=False
-    )
-    message: str = Field(
-        ..., description="Mensagem de erro.", example="Recurso não encontrado."
-    )
-    error_code: Optional[str] = Field(
-        None, description="Código de erro específico, se aplicável.", example="404"
-    )
-    details: Optional[Any] = Field(
-        None,
-        description="Detalhes adicionais do erro.",
-        example={"field": "email", "error": "inválido"},
-    )
+    success: bool = Field(False, description="Indica que houve erro na requisição.")
+    message: str = Field(..., description="Mensagem de erro.")
+    error_code: Optional[str] = Field(None, description="Código de erro específico, se aplicável.")
+    details: Optional[Any] = Field(None, description="Detalhes adicionais do erro.")
 
     class Config:
         json_schema_extra = {
@@ -61,12 +41,9 @@ class ApiError(BaseModel):
 
 
 def success_response(data: Any = None, message: Optional[str] = None) -> JSONResponse:
-    logger.debug(f"✅ Resposta de sucesso criada - Mensagem: {message}")
     return JSONResponse(
         status_code=200,
-        content=ApiResponse(success=True, message=message, data=data).model_dump(
-            exclude_none=True
-        ),
+        content=ApiResponse(success=True, message=message, data=data).model_dump(exclude_none=True),
     )
 
 
@@ -76,9 +53,7 @@ def error_response(
     error_code: Optional[str] = None,
     details: Any = None,
 ) -> JSONResponse:
-    logger.error(
-        f"❌ Resposta de erro criada - Status: {status_code}, Mensagem: {message}, Código: {error_code}"
-    )
+    logger.error(f"❌ Resposta de erro criada - Status: {status_code}, Mensagem: {message}, Código: {error_code}")
     return JSONResponse(
         status_code=status_code,
         content=ApiError(

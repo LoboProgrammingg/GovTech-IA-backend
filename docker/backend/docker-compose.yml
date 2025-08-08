@@ -44,6 +44,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 30s
 
   keycloak:
     image: quay.io/keycloak/keycloak:24.0.2
@@ -97,11 +98,17 @@ services:
       - ../../docs:/app/docs:ro
       - ../../configs:/app/configs:ro
     depends_on:
-      - db
-      - keycloak
+      db:
+        condition: service_healthy
     networks:
       - docker_ia-network-dev
     command: ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--workers", "1", "--log-level", "warning", "--timeout-keep-alive", "300"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
 
 volumes:
   postgres_data_backend:

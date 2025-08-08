@@ -19,9 +19,7 @@ def process_pta_markdown(markdown_text, filepath):
 
         for i in range(1, len(unidades), 2):
             unidade_content = unidades[i + 1]
-            unidade_name = unidade_content.split("\n", 1)[0].strip()
-
-            logger.debug(f"🔍 Processando Unidade: {unidade_name}")
+            unidade_name = unidade_content.split("\n", 1)[0].split("_")[0].strip()
 
             combined_text = f"## Unidade: {unidade_name}\n{unidade_content.strip()}"
             documents.append(

@@ -1,4 +1,4 @@
-.PHONY: help install install-dev test lint type-check dev main clean docker-build docker-run
+.PHONY: help install install-dev test lint type-check dev main clean docker-build docker-run validate-mt-login validate-mt-login-simple validate-mt-login-basic validate-production backup-production
 
 # Variáveis
 PYTHON := poetry run python
@@ -66,6 +66,55 @@ dev: ## Executar aplicação em modo desenvolvimento
 main: ## Executar aplicação principal
 	@echo "$(BLUE)Iniciando aplicação principal...$(NC)"
 	$(UVICORN) src.api.main:app --host 0.0.0.0 --port 8000
+
+validate-mt-login: ## Validar configuração do MT Login (Linux/Mac)
+	@echo "$(BLUE)Validando configuração do MT Login...$(NC)"
+	$(PYTHON) scripts/validate-mt-login.py
+
+validate-mt-login-simple: ## Validar configuração do MT Login (Windows)
+	@echo "$(BLUE)Validando configuração do MT Login (versão simples)...$(NC)"
+	$(PYTHON) scripts/validate-mt-login-simple.py
+
+validate-mt-login-basic: ## Validar configuração do MT Login (versão básica - independente)
+	@echo "$(BLUE)Validando configuração do MT Login (versão básica)...$(NC)"
+	python scripts/validate-mt-login-basic.py
+
+validate-production: ## Validar configurações de produção
+	@echo "$(BLUE)Validando configurações de produção...$(NC)"
+	python scripts/validate-production.py
+
+backup-production: ## Fazer backup antes da migração para produção
+	@echo "$(BLUE)Fazendo backup antes da migração para produção...$(NC)"
+	python scripts/backup-production.py
+
+validate-mt-login-ps: ## Validar configuração do MT Login (PowerShell)
+	@echo "$(BLUE)Validando configuração do MT Login via PowerShell...$(NC)"
+	@if [ "$(OS)" = "Windows_NT" ]; then \
+		powershell -ExecutionPolicy Bypass -File scripts/validate-mt-login.ps1; \
+	else \
+		echo "$(YELLOW)Este comando é específico para Windows$(NC)"; \
+		echo "$(YELLOW)Use 'make validate-mt-login' para Linux/Mac$(NC)"; \
+	fi
+
+setup-env: ## Configurar arquivo .env para homologação
+	@echo "$(BLUE)Configurando arquivo .env para homologação...$(NC)"
+	@if [ ! -f .env ]; then \
+		cp env.homologation.example .env; \
+		echo "$(GREEN)Arquivo .env criado a partir do exemplo de homologação$(NC)"; \
+	else \
+		echo "$(YELLOW)Arquivo .env já existe$(NC)"; \
+	fi
+
+setup-production: ## Configurar arquivo .env para produção
+	@echo "$(BLUE)Configurando arquivo .env para produção...$(NC)"
+	@if [ ! -f .env ]; then \
+		cp env.production.example .env; \
+		echo "$(GREEN)Arquivo .env criado a partir do exemplo de produção$(NC)"; \
+		echo "$(YELLOW)⚠️ Configure as variáveis de produção no arquivo .env$(NC)"; \
+	else \
+		echo "$(YELLOW)Arquivo .env já existe - faça backup primeiro$(NC)"; \
+		echo "$(YELLOW)Execute: make backup-production$(NC)"; \
+	fi
 
 clean: ## Limpar arquivos temporários
 	@echo "$(BLUE)Limpando arquivos temporários...$(NC)"

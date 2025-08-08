@@ -25,8 +25,6 @@ def process_estatuto_markdown(markdown_text: str, filepath: str) -> list[Documen
                 content.split("\n", 1)[0].replace("## CAPÍTULO:", "").strip()
             )
 
-            logger.debug(f"🔍 Processando Capítulo: {capitulo_name}")
-
             document_text = content.strip()
 
             documents.append(

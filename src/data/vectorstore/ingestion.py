@@ -49,7 +49,6 @@ def discover_markdown_files() -> list[str]:
         for f in os.listdir(DOCUMENTATION_DIR)
         if f.endswith(".md")
     ]
-    logger.debug(f"📁 Arquivos markdown encontrados: {len(files)}")
     return files
 
 
@@ -58,9 +57,7 @@ def process_and_ingest_documents():
 
     markdown_files = discover_markdown_files()
     if not markdown_files:
-        logger.warning(
-            "🟡 Nenhum documento para processar. Processo de reindexação concluído"
-        )
+        logger.warning("🟡 Nenhum documento para processar. Processo de reindexação concluído")
         return {
             "status": "success",
             "message": "Nenhum documento encontrado para processar.",
@@ -77,32 +74,18 @@ def process_and_ingest_documents():
                 os.path.splitext(file_name)[0].lower().replace("_structured", "")
             )
 
-            logger.info(
-                f"📄 Processando '{file_name}' para o collection '{collection_name}'..."
-            )
+            logger.info(f"📄 Processando '{file_name}' para o collection '{collection_name}'...")
 
             chunks = []
             if file_name in PROCESSOR_MAP:
                 processor_func = PROCESSOR_MAP[file_name]
-                logger.debug(
-                    f"🔧 Usando processador customizado: {processor_func.__name__}"
-                )
                 with open(file_path, "r", encoding="utf-8") as f:
                     content = f.read()
                 chunks = processor_func(content, file_path)
-                logger.debug(
-                    f"📝 Processador customizado gerou {len(chunks)} documentos (chunks)"
-                )
             else:
-                logger.debug(
-                    "🟡 Nenhum processador customizado mapeado. Usando carregador genérico"
-                )
                 loader = UnstructuredMarkdownLoader(file_path, mode="elements")
                 docs = loader.load()
                 chunks = text_splitter.split_documents(docs)
-                logger.debug(
-                    f"📝 Carregador genérico dividiu o documento em {len(chunks)} chunks"
-                )
 
             if not chunks:
                 logger.warning(f"🟡 Nenhum chunk gerado para '{file_name}'. Pulando")

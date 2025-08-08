@@ -76,12 +76,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const logout = async (): Promise<void> => {
     try {
       console.log('🚪 Iniciando logout...');
-      await keycloakLogout();
+      
+      // Limpar estado primeiro
       setUser(null);
-      setTokenInfo(getTokenStorageInfo());
+      setTokenInfo({ hasLocalToken: false, hasSessionToken: false });
+      
+      // Chamar logout do Keycloak
+      await keycloakLogout();
+      
       console.log('✅ Logout concluído');
     } catch (error) {
-      console.error('Erro no logout:', error);
+      console.error('❌ Erro no logout:', error);
+      
+      // Mesmo com erro, limpar o estado
+      setUser(null);
+      setTokenInfo({ hasLocalToken: false, hasSessionToken: false });
+      
       throw error;
     }
   };

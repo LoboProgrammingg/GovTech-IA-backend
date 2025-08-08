@@ -30,20 +30,15 @@ security = HTTPBearer(auto_error=False)
     response_model=ConfigsListResponse,
 )
 async def list_retriever_configs(request: Request):
-    """Lista todas as configurações dos retrievers."""
     user_info = simple_auth(request)
 
     try:
-        logger.info(
-            f"📋 Listando configurações dos retrievers para usuário: {user_info.get('preferred_username')}"
-        )
+        logger.info(f"📋 Listando configurações dos retrievers para usuário: {user_info.get('preferred_username')}")
 
         configs_list = []
         for section, (vectorstore_getter, config) in DEFAULT_RETRIEVER_CONFIGS.items():
             function_name = vectorstore_getter.__name__
-            collection_name = function_name.replace("get_", "").replace(
-                "_vectorstore", ""
-            )
+            collection_name = function_name.replace("get_", "").replace("_vectorstore", "")
 
             config_info = {
                 "section": section.value,
@@ -79,13 +74,10 @@ async def list_retriever_configs(request: Request):
     response_model=ConfigResponse,
 )
 async def get_retriever_config(section_name: str, request: Request):
-    """Obtém a configuração de um retriever específico."""
     user_info = simple_auth(request)
 
     try:
-        logger.info(
-            f"🔍 Buscando configuração do retriever: {section_name} para usuário: {user_info.get('preferred_username')}"
-        )
+        logger.info(f"🔍 Buscando configuração do retriever: {section_name} para usuário: {user_info.get('preferred_username')}")
 
         section = None
         for s in Section:
@@ -146,14 +138,10 @@ async def get_retriever_config(section_name: str, request: Request):
 async def update_retriever_config(
     section_name: str, config_update: RetrieverConfigUpdate, request: Request
 ):
-    """Atualiza a configuração de um retriever específico."""
     user_info = simple_auth(request)
 
     try:
-        logger.info(
-            f"🔄 Atualizando configuração do retriever: {section_name} para usuário: {user_info.get('preferred_username')}"
-        )
-        logger.debug(f"📝 Dados de atualização: {config_update}")
+        logger.info(f"🔄 Atualizando configuração do retriever: {section_name} para usuário: {user_info.get('preferred_username')}")
 
         section = None
         for s in Section:
@@ -204,7 +192,6 @@ async def update_retriever_config(
         }
 
         logger.info(f"✅ Configuração atualizada para: {section_name}")
-        logger.debug(f"📝 Campos atualizados: {list(config_dict.keys())}")
 
         return {
             "status": "success",
@@ -229,13 +216,10 @@ async def update_retriever_config(
     response_model=SectionsListResponse,
 )
 async def list_available_sections(request: Request):
-    """Lista todas as seções disponíveis."""
     user_info = simple_auth(request)
 
     try:
-        logger.info(
-            f"📋 Listando seções disponíveis para usuário: {user_info.get('preferred_username')}"
-        )
+        logger.info(f"📋 Listando seções disponíveis para usuário: {user_info.get('preferred_username')}")
 
         sections = [
             {

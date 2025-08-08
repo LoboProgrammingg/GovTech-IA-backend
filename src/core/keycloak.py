@@ -15,20 +15,21 @@ logger = get_keycloak_logger()
 
 @lru_cache(maxsize=1)
 def get_keycloak_openid():
-    """Retorna uma instância do KeycloakOpenID configurada."""
     settings = get_settings()
     try:
+        logger.info("🔧 Configurando KeycloakOpenID para MT Login...")
+
         keycloak_openid = KeycloakOpenID(
             server_url=settings.keycloak_url,
             client_id=settings.keycloak_client_id,
             realm_name=settings.keycloak_realm,
             client_secret_key=settings.keycloak_client_secret,
-            verify=True,
+            verify=settings.keycloak_verify_ssl,
         )
-        logger.debug("✅ KeycloakOpenID configurado com sucesso")
+        logger.info("✅ KeycloakOpenID configurado com sucesso para MT Login")
         return keycloak_openid
     except Exception as e:
-        logger.error(f"❌ Erro ao configurar KeycloakOpenID: {e}")
+        logger.error(f"❌ Erro ao configurar KeycloakOpenID para MT Login: {e}")
         raise
 
 
@@ -36,27 +37,22 @@ def get_keycloak_openid():
 def get_jwks():
     settings = get_settings()
     url = f"{settings.keycloak_url}/realms/{settings.keycloak_realm}/protocol/openid-connect/certs"
-    logger.debug(f"🔑 Obtendo JWKS do Keycloak: {url}")
     try:
-        resp = httpx.get(url)
+        resp = httpx.get(url, verify=settings.keycloak_verify_ssl)
         resp.raise_for_status()
         jwks = resp.json()
-        logger.debug("✅ JWKS obtido com sucesso do Keycloak")
         return jwks
     except Exception as e:
-        logger.error(f"❌ Erro ao obter JWKS do Keycloak: {e}")
+        logger.error(f"❌ Erro ao obter JWKS do MT Login: {e}")
         raise
 
 
 def get_public_key(token: str) -> str:
-    logger.debug("🔑 Obtendo chave pública para token JWT...")
     jwks = get_jwks()
     unverified_header = jwt.get_unverified_header(token)
-    logger.debug(f"🔍 Procurando chave com KID: {unverified_header.get('kid')}")
 
     for key in jwks["keys"]:
         if key["kid"] == unverified_header["kid"]:
-            logger.debug("✅ Chave pública encontrada no JWKS")
             import base64
 
             n = base64.urlsafe_b64decode(key["n"] + "==")
@@ -75,16 +71,14 @@ def get_public_key(token: str) -> str:
                 format=serialization.PublicFormat.SubjectPublicKeyInfo,
             ).decode("utf-8")
 
-    logger.warning(
-        f"⚠️ Chave pública não encontrada para KID: {unverified_header.get('kid')}"
-    )
+    logger.warning(f"⚠️ Chave pública não encontrada para KID: {unverified_header.get('kid')}")
     raise HTTPException(
-        status_code=401, detail="Chave pública não encontrada para o token JWT."
+        status_code=401,
+        detail="Chave pública não encontrada para o token JWT do MT Login.",
     )
 
 
 def verify_jwt_token(token: str) -> Dict[str, Any]:
-    logger.debug("🔍 Verificando token JWT...")
     get_settings()
     try:
         public_key = get_public_key(token)
@@ -94,22 +88,27 @@ def verify_jwt_token(token: str) -> Dict[str, Any]:
             algorithms=["RS256"],
             options={"verify_exp": True, "verify_aud": False},
         )
-        logger.debug("✅ Token JWT verificado com sucesso")
+
+        if payload.get("sub"):
+            logger.info(f"👤 Usuário autenticado via MT Login: {payload.get('sub')}")
+
         return payload
     except JWTError as e:
-        logger.warning(f"⚠️ Token JWT inválido: {e}")
-        raise HTTPException(status_code=401, detail=f"Token JWT inválido: {e}")
+        logger.warning(f"⚠️ Token JWT do MT Login inválido: {e}")
+        raise HTTPException(
+            status_code=401, detail=f"Token JWT do MT Login inválido: {e}"
+        )
 
 
 def get_current_user(request: Request) -> Dict[str, Any]:
-    logger.debug("👤 Obtendo usuário atual...")
     auth_header = request.headers.get("Authorization")
     if not auth_header or not auth_header.startswith("Bearer "):
-        logger.warning("⚠️ Token JWT não fornecido no header Authorization")
-        raise HTTPException(status_code=401, detail="Token JWT não fornecido.")
+        logger.warning("⚠️ Token JWT do MT Login não fornecido no header Authorization")
+        raise HTTPException(
+            status_code=401, detail="Token JWT do MT Login não fornecido."
+        )
 
     token = auth_header.split()[1]
-    logger.debug("🔍 Token JWT extraído do header")
     return verify_jwt_token(token)
 
 
@@ -120,14 +119,64 @@ def require_roles(*roles):
             logger.info(
                 json.dumps(
                     {
-                        "event": "role_denied",
+                        "event": "role_denied_mt_login",
                         "required_roles": roles,
                         "user_roles": user_roles,
-                        "msg": "Permissão negada.",
+                        "user_id": user.get("sub"),
+                        "msg": "Permissão negada no MT Login.",
                     }
                 )
             )
-            raise HTTPException(status_code=403, detail="Permissão negada.")
+            raise HTTPException(status_code=403, detail="Permissão negada no MT Login.")
         return user
 
     return dependency
+
+
+def get_user_info_from_mt_login(token: str) -> Dict[str, Any]:
+    settings = get_settings()
+    url = f"{settings.keycloak_url}/realms/{settings.keycloak_realm}/protocol/openid-connect/userinfo"
+
+    try:
+        headers = {
+            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+            "Authorization": f"Bearer {token}",
+        }
+
+        resp = httpx.post(url, headers=headers, verify=settings.keycloak_verify_ssl)
+        resp.raise_for_status()
+        user_info = resp.json()
+
+        logger.debug(f"👤 CPF: {user_info.get('cpf', 'N/A')}")
+        logger.debug(f"👤 Nome: {user_info.get('name', 'N/A')}")
+        logger.debug(f"📧 Email: {user_info.get('email', 'N/A')}")
+
+        return user_info
+    except Exception as e:
+        logger.error(f"❌ Erro ao obter informações do usuário do MT Login: {e}")
+        raise HTTPException(
+            status_code=500, detail="Erro ao obter informações do usuário do MT Login"
+        )
+
+
+def validate_mt_login_configuration():
+    settings = get_settings()
+    logger.info("🔍 Validando configuração do MT Login...")
+
+    if not settings.keycloak_url.startswith(
+        ("https://dev.login.mt.gov.br", "https://hml.login.mt.gov.br", "https://login.mt.gov.br")
+    ):
+        logger.warning(f"⚠️ URL do Keycloak pode não estar correta: {settings.keycloak_url}")
+
+    if settings.keycloak_realm != "mt-realm":
+        logger.warning(f"⚠️ Realm do Keycloak pode não estar correto: {settings.keycloak_realm}")
+
+    if not settings.keycloak_client_id:
+        logger.error("❌ Client ID do Keycloak não configurado")
+        raise ValueError("Client ID do Keycloak não configurado")
+
+    if not settings.keycloak_client_secret:
+        logger.warning("⚠️ Client Secret do Keycloak não configurado")
+
+    logger.info("✅ Configuração do MT Login validada")
+    return True

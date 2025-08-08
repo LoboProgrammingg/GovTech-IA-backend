@@ -21,8 +21,6 @@ def process_gerentes_markdown(markdown_text, filepath):
             unidade_content = unidades[i + 1]
             unidade_name = unidade_content.split("\n", 1)[0].split("_")[0].strip()
 
-            logger.debug(f"🔍 Processando Unidade: {unidade_name}")
-
             combined_text = f"## Unidade: {unidade_name}\n{unidade_content.strip()}"
             documents.append(
                 Document(

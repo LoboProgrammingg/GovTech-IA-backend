@@ -20,19 +20,13 @@ valid_tokens_cache: Dict[str, dict] = {}
 
 
 class TokenRequest(BaseModel):
-    """Schema para requisição de token."""
-
-    username: str = Field(..., description="Nome de usuário", example="admin.mti")
-    password: str = Field(..., description="Senha do usuário", example="admin123")
-    client_id: str = Field(
-        default="ia-markdown-client", description="ID do cliente Keycloak"
-    )
+    username: str = Field(..., description="Nome de usuário")
+    password: str = Field(..., description="Senha do usuário")
+    client_id: str = Field(default=settings.keycloak_client_id, description="ID do cliente Keycloak")
     grant_type: str = Field(default="password", description="Tipo de grant")
 
 
 class TokenResponse(BaseModel):
-    """Schema para resposta de token."""
-
     access_token: str = Field(..., description="Token de acesso JWT")
     expires_in: int = Field(..., description="Tempo de expiração em segundos")
     refresh_token: str = Field(..., description="Token de refresh")
@@ -41,17 +35,11 @@ class TokenResponse(BaseModel):
 
 
 class RefreshRequest(BaseModel):
-    """Schema para requisição de refresh token."""
-
     refresh_token: str = Field(..., description="Token de refresh")
-    client_id: str = Field(
-        default="ia-markdown-client", description="ID do cliente Keycloak"
-    )
+    client_id: str = Field(default=settings.keycloak_client_id, description="ID do cliente Keycloak")
 
 
 class ValidateResponse(BaseModel):
-    """Schema para resposta de validação."""
-
     valid: bool = Field(..., description="Se o token é válido")
     user_info: Optional[dict] = Field(None, description="Informações do usuário")
     roles: Optional[list] = Field(None, description="Roles do usuário")
@@ -60,8 +48,6 @@ class ValidateResponse(BaseModel):
 
 
 class ValidateRequest(BaseModel):
-    """Schema para requisição de validação."""
-
     token: str = Field(..., description="Token JWT para validar")
 
 
@@ -72,7 +58,6 @@ class ValidateRequest(BaseModel):
     response_model=TokenResponse,
 )
 async def get_token(request: TokenRequest):
-    """Obtém um token JWT do Keycloak."""
     try:
         logger.info(f"🔑 Solicitando token para usuário: {request.username}")
 
@@ -94,9 +79,7 @@ async def get_token(request: TokenRequest):
             )
 
             if response.status_code != 200:
-                logger.error(
-                    f"❌ Erro ao obter token: {response.status_code} - {response.text}"
-                )
+                logger.error(f"❌ Erro ao obter token: {response.status_code} - {response.text}")
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Credenciais inválidas ou erro no Keycloak",
@@ -134,7 +117,6 @@ async def get_token(request: TokenRequest):
     response_model=TokenResponse,
 )
 async def refresh_token(request: RefreshRequest):
-    """Renova um token JWT usando refresh token."""
     try:
         logger.info("🔄 Renovando token JWT")
 
@@ -155,9 +137,7 @@ async def refresh_token(request: RefreshRequest):
             )
 
             if response.status_code != 200:
-                logger.error(
-                    f"❌ Erro ao renovar token: {response.status_code} - {response.text}"
-                )
+                logger.error(f"❌ Erro ao renovar token: {response.status_code} - {response.text}")
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Refresh token inválido ou expirado",
@@ -195,7 +175,6 @@ async def refresh_token(request: RefreshRequest):
     response_model=ValidateResponse,
 )
 async def validate_token_and_grant_access(request: ValidateRequest):
-    """Valida um token JWT e concede acesso a todos os endpoints."""
     try:
         logger.info("🔍 Validando token JWT e concedendo acesso")
 
@@ -228,10 +207,8 @@ async def validate_token_and_grant_access(request: ValidateRequest):
             "exp": token_info.get("exp", 0),
         }
 
-        logger.info(
-            f"✅ Token válido para usuário: {user_info.get('preferred_username')}"
-        )
-        logger.info(f"✅ Acesso concedido a todos os endpoints")
+        logger.info(f"✅ Token válido para usuário: {user_info.get('preferred_username')}")
+        logger.info("✅ Acesso concedido a todos os endpoints")
 
         return ValidateResponse(
             valid=True,
@@ -259,7 +236,6 @@ async def validate_token_and_grant_access(request: ValidateRequest):
     response_model=ValidateResponse,
 )
 async def validate_token(token: str):
-    """Valida um token JWT e retorna informações do usuário."""
     try:
         logger.info("🔍 Validando token JWT")
 
@@ -268,9 +244,7 @@ async def validate_token(token: str):
             current_time = time.time()
 
             if current_time < cached_info["exp"]:
-                logger.info(
-                    f"✅ Token encontrado no cache para usuário: {cached_info['user_info'].get('preferred_username')}"
-                )
+                logger.info(f"✅ Token encontrado no cache para usuário: {cached_info['user_info'].get('preferred_username')}")
                 return ValidateResponse(
                     valid=True,
                     user_info=cached_info["user_info"],
@@ -300,9 +274,7 @@ async def validate_token(token: str):
                 if "roles" in access:
                     roles.extend(access["roles"])
 
-        logger.info(
-            f"✅ Token válido para usuário: {user_info.get('preferred_username')}"
-        )
+        logger.info(f"✅ Token válido para usuário: {user_info.get('preferred_username')}")
 
         return ValidateResponse(
             valid=True,
@@ -329,12 +301,11 @@ async def validate_token(token: str):
     description="Retorna informações sobre como usar a autenticação na API.",
 )
 async def get_auth_info():
-    """Retorna informações sobre autenticação."""
     return {
         "message": "Informações de autenticação",
         "keycloak_url": settings.keycloak_url,
         "realm": settings.keycloak_realm,
-        "client_id": "ia-markdown-client",
+        "client_id": settings.keycloak_client_id,
         "endpoints": {
             "get_token": "POST /api/v1/auth/token",
             "refresh_token": "POST /api/v1/auth/refresh",
@@ -347,33 +318,21 @@ async def get_auth_info():
             "3. Após validação, você pode acessar todos os endpoints protegidos",
             "4. O token fica em cache por 5 minutos",
         ],
-        "example_token_request": {"username": "admin.mti", "password": "admin123"},
-        "example_validate_request": {"token": "eyJhbGciOiJSUzI1NiIs..."},
     }
 
 
 def is_token_valid(token: str) -> bool:
-    """Verifica se um token está válido no cache."""
     logger.debug(f"🔍 Verificando token: {token[:20]}...")
-    logger.debug(f"🔍 Tokens no cache: {list(valid_tokens_cache.keys())}")
 
     if token in valid_tokens_cache:
         cached_info = valid_tokens_cache[token]
         current_time = time.time()
-        logger.debug(
-            f"🔍 Token encontrado no cache, exp: {cached_info['exp']}, current: {current_time}"
-        )
+        return current_time < cached_info["exp"]
 
-        is_valid = current_time < cached_info["exp"]
-        logger.debug(f"🔍 Token válido: {is_valid}")
-        return is_valid
-
-    logger.debug(f"🔍 Token não encontrado no cache")
     return False
 
 
 def get_user_info_from_token(token: str) -> Optional[dict]:
-    """Obtém informações do usuário de um token válido."""
     if token in valid_tokens_cache:
         return valid_tokens_cache[token]["user_info"]
     return None
