@@ -13,7 +13,25 @@ import {
   Play,
   Pause,
   Volume2,
-  VolumeX
+  VolumeX,
+  Clock,
+  FileText,
+  Target,
+  TrendingUp,
+  CheckCircle,
+  Lightbulb,
+  BarChart3,
+  Globe,
+  Star,
+  Award,
+  Rocket,
+  Code,
+  Database,
+  Lock,
+  Eye,
+  MessageSquare,
+  Smartphone,
+  Monitor
 } from 'lucide-react';
 import FloatingParticles from '@/components/ui/FloatingParticles';
 
@@ -24,32 +42,92 @@ const HomePage: React.FC = () => {
   const [isMuted, setIsMuted] = useState(false);
   const [currentFeature, setCurrentFeature] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   const features = [
     {
       icon: <Brain className="w-8 h-8" />,
-      title: "IA Inteligente",
-      description: "Sistema avançado de inteligência artificial baseado em GPT-4",
-      color: "from-blue-500 to-cyan-500"
+      title: "Assistente IA Inteligente",
+      description: "Acesso rápido a informações da documentação MTI e UGGOV com respostas precisas e contextualizadas",
+      color: "from-blue-500 to-cyan-500",
+      benefits: ["Respostas em segundos", "Contexto completo", "Informações atualizadas"]
     },
     {
       icon: <Search className="w-8 h-8" />,
-      title: "Busca na Web",
-      description: "Informações atualizadas em tempo real da internet",
-      color: "from-green-500 to-emerald-500"
+      title: "Busca Inteligente",
+      description: "Encontre documentos, processos e informações específicas sem perder tempo navegando",
+      color: "from-green-500 to-emerald-500",
+      benefits: ["Busca semântica", "Resultados relevantes", "Economia de tempo"]
     },
     {
       icon: <BookOpen className="w-8 h-8" />,
-      title: "Base de Conhecimento",
-      description: "Acesso a toda documentação do MTI e UGGOV",
-      color: "from-purple-500 to-pink-500"
+      title: "Base de Conhecimento MTI",
+      description: "Acesso centralizado a toda documentação oficial, estatutos, regimentos e procedimentos",
+      color: "from-purple-500 to-pink-500",
+      benefits: ["Documentação unificada", "Fonte confiável", "Acesso 24/7"]
     },
     {
       icon: <Shield className="w-8 h-8" />,
-      title: "Segurança Total",
-      description: "Autenticação via MT Login com criptografia avançada",
-      color: "from-red-500 to-orange-500"
+      title: "Segurança Governamental",
+      description: "Autenticação via MT Login com criptografia avançada e controle de acesso",
+      color: "from-red-500 to-orange-500",
+      benefits: ["Login único MT", "Dados protegidos", "Auditoria completa"]
     }
+  ];
+
+  const capabilities = [
+    {
+      icon: <MessageSquare className="w-6 h-6" />,
+      title: "Chat Inteligente",
+      description: "Conversas naturais com IA especializada em documentação governamental"
+    },
+    {
+      icon: <Database className="w-6 h-6" />,
+      title: "Base de Dados",
+      description: "Documentação oficial da MTI e UGGOV organizada e indexada"
+    },
+    {
+      icon: <Eye className="w-6 h-6" />,
+      title: "Visualização",
+      description: "Interface moderna e responsiva para melhor experiência"
+    },
+    {
+      icon: <Lock className="w-6 h-6" />,
+      title: "Segurança",
+      description: "Autenticação segura via MT Login do Governo de MT"
+    }
+  ];
+
+  const useCases = [
+    {
+      icon: <Users className="w-5 h-5" />,
+      title: "Servidores Públicos",
+      description: "Consultas rápidas sobre procedimentos, prazos e documentação"
+    },
+    {
+      icon: <BarChart3 className="w-5 h-5" />,
+      title: "Gestores",
+      description: "Análise de dados e relatórios para tomada de decisão"
+    },
+    {
+      icon: <Lightbulb className="w-5 h-5" />,
+      title: "Analistas",
+      description: "Pesquisa avançada em documentos técnicos e normativos"
+    },
+    {
+      icon: <Globe className="w-5 h-5" />,
+      title: "Cidadãos",
+      description: "Informações sobre serviços e procedimentos governamentais"
+    }
+  ];
+
+  const technologies = [
+    { name: "React", icon: <Code className="w-4 h-4" /> },
+    { name: "FastAPI", icon: <Rocket className="w-4 h-4" /> },
+    { name: "PostgreSQL", icon: <Database className="w-4 h-4" /> },
+    { name: "Gemini AI", icon: <Brain className="w-4 h-4" /> },
+    { name: "Keycloak", icon: <Lock className="w-4 h-4" /> },
+    { name: "Docker", icon: <Monitor className="w-4 h-4" /> }
   ];
 
   useEffect(() => {
@@ -62,9 +140,18 @@ const HomePage: React.FC = () => {
       if (isPlaying) {
         setCurrentFeature((prev) => (prev + 1) % features.length);
       }
-    }, 3000);
+    }, 4000);
 
-    return () => clearInterval(interval);
+    const handleMouseMove = (e: MouseEvent) => {
+      setMousePosition({ x: e.clientX, y: e.clientY });
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('mousemove', handleMouseMove);
+    };
   }, [user, navigate, isPlaying, features.length]);
 
   const handleLogin = async () => {
@@ -99,8 +186,8 @@ const HomePage: React.FC = () => {
               <Brain className="w-7 h-7 text-white" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-white">GovTech IA</h1>
-              <p className="text-blue-300 text-sm">Sistema Inteligente MTI</p>
+              <h1 className="text-2xl font-bold text-white">IA-MARKDOWN</h1>
+              <p className="text-blue-300 text-sm">Assistente IA GovTech MTI</p>
             </div>
           </div>
           
@@ -122,17 +209,20 @@ const HomePage: React.FC = () => {
 
         {/* Hero Section */}
         <main className="flex-1 flex items-center justify-center px-6">
-          <div className="max-w-6xl mx-auto text-center">
+          <div className="max-w-7xl mx-auto text-center">
             {/* Main Title */}
             <div className="mb-8 animate-slide-in-top">
-              <h1 className="text-6xl md:text-8xl font-bold text-white mb-6 leading-tight">
+              <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
                 <span className="bg-gradient-to-r from-blue-400 via-purple-400 to-cyan-400 bg-clip-text text-transparent animate-glow">
-                  GovTech IA
+                  IA-MARKDOWN
                 </span>
               </h1>
-              <p className="text-xl md:text-2xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
-                Revolucione sua experiência com a inteligência artificial mais avançada do 
+              <p className="text-xl md:text-2xl text-gray-300 max-w-4xl mx-auto leading-relaxed mb-4">
+                O assistente de inteligência artificial que revoluciona o acesso à informação no 
                 <span className="text-blue-400 font-semibold"> Governo de Mato Grosso</span>
+              </p>
+              <p className="text-lg text-gray-400 max-w-3xl mx-auto">
+                Transforme a forma como você acessa, consulta e utiliza a documentação oficial da MTI e UGGOV
               </p>
             </div>
 
@@ -149,12 +239,21 @@ const HomePage: React.FC = () => {
                 <h3 className="text-2xl font-bold text-white mb-3">
                   {features[currentFeature].title}
                 </h3>
-                <p className="text-gray-300 text-lg">
+                <p className="text-gray-300 text-lg mb-4">
                   {features[currentFeature].description}
                 </p>
                 
+                {/* Benefits List */}
+                <div className="flex flex-wrap justify-center gap-2 mb-6">
+                  {features[currentFeature].benefits.map((benefit, index) => (
+                    <span key={index} className="px-3 py-1 bg-blue-500/20 text-blue-300 rounded-full text-sm">
+                      {benefit}
+                    </span>
+                  ))}
+                </div>
+                
                 {/* Feature Indicators */}
-                <div className="flex justify-center space-x-2 mt-6">
+                <div className="flex justify-center space-x-2">
                   {features.map((_, index) => (
                     <div
                       key={index}
@@ -169,23 +268,37 @@ const HomePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-12">
-              <div className="glass rounded-xl p-6 hover-lift">
-                <div className="text-3xl font-bold text-blue-400 mb-2">99.9%</div>
-                <div className="text-gray-300">Precisão</div>
+            {/* Capabilities Grid */}
+            <div className="mb-12">
+              <h3 className="text-2xl font-bold text-white mb-6">Capacidades do Sistema</h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                {capabilities.map((capability, index) => (
+                  <div key={index} className="glass rounded-xl p-6 hover-lift backdrop-blur-sm border border-white/10">
+                    <div className="flex items-center justify-center mb-4">
+                      <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-500 rounded-xl flex items-center justify-center">
+                        {capability.icon}
+                      </div>
+                    </div>
+                    <div className="text-white font-semibold mb-2">{capability.title}</div>
+                    <div className="text-gray-300 text-sm">{capability.description}</div>
+                  </div>
+                ))}
               </div>
-              <div className="glass rounded-xl p-6 hover-lift">
-                <div className="text-3xl font-bold text-purple-400 mb-2">24/7</div>
-                <div className="text-gray-300">Disponível</div>
-              </div>
-              <div className="glass rounded-xl p-6 hover-lift">
-                <div className="text-3xl font-bold text-cyan-400 mb-2">1000+</div>
-                <div className="text-gray-300">Documentos</div>
-              </div>
-              <div className="glass rounded-xl p-6 hover-lift">
-                <div className="text-3xl font-bold text-green-400 mb-2">∞</div>
-                <div className="text-gray-300">Possibilidades</div>
+            </div>
+
+            {/* Use Cases */}
+            <div className="mb-12">
+              <h3 className="text-2xl font-bold text-white mb-6">Para Quem é Indicado</h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {useCases.map((useCase, index) => (
+                  <div key={index} className="glass rounded-lg p-4 text-center hover-lift">
+                    <div className="w-10 h-10 bg-gradient-to-r from-green-500 to-blue-500 rounded-lg flex items-center justify-center mx-auto mb-3">
+                      {useCase.icon}
+                    </div>
+                    <h4 className="text-white font-semibold mb-2">{useCase.title}</h4>
+                    <p className="text-gray-300 text-sm">{useCase.description}</p>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -198,7 +311,7 @@ const HomePage: React.FC = () => {
                 className="group relative inline-flex items-center px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold text-lg rounded-2xl hover:from-blue-700 hover:to-purple-700 transition-all duration-300 transform hover:scale-105 shadow-2xl hover:shadow-blue-500/25 animate-glow"
               >
                 <Sparkles className="w-6 h-6 mr-3 group-hover:animate-spin" />
-                Começar Agora
+                Acessar Assistente IA
                 <ArrowRight className="w-5 h-5 ml-3 group-hover:translate-x-1 transition-transform" />
                 
                 {/* Button Glow Effect */}
@@ -207,10 +320,11 @@ const HomePage: React.FC = () => {
             </div>
 
             {/* Additional Info */}
-            <div className="text-gray-400 text-sm">
-              <p>🔐 Autenticação segura via MT Login</p>
-              <p>⚡ Respostas instantâneas com IA avançada</p>
-              <p>🌐 Informações sempre atualizadas</p>
+            <div className="text-gray-400 text-sm space-y-1">
+              <p>🔐 Autenticação segura via MT Login - Governo de Mato Grosso</p>
+              <p>⚡ Respostas instantâneas baseadas na documentação oficial</p>
+              <p>📚 Acesso a mais de 1.000 documentos da MTI e UGGOV</p>
+              <p>🎯 Informações precisas e contextualizadas para sua necessidade</p>
             </div>
           </div>
         </main>
@@ -220,15 +334,15 @@ const HomePage: React.FC = () => {
           <div className="flex items-center justify-center space-x-6 text-gray-400 text-sm">
             <div className="flex items-center space-x-2">
               <Shield className="w-4 h-4" />
-              <span>Segurança Total</span>
+              <span>Segurança Governamental</span>
             </div>
             <div className="flex items-center space-x-2">
               <Users className="w-4 h-4" />
-              <span>Governo de MT</span>
+              <span>MTI - Governo de MT</span>
             </div>
             <div className="flex items-center space-x-2">
               <Zap className="w-4 h-4" />
-              <span>Powered by AI</span>
+              <span>Powered by GovTech AI</span>
             </div>
           </div>
         </footer>
