@@ -22,7 +22,9 @@ async def setup_database():
         return False
 
     sync_url = database_url.replace("postgresql+asyncpg://", "postgresql://")
-    sync_url = sync_url.replace("localhost:5433", "db:5432")
+    # Ajustar para usar localhost quando executando fora do container
+    if "db:5432" in sync_url:
+        sync_url = sync_url.replace("db:5432", "localhost:5433")
 
     print(f"🔧 Conectando ao banco: {sync_url.replace('api_ia_mti', '***')}")
 

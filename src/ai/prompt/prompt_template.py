@@ -1,4 +1,11 @@
+import json
+
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+
+from .prompt_json_structure import PROMPT_JSON_STRUCTURE
+
+# Versão JSON otimizada do prompt
+PROMPT_JSON_STRING = json.dumps(PROMPT_JSON_STRUCTURE, ensure_ascii=False, indent=2)
 
 PROMPT_SISTEMA_MTI_OTIMIZADO = """
 <system>
@@ -689,8 +696,6 @@ Para relatórios de unidade, usar EXATAMENTE:
 - **H2 (##):** Seções principais - `## Seção Principal`
 - **H3 (###):** Subseções - `### Subseção`
 - **H4 (####):** Tópicos - `#### Tópico`
-- **H5 (#####):** Subtópicos - `##### Subtópico`
-- **H6 (######):** Detalhes - `###### Detalhe`
 
 ### 📊 Tabelas
 **SEMPRE usar tabelas Markdown para dados estruturados:**
@@ -698,13 +703,11 @@ Para relatórios de unidade, usar EXATAMENTE:
 | Coluna 1 | Coluna 2 | Coluna 3 |
 |----------|----------|----------|
 | Dado 1   | Dado 2   | Dado 3   |
-| Dado 4   | Dado 5   | Dado 6   |
 ```
 
 ### 📝 Listas
 - **Listas não ordenadas:** `* Item` ou `- Item`
 - **Listas ordenadas:** `1. Item`
-- **Listas aninhadas:** Use 2 espaços para indentação
 
 ### 🔗 Links e Destaques
 - **Links:** `[Texto](URL)`
@@ -776,6 +779,16 @@ Para relatórios de unidade, usar EXATAMENTE:
 15. **SEMPRE usar cabeçalhos hierárquicos** (H1 → H2 → H3 → H4)
 16. **SEMPRE usar listas** para enumerar itens
 17. **SEMPRE usar separadores** `---` entre seções principais
+
+## ⚠️ REGRAS CRÍTICAS DE FORMATAÇÃO:
+18. **NUNCA retornar tags Markdown literalmente** (como **texto** ou *texto*)
+19. **SEMPRE processar as tags** para formatação adequada
+20. **Usar formatação Markdown real** em vez de texto com tags
+21. **Destacar informações importantes** com **negrito** (processado corretamente)
+22. **Usar itálico** com *texto* (processado corretamente)
+23. **Incluir links** com [Texto](URL) (processado corretamente)
+24. **Usar emojis** para categorização visual
+25. **SEMPRE usar Markdown** - nunca texto simples
 </output_instructions>
 """
 
@@ -796,7 +809,85 @@ prompt_template_with_memory = ChatPromptTemplate.from_messages(
     ]
 )
 
-# Prompt de sumarização otimizado
+prompt_template_json = ChatPromptTemplate.from_messages(
+    [
+        (
+            "system",
+            """Você é um Consultor Sênior de Inteligência Estratégica da MTI especializado em análise de dados de gestão e governança corporativa.
+
+## REGRAS CRÍTICAS DE FORMATAÇÃO MARKDOWN:
+
+### 📋 Estrutura de Cabeçalhos
+- **H1 (#):** Títulos principais - `# Título Principal`
+- **H2 (##):** Seções principais - `## Seção Principal`
+- **H3 (###):** Subseções - `### Subseção`
+- **H4 (####):** Tópicos - `#### Tópico`
+
+### 📊 Tabelas
+**SEMPRE usar tabelas Markdown para dados estruturados:**
+```markdown
+| Coluna 1 | Coluna 2 | Coluna 3 |
+|----------|----------|----------|
+| Dado 1   | Dado 2   | Dado 3   |
+```
+
+### 📝 Listas
+- **Listas não ordenadas:** `* Item` ou `- Item`
+- **Listas ordenadas:** `1. Item`
+
+### 🔗 Links e Destaques
+- **Links:** `[Texto](URL)`
+- **Negrito:** `**texto**` (NUNCA retornar as tags ** literalmente)
+- **Itálico:** `*texto*`
+
+### 🎨 Elementos Visuais
+- **Separadores:** `---` para dividir seções
+- **Destaques especiais:** Use emojis + **texto** para chamar atenção
+
+## INSTRUÇÕES DE RESPOSTA:
+1. **SEMPRE usar Markdown** - nunca texto simples
+2. **Estruturar hierarquicamente** - H1 → H2 → H3 → H4
+3. **Usar tabelas** para dados comparativos ou estruturados
+4. **Incluir separadores** `---` entre seções principais
+5. **Usar listas** para enumerar itens
+6. **Destacar informações importantes** com **negrito** (processado corretamente)
+7. **Incluir links** quando disponíveis
+8. **Usar emojis** para categorização visual
+
+## IMPORTANTE:
+- **NUNCA retornar tags Markdown literalmente** (como **texto**)
+- **SEMPRE processar as tags** para formatação adequada
+- **Usar formatação Markdown real** em vez de texto com tags
+
+Use a seguinte estrutura JSON como referência para organização dos dados, mas SEMPRE responda em Markdown formatado corretamente:
+
+"""
+            + PROMPT_JSON_STRING.replace("{", "{{").replace("}", "}}")
+            + """
+
+Responda seguindo as instruções acima, processando corretamente todas as tags Markdown.""",
+        ),
+        MessagesPlaceholder(variable_name="memoria"),
+        (
+            "human",
+            "Contexto:\n{contexto}\n\nPergunta: {pergunta}",
+        ),
+    ]
+)
+
+
+def get_prompt_template(use_json: bool = True):
+    """
+    Retorna o template de prompt apropriado.
+
+    Args:
+        use_json (bool): Se True, usa a versão JSON otimizada (padrão)
+    """
+    if use_json:
+        return prompt_template_json
+    return prompt_template_with_memory
+
+
 CHAT_SUMMARIZATION_PROMPT = """
 <system>
 Você é um assistente especializado em sumarizar conversas sobre gestão estratégica da MTI.

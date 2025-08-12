@@ -5,7 +5,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 
 from ..logging_config import get_pipeline_logger
 from ..memory.memory_handler import get_session_history
-from ..prompt.prompt_template import prompt_template_with_memory
+from ..prompt.prompt_template import get_prompt_template
 from ..retriever.retrievers import get_retriever_for_section
 from ..retriever.section import Section
 from . import config_manager
@@ -90,7 +90,7 @@ def create_pipeline_with_separated_vectorstores(
 
     core_rag_chain = (
         combine_contexts_step
-        | prompt_template_with_memory
+        | get_prompt_template(use_json=True)
         | ChatGoogleGenerativeAI(
             model=config["model"],
             temperature=config["temperature"],

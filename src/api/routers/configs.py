@@ -33,12 +33,16 @@ async def list_retriever_configs(request: Request):
     user_info = simple_auth(request)
 
     try:
-        logger.info(f"📋 Listando configurações dos retrievers para usuário: {user_info.get('preferred_username')}")
+        logger.info(
+            f"📋 Listando configurações dos retrievers para usuário: {user_info.get('preferred_username')}"
+        )
 
         configs_list = []
         for section, (vectorstore_getter, config) in DEFAULT_RETRIEVER_CONFIGS.items():
             function_name = vectorstore_getter.__name__
-            collection_name = function_name.replace("get_", "").replace("_vectorstore", "")
+            collection_name = function_name.replace("get_", "").replace(
+                "_vectorstore", ""
+            )
 
             config_info = {
                 "section": section.value,
@@ -77,7 +81,9 @@ async def get_retriever_config(section_name: str, request: Request):
     user_info = simple_auth(request)
 
     try:
-        logger.info(f"🔍 Buscando configuração do retriever: {section_name} para usuário: {user_info.get('preferred_username')}")
+        logger.info(
+            f"🔍 Buscando configuração do retriever: {section_name} para usuário: {user_info.get('preferred_username')}"
+        )
 
         section = None
         for s in Section:
@@ -141,7 +147,9 @@ async def update_retriever_config(
     user_info = simple_auth(request)
 
     try:
-        logger.info(f"🔄 Atualizando configuração do retriever: {section_name} para usuário: {user_info.get('preferred_username')}")
+        logger.info(
+            f"🔄 Atualizando configuração do retriever: {section_name} para usuário: {user_info.get('preferred_username')}"
+        )
 
         section = None
         for s in Section:
@@ -219,7 +227,9 @@ async def list_available_sections(request: Request):
     user_info = simple_auth(request)
 
     try:
-        logger.info(f"📋 Listando seções disponíveis para usuário: {user_info.get('preferred_username')}")
+        logger.info(
+            f"📋 Listando seções disponíveis para usuário: {user_info.get('preferred_username')}"
+        )
 
         sections = [
             {

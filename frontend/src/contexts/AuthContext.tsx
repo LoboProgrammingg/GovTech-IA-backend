@@ -12,6 +12,10 @@ interface AuthContextType {
   logout: () => Promise<void>;
   updateUser: (userData: Partial<User>) => void;
   tokenInfo: ReturnType<typeof getTokenStorageInfo>;
+  // Funcionalidades de tema
+  isDarkMode: boolean;
+  toggleTheme: () => void;
+  setDarkMode: (dark: boolean) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -32,6 +36,23 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [tokenInfo, setTokenInfo] = useState(getTokenStorageInfo());
+
+  // Estado do tema
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    // Verificar localStorage primeiro
+    const saved = localStorage.getItem('theme');
+    if (saved) {
+      return saved === 'dark';
+    }
+    
+    // Verificar preferência do sistema
+    if (typeof window !== 'undefined') {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    
+    // Padrão para dark mode
+    return true;
+  });
 
   // Verificar autenticação real do Keycloak
   const isAuthenticated = !!user && keycloakIsAuthenticated();
@@ -180,6 +201,45 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     return () => clearInterval(interval);
   }, [user]);
 
+  // Aplicar tema ao documento
+  useEffect(() => {
+    const root = document.documentElement;
+    
+    if (isDarkMode) {
+      root.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      root.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    }
+  }, [isDarkMode]);
+
+  // Escutar mudanças na preferência do sistema
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    
+    const handleChange = (e: MediaQueryListEvent) => {
+      // Só aplicar se não houver preferência salva no localStorage
+      if (!localStorage.getItem('theme')) {
+        setIsDarkMode(e.matches);
+      }
+    };
+
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, []);
+
+  // Funções de controle do tema
+  const toggleTheme = () => {
+    setIsDarkMode(prev => !prev);
+  };
+
+  const setDarkMode = (dark: boolean) => {
+    setIsDarkMode(dark);
+  };
+
   const value: AuthContextType = {
     user,
     isLoading,
@@ -188,6 +248,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     logout,
     updateUser,
     tokenInfo,
+    // Funcionalidades de tema
+    isDarkMode,
+    toggleTheme,
+    setDarkMode,
   };
 
   return (

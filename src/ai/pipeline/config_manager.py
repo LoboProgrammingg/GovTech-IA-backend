@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 from typing import Any, Dict
@@ -18,6 +19,7 @@ DEFAULT_PIPELINE_CONFIGS = {
 }
 
 _current_configs: Dict[str, Any] = {}
+_db_sync_enabled = False
 
 
 def load_configurations():
@@ -90,4 +92,118 @@ def reset_to_defaults():
     logger.info("Configurações do pipeline resetadas para os valores padrão")
 
 
+async def sync_with_database():
+    """Sincroniza configurações com o banco de dados."""
+    try:
+        from sqlalchemy import select
+
+        from ...api.database import get_db_session
+        from ...api.models import PipelineConfig
+
+        async with get_db_session() as db:
+            result = await db.execute(
+                select(PipelineConfig).where(PipelineConfig.is_active == True)
+            )
+            db_configs = result.scalars().all()
+
+            for db_config in db_configs:
+                _current_configs[db_config.pipeline_type] = {
+                    "model": db_config.model,
+                    "temperature": db_config.temperature / 100.0,
+                    "max_output_tokens": db_config.max_output_tokens,
+                    "thinking_budget": db_config.thinking_budget,
+                }
+
+            save_configurations()
+            logger.info(
+                f"Configurações sincronizadas com banco: {len(db_configs)} pipelines"
+            )
+
+    except Exception as e:
+        logger.warning(
+            f"Erro ao sincronizar com banco: {e}. Usando configurações locais."
+        )
+
+
+async def ensure_database_configs():
+    """Garante que as configurações existam no banco de dados."""
+    try:
+        from sqlalchemy import select
+
+        from ...api.database import get_db_session
+        from ...api.models import PipelineConfig
+
+        async with get_db_session() as db:
+            for pipeline_type, config in DEFAULT_PIPELINE_CONFIGS.items():
+                result = await db.execute(
+                    select(PipelineConfig).where(
+                        PipelineConfig.pipeline_type == pipeline_type
+                    )
+                )
+                existing = result.scalar_one_or_none()
+
+                if not existing:
+                    new_config = PipelineConfig(
+                        pipeline_type=pipeline_type,
+                        model=config.get("model", "gemini-2.5-pro"),
+                        temperature=int(config.get("temperature", 0.2) * 100),
+                        max_output_tokens=config.get("max_output_tokens", 65536),
+                        thinking_budget=config.get("thinking_budget", 2000),
+                        created_by="system",
+                    )
+                    db.add(new_config)
+                    logger.info(f"Configuração criada no banco: {pipeline_type}")
+
+            await db.commit()
+            logger.info("Configurações do banco verificadas/criadas com sucesso")
+
+    except Exception as e:
+        logger.warning(f"Erro ao verificar configurações no banco: {e}")
+
+
+def enable_db_sync():
+    """Habilita sincronização automática com banco de dados."""
+    global _db_sync_enabled
+    _db_sync_enabled = True
+    logger.info("Sincronização com banco de dados habilitada")
+
+
+def disable_db_sync():
+    """Desabilita sincronização automática com banco de dados."""
+    global _db_sync_enabled
+    _db_sync_enabled = False
+    logger.info("Sincronização com banco de dados desabilitada")
+
+
+async def initialize_configs():
+    """Inicializa configurações automaticamente."""
+    logger.info("🔄 Inicializando configurações do pipeline...")
+
+    load_configurations()
+
+    try:
+        await ensure_database_configs()
+        await sync_with_database()
+        enable_db_sync()
+        logger.info("✅ Configurações inicializadas com sucesso")
+    except Exception as e:
+        logger.warning(f"⚠️ Erro na inicialização automática: {e}")
+        logger.info("ℹ️ Usando configurações locais")
+
+
+def _auto_init():
+    """Inicialização automática não-bloqueante."""
+    try:
+        loop = asyncio.get_event_loop()
+        if loop.is_running():
+            asyncio.create_task(initialize_configs())
+        else:
+            asyncio.run(initialize_configs())
+    except Exception as e:
+        logger.warning(f"Erro na inicialização automática: {e}")
+        load_configurations()
+
+
 load_configurations()
+
+_auto_init()

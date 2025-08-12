@@ -45,7 +45,9 @@ class Settings(BaseSettings):
     keycloak_verify_ssl: bool = Field(True, env="VERIFY_SSL")
     keycloak_ssl_required: str = Field("external", env="SSL_REQUIRED")
 
-    cors_allowed_origins: str = Field("http://localhost:3000,http://localhost:8080", env="CORS_ALLOWED_ORIGINS")
+    cors_allowed_origins: str = Field(
+        "http://localhost:3000,http://localhost:8080", env="CORS_ALLOWED_ORIGINS"
+    )
 
     log_level: str = Field("INFO", env="LOG_LEVEL")
     log_format: str = Field("json", env="LOG_FORMAT")
@@ -63,7 +65,9 @@ class Settings(BaseSettings):
     vite_api_url: Optional[str] = Field(None, env="VITE_API_URL")
 
     reflection_enabled: Optional[str] = Field(None, env="REFLECTION_ENABLED")
-    reflection_thinking_steps: Optional[str] = Field(None, env="REFLECTION_THINKING_STEPS")
+    reflection_thinking_steps: Optional[str] = Field(
+        None, env="REFLECTION_THINKING_STEPS"
+    )
     web_search_enabled: Optional[str] = Field(None, env="WEB_SEARCH_ENABLED")
     web_search_num_results: Optional[str] = Field(None, env="WEB_SEARCH_NUM_RESULTS")
     web_search_provider: Optional[str] = Field(None, env="WEB_SEARCH_PROVIDER")
@@ -96,15 +100,25 @@ class Settings(BaseSettings):
     @field_validator("keycloak_url")
     @classmethod
     def validate_keycloak_url(cls, v: str) -> str:
-        if not v.startswith(("https://dev.login.mt.gov.br", "https://hml.login.mt.gov.br", "https://login.mt.gov.br")):
-            logger.warning(f"⚠️ URL do Keycloak pode não estar correta para MT Login: {v}")
+        if not v.startswith(
+            (
+                "https://dev.login.mt.gov.br",
+                "https://hml.login.mt.gov.br",
+                "https://login.mt.gov.br",
+            )
+        ):
+            logger.warning(
+                f"⚠️ URL do Keycloak pode não estar correta para MT Login: {v}"
+            )
         return v
 
     @field_validator("keycloak_realm")
     @classmethod
     def validate_keycloak_realm(cls, v: str) -> str:
         if v != "mt-realm":
-            logger.warning(f"⚠️ Realm do Keycloak pode não estar correto para MT Login: {v}")
+            logger.warning(
+                f"⚠️ Realm do Keycloak pode não estar correto para MT Login: {v}"
+            )
         return v
 
     class Config:

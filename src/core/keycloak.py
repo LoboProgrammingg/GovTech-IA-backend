@@ -71,7 +71,9 @@ def get_public_key(token: str) -> str:
                 format=serialization.PublicFormat.SubjectPublicKeyInfo,
             ).decode("utf-8")
 
-    logger.warning(f"⚠️ Chave pública não encontrada para KID: {unverified_header.get('kid')}")
+    logger.warning(
+        f"⚠️ Chave pública não encontrada para KID: {unverified_header.get('kid')}"
+    )
     raise HTTPException(
         status_code=401,
         detail="Chave pública não encontrada para o token JWT do MT Login.",
@@ -164,12 +166,20 @@ def validate_mt_login_configuration():
     logger.info("🔍 Validando configuração do MT Login...")
 
     if not settings.keycloak_url.startswith(
-        ("https://dev.login.mt.gov.br", "https://hml.login.mt.gov.br", "https://login.mt.gov.br")
+        (
+            "https://dev.login.mt.gov.br",
+            "https://hml.login.mt.gov.br",
+            "https://login.mt.gov.br",
+        )
     ):
-        logger.warning(f"⚠️ URL do Keycloak pode não estar correta: {settings.keycloak_url}")
+        logger.warning(
+            f"⚠️ URL do Keycloak pode não estar correta: {settings.keycloak_url}"
+        )
 
     if settings.keycloak_realm != "mt-realm":
-        logger.warning(f"⚠️ Realm do Keycloak pode não estar correto: {settings.keycloak_realm}")
+        logger.warning(
+            f"⚠️ Realm do Keycloak pode não estar correto: {settings.keycloak_realm}"
+        )
 
     if not settings.keycloak_client_id:
         logger.error("❌ Client ID do Keycloak não configurado")

@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field
 
 from ...core.config import settings
 from ...core.keycloak import verify_jwt_token
+from ..auth_utils import create_api_token
+from ..auth_utils import verify_jwt_token as verify_simple_jwt
 from ..logging_config import get_auth_logger
 
 logger = get_auth_logger()
@@ -22,8 +24,17 @@ valid_tokens_cache: Dict[str, dict] = {}
 class TokenRequest(BaseModel):
     username: str = Field(..., description="Nome de usuário")
     password: str = Field(..., description="Senha do usuário")
-    client_id: str = Field(default=settings.keycloak_client_id, description="ID do cliente Keycloak")
+    client_id: str = Field(
+        default=settings.keycloak_client_id, description="ID do cliente Keycloak"
+    )
     grant_type: str = Field(default="password", description="Tipo de grant")
+
+
+class APITokenRequest(BaseModel):
+    username: str = Field(..., description="Nome de usuário")
+    password: str = Field(..., description="Senha do usuário")
+    roles: list = Field(default=["user"], description="Roles do usuário")
+    user_info: dict = Field(default={}, description="Informações adicionais do usuário")
 
 
 class TokenResponse(BaseModel):
@@ -34,9 +45,19 @@ class TokenResponse(BaseModel):
     scope: str = Field(..., description="Escopo do token")
 
 
+class APITokenResponse(BaseModel):
+    access_token: str = Field(..., description="Token de acesso JWT")
+    expires_in: int = Field(..., description="Tempo de expiração em segundos")
+    token_type: str = Field(..., description="Tipo do token (Bearer)")
+    username: str = Field(..., description="Nome do usuário")
+    roles: list = Field(..., description="Roles do usuário")
+
+
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(..., description="Token de refresh")
-    client_id: str = Field(default=settings.keycloak_client_id, description="ID do cliente Keycloak")
+    client_id: str = Field(
+        default=settings.keycloak_client_id, description="ID do cliente Keycloak"
+    )
 
 
 class ValidateResponse(BaseModel):
@@ -49,6 +70,33 @@ class ValidateResponse(BaseModel):
 
 class ValidateRequest(BaseModel):
     token: str = Field(..., description="Token JWT para validar")
+
+
+@router.post(
+    "/api-token",
+    summary="Criar token JWT para API",
+    description="Cria um token JWT simples para uso na API (sem Keycloak).",
+    response_model=APITokenResponse,
+)
+async def create_api_jwt_token(request: APITokenRequest):
+    """Cria um token JWT simples para uso na API."""
+    try:
+        logger.info(f"🔑 Criando token JWT para usuário: {request.username}")
+
+        token_data = create_api_token(
+            username=request.username, roles=request.roles, user_info=request.user_info
+        )
+
+        logger.info(f"✅ Token JWT criado com sucesso para: {request.username}")
+
+        return APITokenResponse(**token_data)
+
+    except Exception as e:
+        logger.error(f"❌ Erro ao criar token JWT: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Erro interno ao criar token: {str(e)}",
+        )
 
 
 @router.post(
@@ -79,7 +127,9 @@ async def get_token(request: TokenRequest):
             )
 
             if response.status_code != 200:
-                logger.error(f"❌ Erro ao obter token: {response.status_code} - {response.text}")
+                logger.error(
+                    f"❌ Erro ao obter token: {response.status_code} - {response.text}"
+                )
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Credenciais inválidas ou erro no Keycloak",
@@ -99,11 +149,11 @@ async def get_token(request: TokenRequest):
     except httpx.TimeoutException:
         logger.error("❌ Timeout ao conectar com Keycloak")
         raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Serviço Keycloak indisponível",
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail="Timeout ao conectar com Keycloak",
         )
     except Exception as e:
-        logger.error(f"❌ Erro inesperado ao obter token: {e}")
+        logger.error(f"❌ Erro inesperado: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Erro interno do servidor",
@@ -137,7 +187,9 @@ async def refresh_token(request: RefreshRequest):
             )
 
             if response.status_code != 200:
-                logger.error(f"❌ Erro ao renovar token: {response.status_code} - {response.text}")
+                logger.error(
+                    f"❌ Erro ao renovar token: {response.status_code} - {response.text}"
+                )
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Refresh token inválido ou expirado",
@@ -157,11 +209,11 @@ async def refresh_token(request: RefreshRequest):
     except httpx.TimeoutException:
         logger.error("❌ Timeout ao conectar com Keycloak")
         raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Serviço Keycloak indisponível",
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail="Timeout ao conectar com Keycloak",
         )
     except Exception as e:
-        logger.error(f"❌ Erro inesperado ao renovar token: {e}")
+        logger.error(f"❌ Erro inesperado: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Erro interno do servidor",
@@ -176,56 +228,75 @@ async def refresh_token(request: RefreshRequest):
 )
 async def validate_token_and_grant_access(request: ValidateRequest):
     try:
-        logger.info("🔍 Validando token JWT e concedendo acesso")
+        logger.info("🔍 Validando token JWT")
 
-        token_info = verify_jwt_token(request.token)
+        jwt_payload = verify_simple_jwt(request.token)
 
-        user_info = {
-            "sub": token_info.get("sub"),
-            "preferred_username": token_info.get("preferred_username"),
-            "name": token_info.get("name"),
-            "email": token_info.get("email"),
-            "email_verified": token_info.get("email_verified"),
-        }
+        if jwt_payload:
+            username = jwt_payload.get("username")
+            roles = jwt_payload.get("roles", [])
 
-        roles = []
-        if "realm_access" in token_info and "roles" in token_info["realm_access"]:
-            roles.extend(token_info["realm_access"]["roles"])
+            valid_tokens_cache[request.token] = {
+                "username": username,
+                "roles": roles,
+                "user_info": jwt_payload.get("user_info", {}),
+                "has_admin": "admin" in roles,
+                "exp": jwt_payload.get("exp"),
+            }
 
-        if "resource_access" in token_info:
-            for resource, access in token_info["resource_access"].items():
-                if "roles" in access:
-                    roles.extend(access["roles"])
+            logger.info(f"✅ Token JWT válido para usuário: {username}")
 
-        has_admin_role = "admin" in roles
+            return ValidateResponse(
+                valid=True,
+                user_info={
+                    "preferred_username": username,
+                    "roles": roles,
+                    "user_info": jwt_payload.get("user_info", {}),
+                },
+                roles=roles,
+                message="Token JWT válido e acesso concedido",
+                access_granted=True,
+            )
 
-        valid_tokens_cache[request.token] = {
-            "user_info": user_info,
-            "roles": roles,
-            "has_admin": has_admin_role,
-            "validated_at": time.time(),
-            "exp": token_info.get("exp", 0),
-        }
+        try:
+            keycloak_payload = verify_jwt_token(request.token)
 
-        logger.info(f"✅ Token válido para usuário: {user_info.get('preferred_username')}")
-        logger.info("✅ Acesso concedido a todos os endpoints")
+            if keycloak_payload:
+                username = keycloak_payload.get("preferred_username")
+                roles = keycloak_payload.get("realm_access", {}).get("roles", [])
 
+                valid_tokens_cache[request.token] = {
+                    "username": username,
+                    "roles": roles,
+                    "user_info": keycloak_payload,
+                    "has_admin": "admin" in roles,
+                    "exp": keycloak_payload.get("exp"),
+                }
+
+                logger.info(f"✅ Token Keycloak válido para usuário: {username}")
+
+                return ValidateResponse(
+                    valid=True,
+                    user_info=keycloak_payload,
+                    roles=roles,
+                    message="Token Keycloak válido e acesso concedido",
+                    access_granted=True,
+                )
+        except Exception as e:
+            logger.warning(f"⚠️ Erro ao validar token Keycloak: {e}")
+
+        logger.error("❌ Token inválido")
         return ValidateResponse(
-            valid=True,
-            user_info=user_info,
-            roles=roles,
-            message="Token válido e acesso concedido a todos os endpoints",
-            access_granted=True,
+            valid=False,
+            message="Token inválido",
+            access_granted=False,
         )
 
     except Exception as e:
-        logger.error(f"❌ Token inválido: {e}")
-        return ValidateResponse(
-            valid=False,
-            user_info=None,
-            roles=None,
-            message="Token inválido ou expirado",
-            access_granted=False,
+        logger.error(f"❌ Erro ao validar token: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Erro interno ao validar token",
         )
 
 
@@ -237,61 +308,59 @@ async def validate_token_and_grant_access(request: ValidateRequest):
 )
 async def validate_token(token: str):
     try:
-        logger.info("🔍 Validando token JWT")
+        logger.info("🔍 Validando token JWT via GET")
 
-        if token in valid_tokens_cache:
-            cached_info = valid_tokens_cache[token]
-            current_time = time.time()
+        jwt_payload = verify_simple_jwt(token)
 
-            if current_time < cached_info["exp"]:
-                logger.info(f"✅ Token encontrado no cache para usuário: {cached_info['user_info'].get('preferred_username')}")
+        if jwt_payload:
+            username = jwt_payload.get("username")
+            roles = jwt_payload.get("roles", [])
+
+            logger.info(f"✅ Token JWT válido para usuário: {username}")
+
+            return ValidateResponse(
+                valid=True,
+                user_info={
+                    "preferred_username": username,
+                    "roles": roles,
+                    "user_info": jwt_payload.get("user_info", {}),
+                },
+                roles=roles,
+                message="Token JWT válido",
+                access_granted=True,
+            )
+
+        try:
+            keycloak_payload = verify_jwt_token(token)
+
+            if keycloak_payload:
+                username = keycloak_payload.get("preferred_username")
+                roles = keycloak_payload.get("realm_access", {}).get("roles", [])
+
+                logger.info(f"✅ Token Keycloak válido para usuário: {username}")
+
                 return ValidateResponse(
                     valid=True,
-                    user_info=cached_info["user_info"],
-                    roles=cached_info["roles"],
-                    message="Token válido (do cache)",
+                    user_info=keycloak_payload,
+                    roles=roles,
+                    message="Token Keycloak válido",
                     access_granted=True,
                 )
-            else:
-                del valid_tokens_cache[token]
+        except Exception as e:
+            logger.warning(f"⚠️ Erro ao validar token Keycloak: {e}")
 
-        token_info = verify_jwt_token(token)
-
-        user_info = {
-            "sub": token_info.get("sub"),
-            "preferred_username": token_info.get("preferred_username"),
-            "name": token_info.get("name"),
-            "email": token_info.get("email"),
-            "email_verified": token_info.get("email_verified"),
-        }
-
-        roles = []
-        if "realm_access" in token_info and "roles" in token_info["realm_access"]:
-            roles.extend(token_info["realm_access"]["roles"])
-
-        if "resource_access" in token_info:
-            for resource, access in token_info["resource_access"].items():
-                if "roles" in access:
-                    roles.extend(access["roles"])
-
-        logger.info(f"✅ Token válido para usuário: {user_info.get('preferred_username')}")
-
+        logger.error("❌ Token inválido")
         return ValidateResponse(
-            valid=True,
-            user_info=user_info,
-            roles=roles,
-            message="Token válido",
-            access_granted=True,
+            valid=False,
+            message="Token inválido",
+            access_granted=False,
         )
 
     except Exception as e:
-        logger.error(f"❌ Token inválido: {e}")
-        return ValidateResponse(
-            valid=False,
-            user_info=None,
-            roles=None,
-            message="Token inválido ou expirado",
-            access_granted=False,
+        logger.error(f"❌ Erro ao validar token: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Erro interno ao validar token",
         )
 
 
@@ -302,37 +371,91 @@ async def validate_token(token: str):
 )
 async def get_auth_info():
     return {
+        "status": "success",
         "message": "Informações de autenticação",
-        "keycloak_url": settings.keycloak_url,
-        "realm": settings.keycloak_realm,
-        "client_id": settings.keycloak_client_id,
-        "endpoints": {
-            "get_token": "POST /api/v1/auth/token",
-            "refresh_token": "POST /api/v1/auth/refresh",
-            "validate_token": "POST /api/v1/auth/validate",
-            "validate_token_get": "GET /api/v1/auth/validate",
+        "data": {
+            "auth_methods": [
+                {
+                    "name": "JWT Simples",
+                    "description": "Token JWT criado pela API",
+                    "endpoint": "POST /api/v1/auth/api-token",
+                    "use_case": "Para testes e desenvolvimento",
+                    "example": {
+                        "username": "admin",
+                        "password": "admin",
+                        "roles": ["admin"],
+                    },
+                },
+                {
+                    "name": "Keycloak",
+                    "description": "Token JWT do Keycloak",
+                    "endpoint": "POST /api/v1/auth/token",
+                    "use_case": "Para produção com SSO",
+                    "example": {
+                        "username": "seu_usuario",
+                        "password": "sua_senha",
+                        "client_id": "sistema-mti-govtech-ia",
+                    },
+                },
+            ],
+            "usage": {
+                "step1": "Obtenha um token usando um dos endpoints acima",
+                "step2": "Use o token no header Authorization: Bearer SEU_TOKEN",
+                "step3": "Acesse os endpoints protegidos",
+            },
+            "protected_endpoints": [
+                "GET /api/v1/pipeline-configs/",
+                "GET /api/v1/pipeline-configs/{pipeline_type}",
+                "POST /api/v1/pipeline-configs/",
+                "PUT /api/v1/pipeline-configs/{pipeline_type}",
+                "DELETE /api/v1/pipeline-configs/{pipeline_type}",
+                "POST /api/v1/pipeline-configs/sync",
+                "POST /api/v1/pipeline-configs/reset",
+            ],
         },
-        "instructions": [
-            "1. Use POST /api/v1/auth/token para obter um token JWT",
-            "2. Use POST /api/v1/auth/validate para validar o token e conceder acesso",
-            "3. Após validação, você pode acessar todos os endpoints protegidos",
-            "4. O token fica em cache por 5 minutos",
-        ],
     }
 
 
 def is_token_valid(token: str) -> bool:
-    logger.debug(f"🔍 Verificando token: {token[:20]}...")
-
+    """Verifica se um token é válido (JWT ou Keycloak)."""
     if token in valid_tokens_cache:
         cached_info = valid_tokens_cache[token]
-        current_time = time.time()
-        return current_time < cached_info["exp"]
+        if cached_info.get("exp"):
+            if time.time() < cached_info["exp"]:
+                return True
+            else:
+                del valid_tokens_cache[token]
+                return False
+        return True
 
-    return False
+    if verify_simple_jwt(token):
+        return True
+
+    try:
+        return verify_jwt_token(token) is not None
+    except:
+        return False
 
 
 def get_user_info_from_token(token: str) -> Optional[dict]:
+    """Obtém informações do usuário do token."""
     if token in valid_tokens_cache:
-        return valid_tokens_cache[token]["user_info"]
-    return None
+        cached_info = valid_tokens_cache[token]
+        return {
+            "preferred_username": cached_info.get("username"),
+            "roles": cached_info.get("roles", []),
+            "user_info": cached_info.get("user_info", {}),
+        }
+
+    jwt_payload = verify_simple_jwt(token)
+    if jwt_payload:
+        return {
+            "preferred_username": jwt_payload.get("username"),
+            "roles": jwt_payload.get("roles", []),
+            "user_info": jwt_payload.get("user_info", {}),
+        }
+
+    try:
+        return verify_jwt_token(token)
+    except:
+        return None

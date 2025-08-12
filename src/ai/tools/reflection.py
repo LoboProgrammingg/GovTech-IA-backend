@@ -1,7 +1,3 @@
-"""
-Tool de Reflexão para IA - Permite que a IA pense melhor antes de responder.
-"""
-
 from typing import Any, Dict, Optional
 
 from langchain_core.tools import BaseTool

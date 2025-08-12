@@ -153,6 +153,9 @@ switch ($Command.ToLower()) {
     }
     "dev" {
         Write-Host "Iniciando aplicação em modo desenvolvimento..." -ForegroundColor Blue
+        Write-Host "🔄 Executando setup automático primeiro..." -ForegroundColor Yellow
+        poetry run python scripts/dev_startup.py
+        Write-Host "🚀 Iniciando servidor de desenvolvimento..." -ForegroundColor Green
         Invoke-PoetryCommand "uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload"
     }
     "dev-frontend" {

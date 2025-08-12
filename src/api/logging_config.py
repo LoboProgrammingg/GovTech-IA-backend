@@ -19,7 +19,9 @@ class ColoredFormatter(logging.Formatter):
     def format(self, record):
         levelname = record.levelname
         if levelname in self.COLORS:
-            record.levelname = f"{self.COLORS[levelname]}{levelname}{self.COLORS['RESET']}"
+            record.levelname = (
+                f"{self.COLORS[levelname]}{levelname}{self.COLORS['RESET']}"
+            )
 
         if record.levelno >= logging.ERROR:
             formatter = logging.Formatter(
@@ -69,7 +71,7 @@ def setup_logger(
 
 
 def get_api_logger(module_name: str) -> logging.Logger:
-    log_path = getattr(settings, 'log_path', 'logs')
+    log_path = getattr(settings, "log_path", "logs")
     return setup_logger(
         f"api.{module_name}",
         log_file=Path(f"{log_path}/api_main.log"),
@@ -144,3 +146,7 @@ def get_tests_logger() -> logging.Logger:
 
 def get_configs_logger():
     return logging.getLogger("api.configs")
+
+
+def get_pipeline_configs_logger():
+    return logging.getLogger("api.pipeline_configs")

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import chatStorage, { ChatMessage } from '@/lib/chatStorage';
 
@@ -7,6 +7,7 @@ export const useChatSession = () => {
   const [sessionId, setSessionId] = useState<string>('');
   const [isInitialized, setIsInitialized] = useState(false);
   const { user } = useAuth();
+  const initializedRef = useRef(false);
 
   const initializeSession = useCallback(async () => {
     const activeSession = await chatStorage.getActiveSession();
@@ -25,76 +26,49 @@ export const useChatSession = () => {
 
     // Só adiciona mensagem de boas-vindas se não há mensagens E não foi inicializado antes
     const currentMessages = await chatStorage.getActiveSessionMessages();
-    if (currentMessages.length === 0 && !isInitialized) {
+    if (currentMessages.length === 0 && !initializedRef.current) {
       const welcomeMessage: ChatMessage = {
-        id: 'welcome',
-        text: 'Olá! Sou o assistente IA do sistema IA-MARKDOWN. Como posso ajudá-lo hoje?',
+        id: `welcome-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        text: 'Olá! Sou o assistente IA do sistema GovTech IA. Como posso ajudá-lo hoje com informações sobre documentação, processos ou qualquer assunto relacionado ao MTI?',
         isUser: false,
         timestamp: new Date(),
       };
       setMessages([welcomeMessage]);
       chatStorage.addMessage(welcomeMessage);
+      initializedRef.current = true;
       setIsInitialized(true);
     }
-  }, [user?.id, user?.email, isInitialized]);
+  }, [user?.id, user?.email]);
 
   const addMessage = useCallback((message: ChatMessage) => {
-    setMessages(prev => [...prev, message]);
-    chatStorage.addMessage(message);
+    // Garantir que a mensagem tenha um ID único
+    const messageWithId = message.id ? message : {
+      ...message,
+      id: `msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+    };
+    
+    setMessages(prev => {
+      // Verificar se a mensagem já existe para evitar duplicação
+      const existingMessage = prev.find(m => m.id === messageWithId.id);
+      if (existingMessage) {
+        console.warn('⚠️ Mensagem duplicada detectada:', messageWithId.id);
+        return prev;
+      }
+      return [...prev, messageWithId];
+    });
+    
+    chatStorage.addMessage(messageWithId);
   }, []);
 
   const clearMessages = useCallback(() => {
     chatStorage.clearActiveSession();
     setMessages([]);
+    initializedRef.current = false;
     setIsInitialized(false); // Reset para permitir nova mensagem de boas-vindas
   }, []);
 
-  const exportChat = useCallback(() => {
-    const chatData = {
-      sessionId,
-      messages,
-      exportDate: new Date().toISOString(),
-    };
-    
-    const blob = new Blob([JSON.stringify(chatData, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `chat-export-${sessionId}-${new Date().toISOString().split('T')[0]}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }, [sessionId, messages]);
-
-  const importChat = useCallback(() => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json';
-    input.onchange = async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (file) {
-        try {
-          const text = await file.text();
-          const chatData = JSON.parse(text);
-          if (chatData.messages) {
-            setMessages(chatData.messages);
-            chatStorage.clearActiveSession();
-            for (const message of chatData.messages) {
-              chatStorage.addMessage(message);
-            }
-            setIsInitialized(true); // Marca como inicializado após importar
-          }
-        } catch (error) {
-          console.error('Erro ao importar chat:', error);
-        }
-      }
-    };
-    input.click();
-  }, []);
-
   useEffect(() => {
-    if (user) {
+    if (user && !initializedRef.current) {
       initializeSession();
     }
   }, [user, initializeSession]);
@@ -104,7 +78,5 @@ export const useChatSession = () => {
     sessionId,
     addMessage,
     clearMessages,
-    exportChat,
-    importChat,
   };
 };

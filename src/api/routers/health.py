@@ -17,8 +17,13 @@ router = APIRouter()
 def healthcheck():
     logger.info("🏥 Health check solicitado")
     return success_response(
-        message="API saudável", 
-        data={"status": "ok", "service": settings.app_name if hasattr(settings, 'app_name') else "ia-markdown-api"}
+        message="API saudável",
+        data={
+            "status": "ok",
+            "service": settings.app_name
+            if hasattr(settings, "app_name")
+            else "ia-markdown-api",
+        },
     )
 
 
@@ -30,8 +35,13 @@ def healthcheck():
 def readiness_check():
     logger.info("✅ Readiness check solicitado")
     return success_response(
-        message="API pronta", 
-        data={"status": "ready", "service": settings.app_name if hasattr(settings, 'app_name') else "ia-markdown-api"}
+        message="API pronta",
+        data={
+            "status": "ready",
+            "service": settings.app_name
+            if hasattr(settings, "app_name")
+            else "ia-markdown-api",
+        },
     )
 
 
@@ -43,6 +53,11 @@ def readiness_check():
 def liveness_check():
     logger.info("💓 Liveness check solicitado")
     return success_response(
-        message="API viva", 
-        data={"status": "alive", "service": settings.app_name if hasattr(settings, 'app_name') else "ia-markdown-api"}
+        message="API viva",
+        data={
+            "status": "alive",
+            "service": settings.app_name
+            if hasattr(settings, "app_name")
+            else "ia-markdown-api",
+        },
     )

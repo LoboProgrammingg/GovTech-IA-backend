@@ -4,7 +4,7 @@ import tokenStorage from './tokenStorage';
 const keycloakConfig = {
   url: import.meta.env.VITE_KEYCLOAK_URL || 'https://hml.login.mt.gov.br/auth',
   realm: import.meta.env.VITE_KEYCLOAK_REALM || 'mt-realm',
-  clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID || 'projeto-template-integracao',
+  clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID || 'sistema-mti-govtech-ia',
 };
 
 console.log('🔧 Configuração MT Login:', {

@@ -55,7 +55,9 @@ async def chat_with_all_vectorstores(
     request: ChatRequest,
     current_user: dict = Depends(get_current_user),
 ):
-    logger.info(f"💬 Chat com todos os vectorstores solicitado - Usuário: {current_user.get('email', 'N/A')}")
+    logger.info(
+        f"💬 Chat com todos os vectorstores solicitado - Usuário: {current_user.get('email', 'N/A')}"
+    )
 
     try:
         pipeline = get_pipeline_with_web_search(

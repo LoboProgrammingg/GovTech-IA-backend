@@ -28,7 +28,9 @@ def get_password_hash(password: str) -> str:
 
 def create_access_token(data: dict) -> str:
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_expire_minutes)
+    expire = datetime.now(timezone.utc) + timedelta(
+        minutes=settings.access_token_expire_minutes
+    )
     to_encode.update({"exp": expire})
     to_encode.update({"jti": os.urandom(16).hex()})
     token = jwt.encode(to_encode, settings.access_token_secret_key, algorithm=ALGORITHM)
@@ -37,15 +39,21 @@ def create_access_token(data: dict) -> str:
 
 def create_refresh_token(data: dict) -> str:
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.refresh_token_expire_minutes)
+    expire = datetime.now(timezone.utc) + timedelta(
+        minutes=settings.refresh_token_expire_minutes
+    )
     to_encode.update({"exp": expire})
-    token = jwt.encode(to_encode, settings.refresh_token_secret_key, algorithm=ALGORITHM)
+    token = jwt.encode(
+        to_encode, settings.refresh_token_secret_key, algorithm=ALGORITHM
+    )
     return token
 
 
 def decode_access_token(token: str) -> dict:
     try:
-        payload = jwt.decode(token, settings.access_token_secret_key, algorithms=[ALGORITHM])
+        payload = jwt.decode(
+            token, settings.access_token_secret_key, algorithms=[ALGORITHM]
+        )
         return payload
     except JWTError as e:
         logger.warning(f"⚠️ Token de acesso inválido: {e}")
@@ -58,7 +66,9 @@ def decode_access_token(token: str) -> dict:
 
 def decode_refresh_token(token: str) -> dict:
     try:
-        payload = jwt.decode(token, settings.refresh_token_secret_key, algorithms=[ALGORITHM])
+        payload = jwt.decode(
+            token, settings.refresh_token_secret_key, algorithms=[ALGORITHM]
+        )
         return payload
     except JWTError as e:
         logger.warning(f"⚠️ Token de refresh inválido: {e}")

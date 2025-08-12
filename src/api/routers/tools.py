@@ -1,5 +1,5 @@
-from typing import Any, Dict, List
 from datetime import datetime
+from typing import Any, Dict, List
 
 from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, Field
@@ -19,13 +19,19 @@ router = APIRouter(
 
 
 class WebSearchTestRequest(BaseModel):
-    query: str = Field(..., description="Query para busca na web", min_length=3, max_length=500)
+    query: str = Field(
+        ..., description="Query para busca na web", min_length=3, max_length=500
+    )
     num_results: int = Field(default=3, description="Número de resultados", ge=1, le=10)
 
 
 class ReflectionTestRequest(BaseModel):
-    question: str = Field(..., description="Pergunta para reflexão", min_length=5, max_length=1000)
-    thinking_steps: int = Field(default=3, description="Número de passos de pensamento", ge=1, le=10)
+    question: str = Field(
+        ..., description="Pergunta para reflexão", min_length=5, max_length=1000
+    )
+    thinking_steps: int = Field(
+        default=3, description="Número de passos de pensamento", ge=1, le=10
+    )
 
 
 class WebSearchConfigResponse(BaseModel):
@@ -33,13 +39,17 @@ class WebSearchConfigResponse(BaseModel):
     provider: str = Field(..., description="Provedor de busca atual")
     num_results: int = Field(..., description="Número padrão de resultados")
     timeout: int = Field(..., description="Timeout em segundos")
-    keywords: List[str] = Field(..., description="Palavras-chave que ativam busca na web")
+    keywords: List[str] = Field(
+        ..., description="Palavras-chave que ativam busca na web"
+    )
     has_api_key: bool = Field(..., description="Se tem API key configurada")
 
 
 class ReflectionConfigResponse(BaseModel):
     enabled: bool = Field(..., description="Se a reflexão está habilitada")
-    thinking_steps: int = Field(..., description="Número padrão de passos de pensamento")
+    thinking_steps: int = Field(
+        ..., description="Número padrão de passos de pensamento"
+    )
     keywords: List[str] = Field(..., description="Palavras-chave que ativam reflexão")
 
 
@@ -63,7 +73,9 @@ class ReflectionTestResponse(BaseModel):
 )
 async def get_web_search_config(request: Request):
     user_info = simple_auth(request)
-    logger.info(f"🌐 Configurações de busca na web solicitadas por: {user_info.get('preferred_username')}")
+    logger.info(
+        f"🌐 Configurações de busca na web solicitadas por: {user_info.get('preferred_username')}"
+    )
 
     config = WebSearchConfig.get_config()
 
@@ -76,7 +88,9 @@ async def get_web_search_config(request: Request):
         has_api_key=bool(config["serper_api_key"]),
     )
 
-    logger.info(f"✅ Configurações de busca na web retornadas para: {user_info.get('preferred_username')}")
+    logger.info(
+        f"✅ Configurações de busca na web retornadas para: {user_info.get('preferred_username')}"
+    )
     return response
 
 
@@ -88,7 +102,9 @@ async def get_web_search_config(request: Request):
 )
 async def test_web_search(request: Request, test_request: WebSearchTestRequest):
     user_info = simple_auth(request)
-    logger.info(f"🧪 Teste de busca na web solicitado por: {user_info.get('preferred_username')} - Query: {test_request.query[:50]}...")
+    logger.info(
+        f"🧪 Teste de busca na web solicitado por: {user_info.get('preferred_username')} - Query: {test_request.query[:50]}..."
+    )
 
     try:
         results = search_web_and_format(test_request.query, test_request.num_results)
@@ -97,7 +113,9 @@ async def test_web_search(request: Request, test_request: WebSearchTestRequest):
             query=test_request.query, results=results, status="success"
         )
 
-        logger.info(f"✅ Teste de busca na web concluído para: {user_info.get('preferred_username')}")
+        logger.info(
+            f"✅ Teste de busca na web concluído para: {user_info.get('preferred_username')}"
+        )
         return response
 
     except Exception as e:
@@ -116,7 +134,9 @@ async def test_web_search(request: Request, test_request: WebSearchTestRequest):
 )
 async def get_reflection_config(request: Request):
     user_info = simple_auth(request)
-    logger.info(f"🧠 Configurações de reflexão solicitadas por: {user_info.get('preferred_username')}")
+    logger.info(
+        f"🧠 Configurações de reflexão solicitadas por: {user_info.get('preferred_username')}"
+    )
 
     config = ReflectionConfig.get_config()
 
@@ -126,7 +146,9 @@ async def get_reflection_config(request: Request):
         keywords=config["keywords"],
     )
 
-    logger.info(f"✅ Configurações de reflexão retornadas para: {user_info.get('preferred_username')}")
+    logger.info(
+        f"✅ Configurações de reflexão retornadas para: {user_info.get('preferred_username')}"
+    )
     return response
 
 
@@ -138,7 +160,9 @@ async def get_reflection_config(request: Request):
 )
 async def test_reflection(request: Request, test_request: ReflectionTestRequest):
     user_info = simple_auth(request)
-    logger.info(f"🧪 Teste de reflexão solicitado por: {user_info.get('preferred_username')} - Pergunta: {test_request.question[:50]}...")
+    logger.info(
+        f"🧪 Teste de reflexão solicitado por: {user_info.get('preferred_username')} - Pergunta: {test_request.question[:50]}..."
+    )
 
     try:
         tool = create_reflection_tool()
@@ -150,7 +174,9 @@ async def test_reflection(request: Request, test_request: ReflectionTestRequest)
             question=test_request.question, result=result, status="success"
         )
 
-        logger.info(f"✅ Teste de reflexão concluído para: {user_info.get('preferred_username')}")
+        logger.info(
+            f"✅ Teste de reflexão concluído para: {user_info.get('preferred_username')}"
+        )
         return response
 
     except Exception as e:
@@ -168,7 +194,9 @@ async def test_reflection(request: Request, test_request: ReflectionTestRequest)
 )
 async def get_tools_status(request: Request):
     user_info = simple_auth(request)
-    logger.info(f"📊 Status das ferramentas solicitado por: {user_info.get('preferred_username')}")
+    logger.info(
+        f"📊 Status das ferramentas solicitado por: {user_info.get('preferred_username')}"
+    )
 
     web_search_config = WebSearchConfig.get_config()
     reflection_config = ReflectionConfig.get_config()
@@ -188,5 +216,7 @@ async def get_tools_status(request: Request):
         "timestamp": datetime.utcnow().isoformat() + "Z",
     }
 
-    logger.info(f"✅ Status das ferramentas retornado para: {user_info.get('preferred_username')}")
+    logger.info(
+        f"✅ Status das ferramentas retornado para: {user_info.get('preferred_username')}"
+    )
     return status_info

@@ -21,14 +21,20 @@ def get_pipeline_multi_vs():
         raise RuntimeError(f"Não foi possível inicializar o pipeline: {e}") from e
 
 
-def get_pipeline_with_web_search(use_web_search: bool = False, use_reflection: bool = False):
+def get_pipeline_with_web_search(
+    use_web_search: bool = False, use_reflection: bool = False
+):
     try:
-        logger.info(f"🔧 Carregando pipeline com busca na web: {use_web_search}, reflexão: {use_reflection}")
+        logger.info(
+            f"🔧 Carregando pipeline com busca na web: {use_web_search}, reflexão: {use_reflection}"
+        )
 
         pipeline = create_pipeline_with_separated_vectorstores(
             use_web_search=use_web_search, use_reflection=use_reflection
         )
-        logger.info(f"✅ Pipeline carregado com sucesso. use_web_search: {use_web_search}, use_reflection: {use_reflection}")
+        logger.info(
+            f"✅ Pipeline carregado com sucesso. use_web_search: {use_web_search}, use_reflection: {use_reflection}"
+        )
         return pipeline
     except Exception as e:
         logger.error(f"❌ Erro crítico ao carregar o pipeline: {e}")

@@ -121,59 +121,59 @@ def load_vectorstore(collection_name: str):
 
 
 def get_iniciativas_vectorstore():
-    return load_vectorstore("iniciativas")
+    return load_vectorstore("collection_iniciativas")
 
 
 def get_regimento_vectorstore():
-    return load_vectorstore("regimento_interno")
+    return load_vectorstore("collection_regimento_interno")
 
 
 def get_indicadores_vectorstore():
-    return load_vectorstore("indicadores")
+    return load_vectorstore("collection_indicadores")
 
 
 def get_oms_vectorstore():
-    return load_vectorstore("oms_unidade")
+    return load_vectorstore("collection_oms_unidade")
 
 
 def get_riscos_vectorstore():
-    return load_vectorstore("riscos")
+    return load_vectorstore("collection_riscos")
 
 
 def get_pta_vectorstore():
-    return load_vectorstore("pta_descricao")
+    return load_vectorstore("collection_pta_descricao")
 
 
 def get_padroes_vectorstore():
-    return load_vectorstore("padroes")
+    return load_vectorstore("collection_padroes")
 
 
 def get_colaborador_vectorstore():
-    return load_vectorstore("colaborador_unidade")
+    return load_vectorstore("collection_colaborador_unidade")
 
 
 def get_estatuto_vectorstore():
-    return load_vectorstore("estatuto_social")
+    return load_vectorstore("collection_estatuto_social")
 
 
 def get_iesgo_vectorstore():
-    return load_vectorstore("iesgo")
+    return load_vectorstore("collection_iesgo")
 
 
 def get_imgg_vectorstore():
-    return load_vectorstore("imgg")
+    return load_vectorstore("collection_imgg")
 
 
 def get_estrutura_processos_vectorstore():
-    return load_vectorstore("estrutura_processos")
+    return load_vectorstore("collection_estrutura_processos")
 
 
 def get_diagnostico_iesgo_vectorstore():
-    return load_vectorstore("diagnostico_iesgo")
+    return load_vectorstore("collection_diagnostico_iesgo")
 
 
 def get_diagnostico_imgg_vectorstore():
-    return load_vectorstore("diagnostico_imgg")
+    return load_vectorstore("collection_diagnostico_imgg")
 
 
 def list_available_vectorstores() -> List[str]:

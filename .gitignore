@@ -230,3 +230,20 @@ transforming_data/client_secrets.json
 # requirements.txt
 # README.md
 # .dockerignore
+
+.cursor/
+.cursorsnippets
+.cursorrules
+.cursor/
+.cursorsnippets
+.cursorrules
+.cursor/
+.cursorsnippets
+.cursorrules
+settings.json
+extensions.json
+te
+
+logs/
+
+.env

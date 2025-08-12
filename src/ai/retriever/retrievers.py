@@ -36,7 +36,6 @@ def create_optimized_retriever(
     """
     logger.debug(f"Criando retriever otimizado para {vectorstore_getter}")
 
-    # Verificar se vectorstore_getter é uma função
     if not callable(vectorstore_getter):
         logger.error(
             f"❌ vectorstore_getter não é uma função: {type(vectorstore_getter)}"
@@ -238,10 +237,7 @@ def get_retriever_for_section(section: Section):
     logger.debug(f"🔍 default_config: {default_config}")
 
     try:
-        # Usar configuração do config_manager se disponível, senão usar default
-        config_data = config_manager.get_config(
-            section.name
-        )  # Usar section.name em vez de section.value
+        config_data = config_manager.get_config(section.name)
         if config_data:
             logger.debug(
                 f"✅ Usando configuração do config_manager para {section.value}"

@@ -14,7 +14,11 @@ router = APIRouter(
     tags=["Documents"],
 )
 
-DOCUMENTATION_PATH = settings.documentation_path if hasattr(settings, 'documentation_path') else "./docs/"
+DOCUMENTATION_PATH = (
+    settings.documentation_path
+    if hasattr(settings, "documentation_path")
+    else "./docs/"
+)
 
 
 @router.get(
@@ -24,14 +28,18 @@ DOCUMENTATION_PATH = settings.documentation_path if hasattr(settings, 'documenta
     description="Lista todos os documentos markdown disponíveis. Protegido por JWT.",
 )
 def list_documents(user=Depends(get_current_user)):
-    logger.info(f"📋 Listagem de documentos solicitada - Usuário: {user.get('email', 'N/A')}")
+    logger.info(
+        f"📋 Listagem de documentos solicitada - Usuário: {user.get('email', 'N/A')}"
+    )
     try:
         files = [f for f in os.listdir(DOCUMENTATION_PATH) if f.endswith(".md")]
         document_metadata = [{"file_name": f} for f in files]
         logger.info(f"✅ Listagem concluída - {len(files)} documentos encontrados")
         return {"documents": document_metadata}
     except FileNotFoundError:
-        logger.error(f"❌ Diretório de documentação não encontrado: {DOCUMENTATION_PATH}")
+        logger.error(
+            f"❌ Diretório de documentação não encontrado: {DOCUMENTATION_PATH}"
+        )
         raise HTTPException(
             status_code=404, detail="Diretório de documentação não encontrado."
         )
@@ -44,7 +52,9 @@ def list_documents(user=Depends(get_current_user)):
     description="Obtém o conteúdo de um documento markdown pelo nome do arquivo. Protegido por JWT.",
 )
 def get_document(file_name: str, user=Depends(get_current_user)):
-    logger.info(f"📄 Documento solicitado: {file_name} - Usuário: {user.get('email', 'N/A')}")
+    logger.info(
+        f"📄 Documento solicitado: {file_name} - Usuário: {user.get('email', 'N/A')}"
+    )
     file_path = os.path.join(DOCUMENTATION_PATH, file_name)
 
     if not os.path.exists(file_path):
@@ -54,7 +64,9 @@ def get_document(file_name: str, user=Depends(get_current_user)):
     try:
         with open(file_path, "r", encoding="utf-8") as f:
             content = f.read()
-        logger.info(f"✅ Documento carregado com sucesso: {file_name} ({len(content)} caracteres)")
+        logger.info(
+            f"✅ Documento carregado com sucesso: {file_name} ({len(content)} caracteres)"
+        )
         return {"file_name": file_name, "content": content}
     except Exception as e:
         logger.error(f"❌ Erro ao ler documento {file_name}: {e}")
@@ -69,7 +81,9 @@ def get_document(file_name: str, user=Depends(get_current_user)):
     description="Cria um novo documento markdown. Protegido por JWT.",
 )
 def create_document(doc: Document, user=Depends(get_current_user)):
-    logger.info(f"📝 Criação de documento solicitada: {doc.file_name} - Usuário: {user.get('email', 'N/A')}")
+    logger.info(
+        f"📝 Criação de documento solicitada: {doc.file_name} - Usuário: {user.get('email', 'N/A')}"
+    )
     file_path = os.path.join(DOCUMENTATION_PATH, doc.file_name)
 
     if os.path.exists(file_path):
@@ -81,7 +95,9 @@ def create_document(doc: Document, user=Depends(get_current_user)):
     try:
         with open(file_path, "w", encoding="utf-8") as f:
             f.write(doc.content)
-        logger.info(f"✅ Documento criado com sucesso: {doc.file_name} ({len(doc.content)} caracteres)")
+        logger.info(
+            f"✅ Documento criado com sucesso: {doc.file_name} ({len(doc.content)} caracteres)"
+        )
         return doc
     except Exception as e:
         logger.error(f"❌ Erro ao criar documento {doc.file_name}: {e}")
@@ -97,7 +113,9 @@ def create_document(doc: Document, user=Depends(get_current_user)):
 def update_document(
     file_name: str, content: str = Body(..., embed=True), user=Depends(get_current_user)
 ):
-    logger.info(f"📝 Atualização de documento solicitada: {file_name} - Usuário: {user.get('email', 'N/A')}")
+    logger.info(
+        f"📝 Atualização de documento solicitada: {file_name} - Usuário: {user.get('email', 'N/A')}"
+    )
     file_path = os.path.join(DOCUMENTATION_PATH, file_name)
 
     if not os.path.exists(file_path):
@@ -107,7 +125,9 @@ def update_document(
     try:
         with open(file_path, "w", encoding="utf-8") as f:
             f.write(content)
-        logger.info(f"✅ Documento atualizado com sucesso: {file_name} ({len(content)} caracteres)")
+        logger.info(
+            f"✅ Documento atualizado com sucesso: {file_name} ({len(content)} caracteres)"
+        )
         return {"file_name": file_name, "content": content}
     except Exception as e:
         logger.error(f"❌ Erro ao atualizar documento {file_name}: {e}")
@@ -121,7 +141,9 @@ def update_document(
     description="Remove um documento markdown pelo nome do arquivo. Protegido por JWT.",
 )
 def delete_document(file_name: str, user=Depends(get_current_user)):
-    logger.info(f"🗑️ Exclusão de documento solicitada: {file_name} - Usuário: {user.get('email', 'N/A')}")
+    logger.info(
+        f"🗑️ Exclusão de documento solicitada: {file_name} - Usuário: {user.get('email', 'N/A')}"
+    )
     file_path = os.path.join(DOCUMENTATION_PATH, file_name)
 
     if not os.path.exists(file_path):

@@ -10,7 +10,17 @@ from sqlalchemy import text
 from ..core.config import settings
 from .database import get_db_session
 from .logging_config import get_main_logger
-from .routers import auth, chat, configs, documents, health, system, tools
+from .routers import (
+    auth,
+    chat,
+    configs,
+    documents,
+    health,
+    pipeline_configs,
+    prompts,
+    system,
+    tools,
+)
 
 logger = get_main_logger()
 
@@ -25,6 +35,16 @@ async def lifespan(app: FastAPI):
         async with get_db_session() as session:
             await session.execute(text("SELECT 1"))
         logger.info("✅ Conexão com banco de dados estabelecida")
+
+        # Inicializa configurações do pipeline automaticamente
+        try:
+            from ...ai.pipeline.config_manager import initialize_configs
+
+            await initialize_configs()
+            logger.info("✅ Configurações do pipeline inicializadas automaticamente")
+        except Exception as e:
+            logger.warning(f"⚠️ Erro ao inicializar configurações do pipeline: {e}")
+
     except Exception as e:
         logger.error(f"❌ Erro ao conectar com banco de dados: {e}")
 
@@ -35,21 +55,25 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(
-        title=getattr(settings, 'app_title', 'IA-MARKDOWN API'),
-        description=getattr(settings, 'app_description', 'API para o sistema IA-MARKDOWN com autenticação JWT via Keycloak.'),
-        version=getattr(settings, 'app_version', '1.0.0'),
+        title=getattr(settings, "app_title", "IA-MARKDOWN API"),
+        description=getattr(
+            settings,
+            "app_description",
+            "API para o sistema IA-MARKDOWN com autenticação JWT via Keycloak.",
+        ),
+        version=getattr(settings, "app_version", "1.0.0"),
         contact={
-            "name": getattr(settings, 'app_contact_name', 'Equipe IA-MARKDOWN'), 
-            "email": getattr(settings, 'app_contact_email', 'admin.mti@mti.mt.gov.br')
+            "name": getattr(settings, "app_contact_name", "Equipe IA-MARKDOWN"),
+            "email": getattr(settings, "app_contact_email", "admin.mti@mti.mt.gov.br"),
         },
         lifespan=lifespan,
         docs_url="/docs",
         redoc_url="/redoc",
     )
 
-    cors_origins = getattr(settings, 'cors_allowed_origins', '*')
+    cors_origins = getattr(settings, "cors_allowed_origins", "*")
     if isinstance(cors_origins, str):
-        cors_origins = [cors_origins] if cors_origins != '*' else ["*"]
+        cors_origins = [cors_origins] if cors_origins != "*" else ["*"]
 
     app.add_middleware(
         CORSMiddleware,
@@ -66,6 +90,8 @@ def create_app() -> FastAPI:
     app.include_router(system.router, prefix="/api/v1")
     app.include_router(tools.router, prefix="/api/v1")
     app.include_router(configs.router, prefix="/api/v1")
+    app.include_router(pipeline_configs.router, prefix="/api/v1")
+    app.include_router(prompts.router, prefix="/api/v1")
 
     logger.info("✅ Todos os routers registrados com sucesso")
 
@@ -92,7 +118,9 @@ def create_app() -> FastAPI:
         }
 
         for path in openapi_schema["paths"]:
-            if not path.startswith("/api/v1/auth") and not path.startswith("/api/v1/health"):
+            if not path.startswith("/api/v1/auth") and not path.startswith(
+                "/api/v1/health"
+            ):
                 for method in openapi_schema["paths"][path]:
                     if method.lower() in ["get", "post", "put", "delete", "patch"]:
                         if "security" not in openapi_schema["paths"][path][method]:
@@ -142,7 +170,9 @@ def create_app() -> FastAPI:
         }
 
     @app.exception_handler(RequestValidationError)
-    async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ):
         logger.error(f"❌ Erro de validação: {exc}")
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

@@ -27,6 +27,7 @@ python-multipart = "^0.0.6"
 python-jose = {extras = ["cryptography"], version = "^3.3.0"}
 python-keycloak = "^3.7.0"
 passlib = {extras = ["bcrypt"], version = "^1.7.4"}
+PyJWT = "^2.8.0"
 unstructured = "^0.11.0"
 sqlalchemy = "^2.0.0"
 alembic = "^1.12.0"
@@ -84,7 +85,6 @@ profile = "black"
 multi_line_output = 3
 line_length = 88
 known_first_party = ["src"]
-
 [tool.mypy]
 python_version = "3.10"
 warn_return_any = true

@@ -12,7 +12,7 @@ def process_estrutura_markdown(markdown_text: str, filepath: str) -> list[Docume
 
     if "estrutura_processos_structured.md" in filepath:
         secoes_content = re.findall(
-            r"(## Seção:.*?)(?=## Seção:|\Z)", markdown_text, re.DOTALL
+            r"(## Seção:.*?)(?=## Gerir:|\Z)", markdown_text, re.DOTALL
         )
 
         if not secoes_content:
@@ -21,9 +21,7 @@ def process_estrutura_markdown(markdown_text: str, filepath: str) -> list[Docume
             )
 
         for content in secoes_content:
-            section_name = (
-                content.split("\n", 1)[0].replace("## Seção:", "").strip()
-            )
+            section_name = content.split("\n", 1)[0].replace("## Seção:", "").strip()
 
             document_text = content.strip()
 
@@ -34,6 +32,8 @@ def process_estrutura_markdown(markdown_text: str, filepath: str) -> list[Docume
                 )
             )
     else:
-        raise ValueError("❌ O arquivo fornecido não é 'estrutura_processos_structured.md'.")
+        raise ValueError(
+            "❌ O arquivo fornecido não é 'estrutura_processos_structured.md'."
+        )
 
     return documents

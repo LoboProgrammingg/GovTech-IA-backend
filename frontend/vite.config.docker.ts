@@ -32,4 +32,27 @@ export default defineConfig({
       },
     },
   },
+  // Configurações para resolver erros de source map
+  build: {
+    sourcemap: false,
+  },
+  css: {
+    devSourcemap: false,
+  },
+  optimizeDeps: {
+    exclude: ['lucide-react'],
+  },
+  define: {
+    global: 'globalThis',
+  },
+  esbuild: {
+    sourcemap: false,
+  },
+  // Configurações para evitar warnings de source map
+  clearScreen: false,
+  logLevel: 'info',
+  // Configurações para arquivos estáticos
+  publicDir: 'public',
+  // Configurações adicionais para resolver problemas
+  assetsInclude: ['**/*.svg'],
 }) 

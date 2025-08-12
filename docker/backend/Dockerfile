@@ -26,7 +26,9 @@ ENV PYTHONDONTWRITEBYTECODE=1
 
 COPY src/ /app/src/
 COPY docs/ /app/docs/
-COPY configs/ /app/configs/
+COPY scripts/ /app/scripts/
+COPY alembic/ /app/alembic/
+COPY alembic.ini /app/alembic.ini
 
 EXPOSE 8000
 
@@ -51,10 +53,14 @@ COPY --from=deps /usr/local/bin /usr/local/bin
 
 COPY --chown=appuser:appuser src/ /app/src/
 COPY --chown=appuser:appuser docs/ /app/docs/
-COPY --chown=appuser:appuser configs/ /app/configs/
+COPY --chown=appuser:appuser scripts/ /app/scripts/
+COPY --chown=appuser:appuser alembic/ /app/alembic/
+COPY --chown=appuser:appuser alembic.ini /app/alembic.ini
+COPY --chown=appuser:appuser docker/backend/start.sh /app/start.sh
 
 RUN mkdir -p /app/logs /app/temp && \
-    chown -R appuser:appuser /app
+    chown -R appuser:appuser /app && \
+    chmod +x /app/start.sh
 
 USER appuser
 
@@ -67,4 +73,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
     CMD curl -f http://localhost:8000/health/ || exit 1
 
-CMD ["python", "-m", "uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"] 
+CMD ["/app/start.sh", "python", "-m", "uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"] 

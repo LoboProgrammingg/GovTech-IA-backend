@@ -1,140 +1,73 @@
 import React from 'react';
-import {
-  Brain,
-  Settings,
-  Search,
-  Filter,
-  MoreVertical,
-  Wifi,
-  Battery,
-  SignalHigh,
-} from 'lucide-react';
+import { Trash2 } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import ThemeToggle from './ThemeToggle';
+import ClearChatButton from './ClearChatButton';
+import OnlineStatus from './OnlineStatus';
+import UserInfo from './UserInfo';
 
 interface ChatHeaderProps {
-  title: string;
-  subtitle?: string;
-  status?: 'online' | 'offline' | 'away' | 'busy';
-  onSettingsClick?: () => void;
-  onSearchClick?: () => void;
-  onFilterClick?: () => void;
-  onMoreClick?: () => void;
+  onClearChat: () => void;
+  isHeaderCollapsed: boolean;
 }
 
-const ChatHeader: React.FC<ChatHeaderProps> = ({
-  title,
-  subtitle,
-  status = 'online',
-  onSettingsClick,
-  onSearchClick,
-  onFilterClick,
-  onMoreClick,
-}) => {
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'online':
-        return 'bg-green-400';
-      case 'away':
-        return 'bg-yellow-400';
-      case 'busy':
-        return 'bg-red-400';
-      case 'offline':
-        return 'bg-gray-400';
-      default:
-        return 'bg-green-400';
-    }
-  };
-
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case 'online':
-        return 'Online';
-      case 'away':
-        return 'Ausente';
-      case 'busy':
-        return 'Ocupado';
-      case 'offline':
-        return 'Offline';
-      default:
-        return 'Online';
-    }
-  };
+const ChatHeader: React.FC<ChatHeaderProps> = ({ onClearChat, isHeaderCollapsed }) => {
+  const { isDarkMode } = useAuth();
 
   return (
-    <div className="bg-gray-900/95 backdrop-blur-xl border-b border-gray-800 p-4">
-      <div className="flex items-center justify-between">
-        {/* Left Side - Title and Status */}
-        <div className="flex items-center space-x-4">
-          <div className="flex items-center space-x-3">
-            <div className="relative">
-              <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-cyan-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25">
-                <Brain className="h-6 w-6 text-white" />
-              </div>
-              <div className={`absolute -bottom-1 -right-1 w-4 h-4 ${getStatusColor(status)} rounded-full border-2 border-gray-900 animate-pulse`}></div>
-            </div>
-            <div>
-              <h1 className="text-white font-bold text-lg">{title}</h1>
-              {subtitle && (
-                <p className="text-gray-400 text-sm">{subtitle}</p>
-              )}
-            </div>
-          </div>
+    <header
+      className={`sticky top-0 z-50 transition-all duration-300 ${
+        isHeaderCollapsed ? 'py-2' : 'py-4'
+      } ${
+        isDarkMode 
+          ? 'bg-slate-800/80 backdrop-blur-xl border-b border-slate-700/50' 
+          : 'bg-white/80 backdrop-blur-xl border-b border-slate-200/50'
+      }`}
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between">
           
-          {/* Status Indicator */}
-          <div className="flex items-center space-x-2">
-            <div className={`w-2 h-2 ${getStatusColor(status)} rounded-full animate-pulse`}></div>
-            <span className="text-xs text-gray-400">{getStatusText(status)}</span>
-          </div>
-        </div>
-
-        {/* Right Side - Actions */}
-        <div className="flex items-center space-x-2">
-          {/* System Status */}
-          <div className="flex items-center space-x-1 mr-4">
-            <div className="flex items-center space-x-1 text-xs text-gray-400">
-              <Wifi className="h-3 w-3" />
-              <span>WiFi</span>
-            </div>
-            <div className="flex items-center space-x-1 text-xs text-gray-400">
-              <Battery className="h-3 w-3" />
-              <span>85%</span>
-            </div>
-            <div className="flex items-center space-x-1 text-xs text-gray-400">
-              <SignalHigh className="h-3 w-3" />
-              <span>4G</span>
-            </div>
-          </div>
-
           {/* Action Buttons */}
-          <button
-            onClick={onSearchClick}
-            className="p-2 text-gray-400 hover:text-white hover:bg-gray-800/50 rounded-lg transition-all duration-200"
-          >
-            <Search className="h-4 w-4" />
-          </button>
-          
-          <button
-            onClick={onFilterClick}
-            className="p-2 text-gray-400 hover:text-white hover:bg-gray-800/50 rounded-lg transition-all duration-200"
-          >
-            <Filter className="h-4 w-4" />
-          </button>
-          
-          <button
-            onClick={onSettingsClick}
-            className="p-2 text-gray-400 hover:text-white hover:bg-gray-800/50 rounded-lg transition-all duration-200"
-          >
-            <Settings className="h-4 w-4" />
-          </button>
-          
-          <button
-            onClick={onMoreClick}
-            className="p-2 text-gray-400 hover:text-white hover:bg-gray-800/50 rounded-lg transition-all duration-200"
-          >
-            <MoreVertical className="h-4 w-4" />
-          </button>
+          <div className="flex items-center space-x-2 sm:space-x-3">
+            <ClearChatButton onClearChat={onClearChat} />
+          </div>
+
+          {/* Logo and Title */}
+          <div className="flex-1 flex justify-center">
+            <div className="flex items-center space-x-3 sm:space-x-4">
+              <img
+                src={isDarkMode ? "/images/mti.png" : "/images/mti02.png"}
+                alt="MTI Logo"
+                className="w-16 h-16 sm:w-20 sm:h-20 object-contain transition-all duration-300"
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.style.display = 'none';
+                }}
+              />
+              <div>
+                <h1 className={`text-2xl sm:text-3xl font-bold transition-all duration-300 ${
+                  isDarkMode ? 'text-white' : 'text-slate-800'
+                }`}>
+                  GovTech IA
+                </h1>
+                <p className={`text-sm transition-all duration-300 ${
+                  isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                }`}>
+                  Assistente Inteligente do MTI
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Online Status and User Info */}
+          <div className="flex items-center space-x-4">
+            <OnlineStatus />
+            <UserInfo />
+            <ThemeToggle />
+          </div>
         </div>
       </div>
-    </div>
+    </header>
   );
 };
 

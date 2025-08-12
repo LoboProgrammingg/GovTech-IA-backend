@@ -1,7 +1,7 @@
+import os
 from contextlib import asynccontextmanager
 
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from ..core.config import get_settings
@@ -11,10 +11,25 @@ logger = get_database_logger()
 
 settings = get_settings()
 
+
+def get_database_url() -> str:
+    """Ajusta a URL do banco de dados para o ambiente Docker se necessário."""
+    database_url = settings.database_url
+
+    # Se estiver rodando dentro do container Docker, ajustar para usar 'db:5432'
+    if os.path.exists("/.dockerenv"):
+        if "localhost:5433" in database_url:
+            database_url = database_url.replace("localhost:5433", "db:5432")
+        elif "127.0.0.1:5433" in database_url:
+            database_url = database_url.replace("127.0.0.1:5433", "db:5432")
+
+    return database_url
+
+
 logger.info("🔗 Configurando conexão com banco de dados...")
 
 engine = create_async_engine(
-    settings.database_url,
+    get_database_url(),
     future=True,
     echo=False,
     poolclass=NullPool,
@@ -22,7 +37,8 @@ engine = create_async_engine(
 )
 logger.info("✅ Engine do banco de dados configurado com sucesso")
 
-SessionLocal = sessionmaker(
+# Usando async_sessionmaker ao invés de sessionmaker para AsyncSession
+SessionLocal = async_sessionmaker(
     engine,
     class_=AsyncSession,
     expire_on_commit=False,
@@ -33,6 +49,7 @@ SessionLocal = sessionmaker(
 
 @asynccontextmanager
 async def get_db_session():
+    """Context manager para sessões do banco de dados."""
     session = None
     try:
         session = SessionLocal()
@@ -52,3 +69,9 @@ async def get_db_session():
                 await session.close()
             except Exception as close_error:
                 logger.error(f"❌ Erro ao fechar sessão: {close_error}")
+
+
+async def get_db():
+    """Dependency para FastAPI que retorna uma sessão do banco."""
+    async with get_db_session() as session:
+        yield session

@@ -22,8 +22,16 @@ export const useChatAPI = () => {
       const sessionId = `session_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
 
       // Verificar se as ferramentas estão habilitadas
-      const useWebSearch = enabledTools.some(tool => tool.id === 'web_search');
-      const useReflection = enabledTools.some(tool => tool.id === 'reflection');
+      const useWebSearch = enabledTools.some(tool => tool.id === 'web_search' && tool.enabled);
+      const useReflection = enabledTools.some(tool => tool.id === 'reflection' && tool.enabled);
+
+      console.log('Enviando mensagem:', {
+        message,
+        sessionId,
+        useWebSearch,
+        useReflection,
+        enabledTools
+      });
 
       const response = await fetch('/api/v1/chat/multi', {
         method: 'POST',
@@ -47,9 +55,11 @@ export const useChatAPI = () => {
 
       const data = await response.json();
       
+      console.log('Resposta da API:', data);
+      
       return {
         id: (Date.now() + 1).toString(),
-        text: data.resposta,
+        text: data.resposta || 'Resposta vazia recebida da API',
         isUser: false,
         timestamp: new Date(),
       };

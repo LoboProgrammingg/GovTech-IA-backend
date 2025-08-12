@@ -1,87 +1,173 @@
-import React, { useEffect, useState } from 'react';
-import { X, CheckCircle, AlertCircle, Info } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, CheckCircle, AlertCircle, Info, AlertTriangle } from 'lucide-react';
 
-interface ToastProps {
-  message: string;
+export interface ToastProps {
+  id: string;
   type: 'success' | 'error' | 'info' | 'warning';
+  title: string;
+  message?: string;
   duration?: number;
-  onClose: () => void;
-  index?: number;
+  onClose: (id: string) => void;
+  isDarkMode?: boolean;
 }
 
-const Toast: React.FC<ToastProps> = ({ 
-  message, 
-  type, 
-  duration = 5000, 
+const Toast: React.FC<ToastProps> = ({
+  id,
+  type,
+  title,
+  message,
+  duration = 5000,
   onClose,
-  index = 0
+  isDarkMode = true
 }) => {
-  const [isVisible, setIsVisible] = useState(true);
+  const [isVisible, setIsVisible] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsVisible(false);
-      setTimeout(onClose, 300); // Wait for fade out animation
-    }, duration);
-
-    return () => clearTimeout(timer);
-  }, [duration, onClose]);
-
-  const typeConfig = {
-    success: {
-      icon: CheckCircle,
-      bgColor: 'bg-green-500/10',
-      borderColor: 'border-green-500/20',
-      textColor: 'text-green-400',
-      iconColor: 'text-green-400'
-    },
-    error: {
-      icon: AlertCircle,
-      bgColor: 'bg-red-500/10',
-      borderColor: 'border-red-500/20',
-      textColor: 'text-red-400',
-      iconColor: 'text-red-400'
-    },
-    info: {
-      icon: Info,
-      bgColor: 'bg-blue-500/10',
-      borderColor: 'border-blue-500/20',
-      textColor: 'text-blue-400',
-      iconColor: 'text-blue-400'
-    },
-    warning: {
-      icon: AlertCircle,
-      bgColor: 'bg-yellow-500/10',
-      borderColor: 'border-yellow-500/20',
-      textColor: 'text-yellow-400',
-      iconColor: 'text-yellow-400'
+  const getIcon = () => {
+    switch (type) {
+      case 'success':
+        return <CheckCircle className="w-5 h-5 text-green-400" />;
+      case 'error':
+        return <AlertCircle className="w-5 h-5 text-red-400" />;
+      case 'warning':
+        return <AlertTriangle className="w-5 h-5 text-yellow-400" />;
+      case 'info':
+        return <Info className="w-5 h-5 text-blue-400" />;
+      default:
+        return <Info className="w-5 h-5 text-blue-400" />;
     }
   };
 
-  const config = typeConfig[type];
-  const Icon = config.icon;
+  const getColors = () => {
+    switch (type) {
+      case 'success':
+        return {
+          bg: isDarkMode ? 'bg-green-500/10' : 'bg-green-500/5',
+          border: isDarkMode ? 'border-green-500/30' : 'border-green-400/50',
+          text: isDarkMode ? 'text-green-300' : 'text-green-700'
+        };
+      case 'error':
+        return {
+          bg: isDarkMode ? 'bg-red-500/10' : 'bg-red-500/5',
+          border: isDarkMode ? 'border-red-500/30' : 'border-red-400/50',
+          text: isDarkMode ? 'text-red-300' : 'text-red-700'
+        };
+      case 'warning':
+        return {
+          bg: isDarkMode ? 'bg-yellow-500/10' : 'bg-yellow-500/5',
+          border: isDarkMode ? 'border-yellow-500/30' : 'border-yellow-400/50',
+          text: isDarkMode ? 'text-yellow-300' : 'text-yellow-700'
+        };
+      case 'info':
+        return {
+          bg: isDarkMode ? 'bg-blue-500/10' : 'bg-blue-500/5',
+          border: isDarkMode ? 'border-blue-500/30' : 'border-blue-400/50',
+          text: isDarkMode ? 'text-blue-300' : 'text-blue-700'
+        };
+      default:
+        return {
+          bg: isDarkMode ? 'bg-blue-500/10' : 'bg-blue-500/5',
+          border: isDarkMode ? 'border-blue-500/30' : 'border-blue-400/50',
+          text: isDarkMode ? 'text-blue-300' : 'text-blue-700'
+        };
+    }
+  };
+
+  const colors = getColors();
+
+  const handleClose = () => {
+    setIsLeaving(true);
+    setTimeout(() => {
+      onClose(id);
+    }, 300);
+  };
+
+  useEffect(() => {
+    // Show toast after a small delay
+    const showTimer = setTimeout(() => {
+      setIsVisible(true);
+    }, 100);
+
+    // Auto-hide after duration
+    if (duration > 0) {
+      timeoutRef.current = setTimeout(() => {
+        handleClose();
+      }, duration);
+    }
+
+    return () => {
+      clearTimeout(showTimer);
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, [duration, id]);
 
   return (
-    <div 
-      className={`fixed top-4 right-4 z-50 transition-all duration-300 ${
-        isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-full'
+    <div
+      className={`fixed top-4 right-4 z-50 max-w-sm w-full transform transition-all duration-300 ease-out ${
+        isVisible && !isLeaving
+          ? 'translate-x-0 opacity-100 scale-100'
+          : 'translate-x-full opacity-0 scale-95'
       }`}
-      style={{ transform: `translateY(${index * 80}px)` }}
     >
-      <div className={`${config.bgColor} ${config.borderColor} border rounded-lg p-4 shadow-lg backdrop-blur-sm`}>
-        <div className="flex items-center space-x-3">
-          <Icon className={`h-5 w-5 ${config.iconColor}`} />
-          <span className={`text-sm font-medium ${config.textColor}`}>
-            {message}
-          </span>
+      <div
+        className={`relative p-4 rounded-xl border-2 shadow-xl backdrop-blur-xl ${
+          isDarkMode
+            ? 'bg-slate-800/95 border-slate-600/50'
+            : 'bg-white/95 border-slate-300/50'
+        } ${colors.bg} ${colors.border}`}
+      >
+        {/* Progress bar */}
+        {duration > 0 && (
+          <div className="absolute top-0 left-0 right-0 h-1 bg-slate-600/20 rounded-t-xl overflow-hidden">
+            <div
+              className={`h-full transition-all duration-300 ease-linear ${
+                type === 'success' ? 'bg-green-400' :
+                type === 'error' ? 'bg-red-400' :
+                type === 'warning' ? 'bg-yellow-400' :
+                'bg-blue-400'
+              }`}
+              style={{
+                width: isLeaving ? '0%' : '100%',
+                transitionDuration: `${duration}ms`
+              }}
+            />
+          </div>
+        )}
+
+        <div className="flex items-start space-x-3">
+          {/* Icon */}
+          <div className="flex-shrink-0 mt-0.5">
+            {getIcon()}
+          </div>
+
+          {/* Content */}
+          <div className="flex-1 min-w-0">
+            <h4 className={`text-sm font-semibold ${colors.text}`}>
+              {title}
+            </h4>
+            {message && (
+              <p className={`text-xs mt-1 ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}>
+                {message}
+              </p>
+            )}
+          </div>
+
+          {/* Close button */}
           <button
-            onClick={() => {
-              setIsVisible(false);
-              setTimeout(onClose, 300);
-            }}
-            className="ml-auto text-gray-400 hover:text-gray-200 transition-colors"
+            onClick={handleClose}
+            className={`flex-shrink-0 p-1 rounded-lg transition-all duration-200 hover:scale-110 ${
+              isDarkMode
+                ? 'text-slate-400 hover:text-slate-300 hover:bg-slate-700/50'
+                : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'
+            }`}
+            aria-label="Fechar notificação"
           >
-            <X className="h-4 w-4" />
+            <X className="w-4 h-4" />
           </button>
         </div>
       </div>
