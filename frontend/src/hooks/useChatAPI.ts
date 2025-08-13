@@ -1,7 +1,8 @@
 import { useState, useCallback } from 'react';
-import { getToken } from '@/lib/keycloak';
 import { ChatMessage } from '@/lib/chatStorage';
 import { ToolConfig } from './useChatTools';
+import apiClient from '@/lib/api';
+import { ChatRequest } from '@/types/api';
 
 export const useChatAPI = () => {
   const [isProcessing, setIsProcessing] = useState(false);
@@ -13,11 +14,6 @@ export const useChatAPI = () => {
     setIsProcessing(true);
 
     try {
-      const token = getToken();
-      if (!token) {
-        throw new Error('Token não encontrado');
-      }
-
       // Gerar session_id único
       const sessionId = `session_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
 
@@ -33,27 +29,15 @@ export const useChatAPI = () => {
         enabledTools
       });
 
-      const response = await fetch('/api/v1/chat/multi', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          pergunta: message,
-          session_id: sessionId,
-          use_web_search: useWebSearch,
-          use_reflection: useReflection,
-        }),
-      });
+      // Usar o cliente API em vez de fetch direto
+      const request: ChatRequest = {
+        pergunta: message,
+        session_id: sessionId,
+        use_web_search: useWebSearch,
+        use_reflection: useReflection,
+      };
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        console.error('Erro na resposta da API:', errorData);
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
+      const data = await apiClient.chatMulti(request);
       
       console.log('Resposta da API:', data);
       

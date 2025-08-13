@@ -12,13 +12,13 @@ logger = get_vectorstore_logger()
 
 _ = load_dotenv(find_dotenv())
 
-VECTORSTORE_DIR = os.path.join("database", "vector_data")
-
 
 def validate_env_variable(var_name: str) -> str:
     value = os.getenv(var_name)
     if not value:
-        raise ValueError(f"A variável de ambiente '{var_name}' não está definida.")
+        raise ValueError(
+            f"A variável de ambiente '{var_name}' não está definida."
+        )
     return value
 
 

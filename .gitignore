@@ -182,7 +182,7 @@ cython_debug/
 # .gitignore # Comentado - necessário para o projeto
 *.DS_Store
 # *.egg-info/ # Comentado - pode afetar instalação
-# node_modules/ # Comentado - necessário para frontend
+node_modules/ # Dependências do Node.js - devem ser instaladas localmente
 *.bak
 *.swp
 *.tmp
@@ -222,7 +222,7 @@ transforming_data/client_secrets.json
 # Dockerfile
 # Dockerfile.frontend
 # docker-compose.prod.yml
-# nginx.conf
+# Configurações de proxy reverso (gerenciadas por DevOps)
 # package.json
 # package-lock.json
 # poetry.lock
@@ -247,3 +247,4 @@ te
 logs/
 
 .env
+

@@ -32,6 +32,53 @@ class WebSearchTool:
             }
         )
 
+    def _process_query_for_search(self, query: str) -> str:
+        """
+        Processa a query para extrair termos mais específicos para busca.
+        """
+        term_mapping = {
+            "uggov": "Unidade de Gestão de Governança MTI",
+            "dafi": "Diretoria de Administração e Finanças MTI", 
+            "mti": "Empresa Mato-grossense de tecnologia da informação",
+            "governança": "governança pública tecnologia",
+            "gestão": "gestão pública tecnologia",
+            "lgpd": "LGPD Lei Geral de Proteção de Dados",
+            "iso": "ISO 27001 segurança da informação",
+            "cobit": "COBIT governança TI",
+            "itil": "ITIL gestão serviços TI",
+            "agile": "metodologia ágil gestão projetos",
+            "scrum": "Scrum metodologia ágil",
+        }
+        
+        query_lower = query.lower()
+        
+        processed_query = query
+        for term, replacement in term_mapping.items():
+            if term in query_lower:
+                processed_query = processed_query.replace(term, replacement)
+                processed_query = processed_query.replace(term.upper(), replacement)
+                processed_query = processed_query.replace(term.title(), replacement)
+                break
+        
+        if processed_query == query:
+            common_words = [
+                "quero", "que", "você", "me", "retorne", "insights", "valiosos", 
+                "sobre", "busque", "na", "web", "informações", "relevantes",
+                "por", "favor", "ajude", "explique", "analise", "compare"
+            ]
+            
+            words = query.split()
+            relevant_words = [word for word in words if word.lower() not in common_words]
+            
+            if relevant_words:
+                processed_query = " ".join(relevant_words[:5])
+        
+        if "mti" not in processed_query.lower() and "ministério" not in processed_query.lower():
+            processed_query += " MTI"
+        
+        logger.debug(f"Query processada: '{query}' -> '{processed_query}'")
+        return processed_query
+
     def _filter_results_by_allowed_sites(
         self, results: List[WebSearchResult]
     ) -> List[WebSearchResult]:
@@ -53,10 +100,12 @@ class WebSearchTool:
             return []
 
         try:
-            logger.info(f"Iniciando busca Serper - Query: {query[:100]}...")
+            processed_query = self._process_query_for_search(query)
+            logger.info(f"Iniciando busca Serper - Query original: {query[:100]}...")
+            logger.info(f"Query processada: {processed_query}")
 
             url = "https://google.serper.dev/search"
-            payload = {"q": query, "num": num_results, "gl": "br", "hl": "pt"}
+            payload = {"q": processed_query, "num": num_results, "gl": "br", "hl": "pt"}
 
             response = self.session.post(
                 url, json=payload, headers={"X-API-KEY": self.api_key}
@@ -92,11 +141,13 @@ class WebSearchTool:
         Busca usando DuckDuckGo (gratuito, sem API key).
         """
         try:
-            logger.info(f"Busca DuckDuckGo - Query: {query[:100]}...")
+            processed_query = self._process_query_for_search(query)
+            logger.info(f"Busca DuckDuckGo - Query original: {query[:100]}...")
+            logger.info(f"Query processada: {processed_query}")
 
             url = "https://api.duckduckgo.com/"
             params = {
-                "q": query,
+                "q": processed_query,
                 "format": "json",
                 "no_html": "1",
                 "skip_disambig": "1",

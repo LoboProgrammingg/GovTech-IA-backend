@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -31,7 +30,6 @@ export default defineConfig({
       },
     },
   },
-  // Configurações para resolver erros de source map
   build: {
     sourcemap: false,
   },
@@ -47,11 +45,8 @@ export default defineConfig({
   esbuild: {
     sourcemap: false,
   },
-  // Configurações para evitar warnings de source map
   clearScreen: false,
   logLevel: 'info',
-  // Configurações para arquivos estáticos
   publicDir: 'public',
-  // Configurações adicionais para resolver problemas
   assetsInclude: ['**/*.svg'],
 }) 

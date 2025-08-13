@@ -8,7 +8,13 @@ from .section import Section
 
 logger = get_retriever_logger()
 
-CONFIG_FILE_PATH = "retriever_configs.json"
+# Usar caminho absoluto baseado no diretório raiz do projeto
+PROJECT_ROOT = os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+)
+CONFIG_FILE_PATH = os.path.join(
+    PROJECT_ROOT, "config", "ai", "retriever_configs.json"
+)
 _current_configs: Dict[str, Any] = {}
 
 

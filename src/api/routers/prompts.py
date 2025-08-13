@@ -40,28 +40,23 @@ async def list_prompts(
     user_info = simple_auth(request)
 
     try:
-        # Construir query base
         query = select(PromptConfig)
 
         if active_only:
             query = query.where(PromptConfig.is_active == True)
 
-        # Contar total
         count_query = select(func.count()).select_from(query.subquery())
         total_result = await db.execute(count_query)
         total = total_result.scalar()
 
-        # Aplicar paginação
         offset = (page - 1) * size
         query = (
             query.offset(offset).limit(size).order_by(PromptConfig.created_at.desc())
         )
 
-        # Executar query
         result = await db.execute(query)
         prompts = result.scalars().all()
 
-        # Converter para response
         prompt_responses = []
         for prompt in prompts:
             prompt_dict = {
@@ -180,7 +175,6 @@ async def create_prompt(
     user_info = simple_auth(request)
 
     try:
-        # Verificar se já existe
         existing_result = await db.execute(
             select(PromptConfig).where(
                 PromptConfig.prompt_type == prompt_data.prompt_type
@@ -192,11 +186,9 @@ async def create_prompt(
                 detail=f"Prompt '{prompt_data.prompt_type}' já existe",
             )
 
-        # Se for padrão, desativar outros
         if prompt_data.is_default:
             await db.execute(update(PromptConfig).values(is_default=False))
 
-        # Criar novo prompt
         new_prompt = PromptConfig(
             prompt_type=prompt_data.prompt_type,
             name=prompt_data.name,
@@ -267,7 +259,6 @@ async def update_prompt(
     user_info = simple_auth(request)
 
     try:
-        # Verificar se existe
         result = await db.execute(
             select(PromptConfig).where(PromptConfig.prompt_type == prompt_type)
         )
@@ -279,7 +270,6 @@ async def update_prompt(
                 detail=f"Prompt '{prompt_type}' não encontrado",
             )
 
-        # Preparar dados para atualização
         update_data = {}
         if prompt_data.name is not None:
             update_data["name"] = prompt_data.name
@@ -298,7 +288,6 @@ async def update_prompt(
 
         update_data["updated_by"] = user_info.get("preferred_username")
 
-        # Se for padrão, desativar outros
         if prompt_data.is_default:
             await db.execute(
                 update(PromptConfig)
@@ -306,7 +295,6 @@ async def update_prompt(
                 .values(is_default=False)
             )
 
-        # Atualizar prompt
         await db.execute(
             update(PromptConfig)
             .where(PromptConfig.prompt_type == prompt_type)
@@ -314,7 +302,6 @@ async def update_prompt(
         )
         await db.commit()
 
-        # Buscar prompt atualizado
         result = await db.execute(
             select(PromptConfig).where(PromptConfig.prompt_type == prompt_type)
         )
@@ -371,7 +358,6 @@ async def delete_prompt(
     user_info = simple_auth(request)
 
     try:
-        # Verificar se existe
         result = await db.execute(
             select(PromptConfig).where(PromptConfig.prompt_type == prompt_type)
         )
@@ -383,7 +369,6 @@ async def delete_prompt(
                 detail=f"Prompt '{prompt_type}' não encontrado",
             )
 
-        # Soft delete
         await db.execute(
             update(PromptConfig)
             .where(PromptConfig.prompt_type == prompt_type)
@@ -427,7 +412,6 @@ async def activate_prompt(
     user_info = simple_auth(request)
 
     try:
-        # Verificar se existe
         result = await db.execute(
             select(PromptConfig).where(PromptConfig.prompt_type == prompt_type)
         )
@@ -439,10 +423,8 @@ async def activate_prompt(
                 detail=f"Prompt '{prompt_type}' não encontrado",
             )
 
-        # Desativar todos os outros
         await db.execute(update(PromptConfig).values(is_default=False))
 
-        # Ativar este prompt
         await db.execute(
             update(PromptConfig)
             .where(PromptConfig.prompt_type == prompt_type)
@@ -491,7 +473,6 @@ async def test_prompt(
     user_info = simple_auth(request)
 
     try:
-        # Verificar se existe
         result = await db.execute(
             select(PromptConfig).where(PromptConfig.prompt_type == prompt_type)
         )
@@ -503,14 +484,10 @@ async def test_prompt(
                 detail=f"Prompt '{prompt_type}' não encontrado",
             )
 
-        # Calcular tamanho e tokens estimados
         prompt_size = len(prompt.content)
-        estimated_tokens = prompt_size // 4  # Estimativa aproximada
+        estimated_tokens = prompt_size // 4
 
-        # Testar se o prompt é válido
         try:
-            # Aqui você pode adicionar lógica de teste específica
-            # Por exemplo, testar se o prompt pode ser usado com o template
             test_result = f"Prompt testado com sucesso. Contexto: {test_data.test_context[:50]}... Pergunta: {test_data.test_question[:50]}..."
         except Exception as test_error:
             return PromptConfigTestResponse(
@@ -557,7 +534,6 @@ async def sync_prompts(
     user_info = simple_auth(request)
 
     try:
-        # Buscar prompt padrão
         result = await db.execute(
             select(PromptConfig).where(PromptConfig.is_default == True)
         )
@@ -569,9 +545,6 @@ async def sync_prompts(
                 detail="Nenhum prompt padrão encontrado",
             )
 
-        # Aqui você pode adicionar lógica de sincronização
-        # Por exemplo, atualizar o sistema de IA com o novo prompt
-
         logger.info(
             f"🔄 Prompts sincronizados "
             f"por usuário: {user_info.get('preferred_username')}"
@@ -582,7 +555,7 @@ async def sync_prompts(
             message="Prompts sincronizados com sucesso",
             data={
                 "default_prompt": default_prompt.prompt_type,
-                "total_prompts": 1,  # Implementar contagem real
+                "total_prompts": 1,
             },
         )
 

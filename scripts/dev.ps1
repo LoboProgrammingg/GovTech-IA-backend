@@ -76,7 +76,7 @@ function Show-Help {
     Write-Host "  - tests/ (testes)" -ForegroundColor Gray
     Write-Host "  - scripts/ (scripts)" -ForegroundColor Gray
     Write-Host '  - docker/backend/ (PostgreSQL + Keycloak + API)' -ForegroundColor Gray
-    Write-Host "  - docker/frontend/ (React + Nginx)" -ForegroundColor Gray
+    Write-Host "  - docker/frontend/ (React + Vite)" -ForegroundColor Gray
     Write-Host "  - frontend/ (codigo React)" -ForegroundColor Gray
     Write-Host ""
     

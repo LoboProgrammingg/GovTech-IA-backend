@@ -7,21 +7,32 @@ from ...logging_config import get_metadata_logger
 logger = get_metadata_logger()
 
 
-def process_estrutura_markdown(markdown_text: str, filepath: str) -> list[Document]:
+def process_estrutura_markdown(
+    markdown_text: str, filepath: str
+) -> list[Document]:
     documents = []
 
     if "estrutura_processos_structured.md" in filepath:
+        # Procurar por seções que começam com "## GERIR:"
         secoes_content = re.findall(
-            r"(## Seção:.*?)(?=## Gerir:|\Z)", markdown_text, re.DOTALL
+            r"(## GERIR:.*?)(?=## GERIR:|\Z)", 
+            markdown_text, 
+            re.DOTALL
         )
 
         if not secoes_content:
             raise ValueError(
-                "❌ O arquivo Markdown da estrutura não encontrou nenhum padrão '## Seção:' para iniciar a divisão."
+                "❌ O arquivo Markdown da estrutura não encontrou nenhum "
+                "padrão '## GERIR:' para iniciar a divisão."
             )
 
         for content in secoes_content:
-            section_name = content.split("\n", 1)[0].replace("## Seção:", "").strip()
+            # Extrair o nome da seção (ex: "ESTRATÉGIA E PLANEJAMENTO")
+            section_name = (
+                content.split("\n", 1)[0]
+                .replace("## GERIR:", "")
+                .strip()
+            )
 
             document_text = content.strip()
 
