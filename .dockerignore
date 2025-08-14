@@ -2,6 +2,8 @@
 .gitignore
 .gitattributes
 README.md
+
+# Documentação em markdown (mas manter docs/ folder)
 *.md
 
 node_modules
@@ -18,7 +20,6 @@ build
 coverage
 .vscode
 .idea
-*.log 
 
 # -----------------------------------------------------------------------------
 # PYTHON
@@ -95,7 +96,6 @@ Thumbs.db
 # -----------------------------------------------------------------------------
 # DOCKER
 # -----------------------------------------------------------------------------
-Dockerfile
 docker-compose*
 .dockerignore
 
@@ -108,27 +108,28 @@ docker-compose*
 .circleci/
 
 # -----------------------------------------------------------------------------
-# DOCUMENTAÇÃO
+# DOCUMENTAÇÃO - MANTER docs/ MAS EXCLUIR ARQUIVOS ESPECÍFICOS
 # -----------------------------------------------------------------------------
-docs/
 *.rst
 *.txt
+# NÃO EXCLUIR: docs/ (necessário para o container)
 
 # -----------------------------------------------------------------------------
-# SCRIPTS E AUTOMAÇÃO
+# SCRIPTS - MANTER PARA O CONTAINER
 # -----------------------------------------------------------------------------
-scripts/
+# NÃO EXCLUIR: scripts/ (necessário para o container)
+# NÃO EXCLUIR: *.sh (necessário para start.sh)
 Makefile
-*.sh
 
 # -----------------------------------------------------------------------------
-# CONFIGURAÇÕES
+# CONFIGURAÇÕES - MANTER AS NECESSÁRIAS
 # -----------------------------------------------------------------------------
-configs/
+# NÃO EXCLUIR: *.ini (alembic.ini é necessário)
+# NÃO EXCLUIR: config/ (necessário para o container)
 *.conf
 *.config
-*.ini
-*.cfg
+# Manter *.ini para alembic.ini
+# Manter *.cfg se necessário
 
 # -----------------------------------------------------------------------------
 # DADOS E BACKUPS
@@ -138,6 +139,7 @@ backup/
 *.db
 *.sqlite
 *.sqlite3
+database/
 
 # -----------------------------------------------------------------------------
 # NODE.JS (se houver)
@@ -156,3 +158,11 @@ yarn-error.log*
 *.pid
 *.seed
 *.pid.lock
+
+# -----------------------------------------------------------------------------
+# ARQUIVOS ESPECÍFICOS A EXCLUIR
+# -----------------------------------------------------------------------------
+init-db.sql
+init-keycloak.sh
+docker-compose.yml
+dev.bat
