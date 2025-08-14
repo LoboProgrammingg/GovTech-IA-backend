@@ -82,8 +82,8 @@ services:
   
   api:
     build:
-      context: ../..
-      dockerfile: docker/backend/Dockerfile
+      context: ..
+      dockerfile: Dockerfile
       target: dev
     container_name: ia_api_backend
     restart: unless-stopped
