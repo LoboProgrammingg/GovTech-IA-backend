@@ -1,4 +1,4 @@
-FROM python:3.12-slim as deps
+FROM registry-gitlab.mti.mt.gov.br/docker-images/python:3.12-slim as deps
 
 RUN apt-get update && apt-get install -y \
     gcc \
@@ -38,7 +38,7 @@ HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
 
 CMD ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--workers", "1", "--log-level", "warning", "--timeout-keep-alive", "300"]
 
-FROM python:3.12-slim as production
+FROM registry-gitlab.mti.mt.gov.br/docker-images/python:3.12-slim as production
 
 RUN apt-get update && apt-get install -y \
     curl \
