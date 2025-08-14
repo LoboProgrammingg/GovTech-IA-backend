@@ -1,0 +1,46 @@
+include:
+  - project: 'templates/template-gitlab-ci'
+    file: '/gcp.yml'
+
+stages:
+  - build-docker
+  - deploy
+
+# Cache para acelerar builds
+cache:
+  key: "$CI_COMMIT_REF_SLUG"
+  paths:
+    - .cache/pip/
+    - .venv/
+
+
+# ===============================
+# STAGE: BUILD DOCKER
+# ===============================
+
+build-docker-production:
+  extends: .docker-build-template
+  variables:
+    DOCKER_BUILD_ARGS: "--target=production BUILDKIT_INLINE_CACHE=1"
+  only:
+    - main
+    - tags
+    - versao-final-deploy
+
+# ===============================
+# STAGE: DEPLOY
+# ===============================
+
+deploy-production:
+  extends: .deploy-gcp-template
+  variables:
+    TARGET_NAMESPACE: "ia-backend-prod"
+  environment:
+    name: production
+    url: https://ia-api.mti.mt.gov.br
+  when: manual
+  only:
+    - tags
+    - main
+    - versao-final-deploy
+
