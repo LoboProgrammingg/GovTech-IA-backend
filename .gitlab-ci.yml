@@ -2,6 +2,11 @@ include:
   - project: 'templates/template-gitlab-ci'
     file: '/gcp.yml'
 
+variables:
+  # Configurações do projeto
+  ENTITY_NAME: "ia-markdown-api"
+  TARGET_NAMESPACE: "mti-prod-td"  
+
 stages:
   - build-docker
   - deploy
