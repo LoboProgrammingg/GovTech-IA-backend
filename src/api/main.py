@@ -11,13 +11,13 @@ from ..core.config import settings
 from .database import get_db_session
 from .logging_config import get_main_logger
 from .routers import (
-    auth,
     chat,
     configs,
     documents,
     health,
     pipeline_configs,
     prompts,
+    simple_auth,
     system,
     tools,
 )
@@ -36,9 +36,8 @@ async def lifespan(app: FastAPI):
             await session.execute(text("SELECT 1"))
         logger.info("✅ Conexão com banco de dados estabelecida")
 
-        # Inicializa configurações do pipeline automaticamente
         try:
-            from ...ai.pipeline.config_manager import initialize_configs
+            from src.ai.pipeline.config_manager import initialize_configs
 
             await initialize_configs()
             logger.info("✅ Configurações do pipeline inicializadas automaticamente")
@@ -59,7 +58,7 @@ def create_app() -> FastAPI:
         description=getattr(
             settings,
             "app_description",
-            "API para o sistema IA-MARKDOWN com autenticação JWT via Keycloak.",
+            "API para o sistema IA-MARKDOWN com autenticação JWT simples.",
         ),
         version=getattr(settings, "app_version", "1.0.0"),
         contact={
@@ -83,7 +82,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    app.include_router(auth.router, prefix="/api/v1")
+    app.include_router(simple_auth.router, prefix="/api/v1")
     app.include_router(chat.router, prefix="/api/v1")
     app.include_router(documents.router, prefix="/api/v1")
     app.include_router(health.router, prefix="/api/v1")
@@ -152,7 +151,7 @@ def create_app() -> FastAPI:
 
         token = auth_header.split()[1]
 
-        from .routers.auth import get_user_info_from_token, is_token_valid
+        from .routers.simple_auth import get_user_info_from_token, is_token_valid
 
         if not is_token_valid(token):
             return {

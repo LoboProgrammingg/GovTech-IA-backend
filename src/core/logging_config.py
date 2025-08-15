@@ -85,5 +85,5 @@ def get_security_logger() -> logging.Logger:
     return get_core_logger("security")
 
 
-def get_keycloak_logger() -> logging.Logger:
-    return get_core_logger("keycloak")
+def get_auth_logger() -> logging.Logger:
+    return get_core_logger("auth")

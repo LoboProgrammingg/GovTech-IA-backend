@@ -36,14 +36,9 @@ class Settings(BaseSettings):
     vertexai_location: Optional[str] = Field(None, env="VERTEXAI_LOCATION")
     vertexai_credentials: Optional[str] = Field(None, env="VERTEXAI_CREDENTIALS")
 
-    keycloak_url: str = Field(..., env="KEYCLOAK_URL")
-    keycloak_realm: str = Field(..., env="KEYCLOAK_REALM")
-    keycloak_client_id: str = Field(..., env="KEYCLOAK_CLIENT_ID")
-    keycloak_client_secret: str = Field(..., env="KEYCLOAK_CLIENT_SECRET")
-    keycloak_audience: str = Field(..., env="KEYCLOAK_AUDIENCE")
-
-    keycloak_verify_ssl: bool = Field(True, env="VERIFY_SSL")
-    keycloak_ssl_required: str = Field("external", env="SSL_REQUIRED")
+    # JWT Configuration
+    access_token_secret_key: str = Field("dev-secret-key-change-in-production", env="ACCESS_TOKEN_SECRET_KEY")
+    refresh_token_secret_key: str = Field("dev-refresh-secret-key-change-in-production", env="REFRESH_TOKEN_SECRET_KEY")
 
     cors_allowed_origins: str = Field(
         "http://localhost:3000,http://localhost:8080", env="CORS_ALLOWED_ORIGINS"
@@ -59,9 +54,6 @@ class Settings(BaseSettings):
 
     serper_api_key: Optional[str] = Field(None, env="SERPER_API_KEY")
 
-    vite_keycloak_url: Optional[str] = Field(None, env="VITE_KEYCLOAK_URL")
-    vite_keycloak_realm: Optional[str] = Field(None, env="VITE_KEYCLOAK_REALM")
-    vite_keycloak_client_id: Optional[str] = Field(None, env="VITE_KEYCLOAK_CLIENT_ID")
     vite_api_url: Optional[str] = Field(None, env="VITE_API_URL")
 
     reflection_enabled: Optional[str] = Field(None, env="REFLECTION_ENABLED")
@@ -97,29 +89,7 @@ class Settings(BaseSettings):
             raise ValueError("At least one CORS origin must be specified")
         return v
 
-    @field_validator("keycloak_url")
-    @classmethod
-    def validate_keycloak_url(cls, v: str) -> str:
-        if not v.startswith(
-            (
-                "https://dev.login.mt.gov.br",
-                "https://hml.login.mt.gov.br",
-                "https://login.mt.gov.br",
-            )
-        ):
-            logger.warning(
-                f"⚠️ URL do Keycloak pode não estar correta para MT Login: {v}"
-            )
-        return v
 
-    @field_validator("keycloak_realm")
-    @classmethod
-    def validate_keycloak_realm(cls, v: str) -> str:
-        if v != "mt-realm":
-            logger.warning(
-                f"⚠️ Realm do Keycloak pode não estar correto para MT Login: {v}"
-            )
-        return v
 
     class Config:
         env_file = ".env"

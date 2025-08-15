@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from ...api.dependencies import get_pipeline_with_web_search
 from ...api.schemas.chat import ChatRequest, ChatResponse
-from ...core.keycloak import get_current_user
+from ...core.simple_auth import get_current_user
 from ..logging_config import get_chat_logger
 
 logger = get_chat_logger()

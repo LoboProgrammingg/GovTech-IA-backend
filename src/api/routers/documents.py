@@ -3,7 +3,7 @@ import os
 from fastapi import APIRouter, Body, Depends, HTTPException, status
 
 from ...core.config import settings
-from ...core.keycloak import get_current_user
+from ...core.simple_auth import get_current_user
 from ..logging_config import get_documents_logger
 from ..schemas.document import Document, DocumentListResponse
 

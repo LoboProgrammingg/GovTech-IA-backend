@@ -46,44 +46,12 @@ services:
       retries: 5
       start_period: 30s
 
-  keycloak:
-    image: quay.io/keycloak/keycloak:24.0.2
-    container_name: keycloak_ia_backend
-    restart: unless-stopped
-    ports:
-      - "8080:8080"
-    environment:
-      KEYCLOAK_ADMIN: admin
-      KEYCLOAK_ADMIN_PASSWORD: admin
-      KC_HEALTH_ENABLED: "true"
-      KC_METRICS_ENABLED: "false"
-      KC_HTTP_ENABLED: "true"
-      KC_HOSTNAME_STRICT: "false"
-      KC_HOSTNAME_STRICT_HTTPS: "false"
-      KC_HOSTNAME_ADMIN: "localhost"
-      KC_HOSTNAME: "localhost"
-      KC_HTTP_RELATIVE_PATH: "/"
-      KC_LOG_LEVEL: "INFO"
-      KC_OPTIMIZE: "true"
-      KC_OPTIMIZE_BUILDTIME: "true"
-      KC_OPTIMIZE_RUNTIME: "true"
-      KC_OPTIMIZE_JVM: "true"
-      KC_OPTIMIZE_JVM_OPTS: "-XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+UseStringDeduplication -XX:+OptimizeStringConcat -XX:+UseCompressedOops -XX:+UseCompressedClassPointers"
-      KC_OPTIMIZE_JVM_OPTS_APPEND: "-Djava.security.egd=file:/dev/./urandom -Dkeycloak.profile=preview -Dkeycloak.profile.feature.scripts=disabled -Dkeycloak.profile.feature.account=disabled -Dkeycloak.profile.feature.account2=disabled -Dkeycloak.profile.feature.admin_fine_grained_authz=disabled -Dkeycloak.profile.feature.impersonation=disabled -Dkeycloak.profile.feature.par=disabled -Dkeycloak.profile.feature.web_authn=disabled -Dkeycloak.profile.feature.webauthn=disabled -Dkeycloak.profile.feature.token_exchange=disabled -Dkeycloak.profile.feature.dynamic_scope=disabled"
-    command: start-dev
-    networks:
-      - docker_ia-network-dev
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health/ready"]
-      interval: 30s
-      timeout: 10s
-      retries: 10
-      start_period: 60s
+
   
   api:
     build:
-      context: ..
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./Dockerfile
       target: dev
     container_name: ia_api_backend
     restart: unless-stopped
@@ -102,19 +70,11 @@ services:
       LANGSMITH_API_KEY: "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"
       LANGSMITH_PROJECT: "tata"
       GEMINI_API_KEY: AIzaSyDNIg28X9qKFh17Ipzyd7Kemv1Lu9wIHwc
-      KEYCLOAK_URL: https://hml.login.mt.gov.br/auth
-      KEYCLOAK_REALM: mt-realm
-      KEYCLOAK_CLIENT_ID: sistema-mti-govtech-ia
-      KEYCLOAK_CLIENT_SECRET: ""
-      KEYCLOAK_AUDIENCE: sistema-mti-govtech-ia
       CORS_ALLOWED_ORIGINS: http://localhost:3000,https://documentacao-mti.app.cloud.mti.mt.gov.br
       ENVIRONMENT: homologation
       DEBUG: "true"
       LOG_LEVEL: DEBUG
       SERPER_API_KEY: d076654bb2af345ba5b7d53b4638ea85523b30d6
-      VITE_KEYCLOAK_URL: https://hml.login.mt.gov.br/auth
-      VITE_KEYCLOAK_REALM: mt-realm
-      VITE_KEYCLOAK_CLIENT_ID: sistema-mti-govtech-ia
       VITE_API_URL: http://localhost:8000
       REFLECTION_ENABLED: "true"
       REFLECTION_THINKING_STEPS: "3"
@@ -125,9 +85,9 @@ services:
     volumes:
       - api_logs_backend:/app/logs
       - api_temp_backend:/app/temp
-      - ../../src:/app/src:ro
-      - ../../docs:/app/docs:ro
-      - ../../configs:/app/configs:ro
+      - ./src:/app/src:ro
+      - ./docs:/app/docs:ro
+      - ./api_config:/app/api_config:rw
     depends_on:
       db:
         condition: service_healthy

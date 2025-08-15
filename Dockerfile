@@ -29,14 +29,17 @@ COPY docs/ /app/docs/
 COPY scripts/ /app/scripts/
 COPY alembic/ /app/alembic/
 COPY alembic.ini /app/alembic.ini
-COPY config/ /app/config/
+COPY api_config/ /app/api_config/
 
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
     CMD curl -f http://localhost:8000/health/ || exit 1
 
-CMD ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--workers", "1", "--log-level", "warning", "--timeout-keep-alive", "300"]
+# Tornar o script executável
+RUN chmod +x /app/scripts/start.sh
+
+CMD ["/app/scripts/start.sh", "uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--workers", "1", "--log-level", "warning", "--timeout-keep-alive", "300"]
 
 FROM registry-gitlab.mti.mt.gov.br/docker-images/python:3.12-slim as production
 
