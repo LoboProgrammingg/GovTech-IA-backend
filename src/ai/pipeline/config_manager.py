@@ -11,7 +11,7 @@ PROJECT_ROOT = os.path.dirname(
     os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 )
 CONFIG_FILE_PATH = os.path.join(
-    PROJECT_ROOT, "api_config", "pipeline_configs.json"
+    PROJECT_ROOT, "config", "ai", "pipeline_configs.json"
 )
 
 DEFAULT_PIPELINE_CONFIGS = {

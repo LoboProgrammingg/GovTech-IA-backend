@@ -100,7 +100,7 @@ class WebSearchConfig:
 
     DEFAULT_NUM_RESULTS = 5
     DEFAULT_PROVIDER = "auto"
-    DEFAULT_TIMEOUT = 15
+    DEFAULT_TIMEOUT = 10
 
     WEB_SEARCH_KEYWORDS = [
         "comparar",

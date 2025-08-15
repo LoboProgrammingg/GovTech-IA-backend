@@ -97,6 +97,9 @@ def create_pipeline_with_separated_vectorstores(
             max_output_tokens=config["max_output_tokens"],
             google_api_key=gemini_api_key,
             convert_system_message_to_human=True,
+            request_timeout=300,
+            max_retries=5,
+            retry_delay=3,
         )
         | StrOutputParser()
     )

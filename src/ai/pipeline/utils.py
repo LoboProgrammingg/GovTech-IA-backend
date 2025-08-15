@@ -82,6 +82,7 @@ def combine_contexts(inputs):
             logger.debug(f"❌ Contexto '{key}': NÃO encontrado")
 
     final_combined_context = "\n\n".join(filter(None, combined_contexts_list))
+    
     logger.info(
         f"Combinação concluída: {contexts_found} contextos encontrados, {len(final_combined_context)} caracteres"
     )
@@ -109,9 +110,8 @@ def combine_contexts_with_web_search(inputs, use_web_search: bool = False):
         )
         enhanced_context = enhance_context_with_web_search(
             original_context=base_result["contexto"],
-            question=inputs["pergunta"],
-            use_web_search=use_web_search,
-            web_results_count=3,
+            original_question=inputs["pergunta"],
+            web_results_count=4,
         )
         base_result["contexto"] = enhanced_context
         logger.info("Web search concluído. Contexto enriquecido.")
@@ -169,23 +169,30 @@ def combine_contexts_with_web_search_and_reflection(
         f"combine_contexts_with_web_search_and_reflection chamado | use_web_search={use_web_search} | use_reflection={use_reflection}"
     )
 
+    base_result = combine_contexts(inputs)
+    logger.info(f"✅ Contexto base criado: {len(base_result['contexto'])} caracteres")
+
     if use_web_search:
-        logger.info("Aplicando web search primeiro...")
-        result = combine_contexts_with_web_search(inputs, use_web_search=True)
-    else:
-        result = combine_contexts(inputs)
+        logger.info("Aplicando web search...")
+        enhanced_context = enhance_context_with_web_search(
+            original_context=base_result["contexto"],
+            original_question=inputs["pergunta"],
+            web_results_count=4,
+        )
+        base_result["contexto"] = enhanced_context
+        logger.info(f"✅ Contexto com web search: {len(enhanced_context)} caracteres")
 
     if use_reflection:
         logger.info("Aplicando reflexão...")
-
-        reflection_inputs = {
-            "pergunta": inputs["pergunta"],
-            "contexto": result["contexto"],
-            "memoria": inputs["memoria"],
-        }
-
-        result = combine_contexts_with_reflection(
-            reflection_inputs, use_reflection=True
+        enhanced_context = enhance_response_with_reflection(
+            original_question=inputs["pergunta"],
+            original_response=base_result["contexto"],
+            context=base_result["contexto"],
+            thinking_steps=5,
+            force_reflection=True,
         )
+        base_result["contexto"] = enhanced_context
+        logger.info(f"✅ Contexto com reflexão: {len(enhanced_context)} caracteres")
 
-    return result
+    logger.info(f"🎯 Contexto final: {len(base_result['contexto'])} caracteres")
+    return base_result
