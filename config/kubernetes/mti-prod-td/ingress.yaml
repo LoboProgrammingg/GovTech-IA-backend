@@ -1,0 +1,22 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ia-markdown-api-ingress
+  annotations:
+    # use the shared ingress-nginx
+    kubernetes.io/ingress.class: nginx
+    kubernetes.io/ingress.global-static-ip-name: endpoints-ip
+    acme.cert-manager.io/http01-edit-in-place: "true"
+spec:
+  rules:
+  - host: ia-markdown-api.app.interno.mti
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: ia-markdown-api-service
+            port:
+              number: 80

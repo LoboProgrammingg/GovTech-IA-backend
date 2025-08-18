@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ia-markdown-api-cfg
+  labels:
+    app: ia-markdown-api
+data:
+  ENVIRONMENT: 'production'
+  API_BASE_URL: 'https://ia-markdown.mti.mt.gov.br'
+  TZ: 'America/Cuiaba'
