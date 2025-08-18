@@ -39,7 +39,7 @@ build-docker-production:
 deploy-production:
   extends: .deploy-gcp-template
   variables:
-    TARGET_NAMESPACE: "ia-backend-prod"
+    TARGET_NAMESPACE: "mti-prod-td"
   environment:
     name: production
     url: https://ia-api.mti.mt.gov.br
