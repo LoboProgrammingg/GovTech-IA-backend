@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from ...api.dependencies import get_pipeline_with_web_search
 from ...api.schemas.chat import ChatRequest, ChatResponse
-from ...core.keycloak import get_current_user
+from ...core.simple_auth import get_current_user
+from ...ai.pipeline.stream import get_response_stream
 from ..logging_config import get_chat_logger
 
 logger = get_chat_logger()
@@ -20,14 +21,13 @@ async def test_chat_pipeline(request: ChatRequest):
     logger.info("🧪 Teste do pipeline de chat solicitado")
 
     try:
-        pipeline = get_pipeline_with_web_search(
-            request.use_web_search, request.use_reflection
+        response_content = await get_response_stream(
+            question=request.pergunta,
+            session_id=request.session_id,
+            use_web_search=request.use_web_search,
+            use_reflection=request.use_reflection
         )
-
-        config = {"configurable": {"session_id": request.session_id}}
-        response_content = pipeline.invoke(
-            {"pergunta": request.pergunta}, config=config
-        )
+        
         logger.info("✅ Teste do pipeline concluído com sucesso")
 
         return ChatResponse(
@@ -60,10 +60,6 @@ async def chat_with_all_vectorstores(
     )
 
     try:
-        pipeline = get_pipeline_with_web_search(
-            request.use_web_search, request.use_reflection
-        )
-
         from ...ai.retriever.retrievers import get_retriever_for_section
         from ...ai.retriever.section import Section
 
@@ -75,10 +71,13 @@ async def chat_with_all_vectorstores(
             else:
                 logger.warning(f"❌ Retriever NÃO configurado para {section.value}")
 
-        config = {"configurable": {"session_id": request.session_id}}
-        response_content = pipeline.invoke(
-            {"pergunta": request.pergunta}, config=config
+        response_content = await get_response_stream(
+            question=request.pergunta,
+            session_id=request.session_id,
+            use_web_search=request.use_web_search,
+            use_reflection=request.use_reflection
         )
+        
         logger.info("✅ Chat concluído com sucesso")
 
         return ChatResponse(

@@ -11,13 +11,13 @@ from ..core.config import settings
 from .database import get_db_session
 from .logging_config import get_main_logger
 from .routers import (
-    auth,
     chat,
     configs,
     documents,
     health,
     pipeline_configs,
     prompts,
+    simple_auth,
     system,
     tools,
 )
@@ -36,9 +36,8 @@ async def lifespan(app: FastAPI):
             await session.execute(text("SELECT 1"))
         logger.info("✅ Conexão com banco de dados estabelecida")
 
-        # Inicializa configurações do pipeline automaticamente
         try:
-            from ...ai.pipeline.config_manager import initialize_configs
+            from src.ai.pipeline.config_manager import initialize_configs
 
             await initialize_configs()
             logger.info("✅ Configurações do pipeline inicializadas automaticamente")
@@ -59,7 +58,7 @@ def create_app() -> FastAPI:
         description=getattr(
             settings,
             "app_description",
-            "API para o sistema IA-MARKDOWN com autenticação JWT via Keycloak.",
+            "API para o sistema IA-MARKDOWN com autenticação JWT simples.",
         ),
         version=getattr(settings, "app_version", "1.0.0"),
         contact={
@@ -83,7 +82,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    app.include_router(auth.router, prefix="/api/v1")
+    app.include_router(simple_auth.router, prefix="/api/v1")
     app.include_router(chat.router, prefix="/api/v1")
     app.include_router(documents.router, prefix="/api/v1")
     app.include_router(health.router, prefix="/api/v1")
@@ -152,20 +151,42 @@ def create_app() -> FastAPI:
 
         token = auth_header.split()[1]
 
-        from .routers.auth import get_user_info_from_token, is_token_valid
+        # Importar funções de validação híbrida
+        from .routers.auth import validate_keycloak_token, get_user_info_from_token, is_token_valid
+        from .auth_utils import verify_jwt_token as verify_simple_jwt
 
-        if not is_token_valid(token):
+        # Tentar validar como JWT interno primeiro
+        jwt_payload = verify_simple_jwt(token)
+        if jwt_payload:
+            logger.info(f"✅ Token JWT interno válido para usuário: {jwt_payload.get('username')}")
             return {
-                "status": "error",
-                "message": "Token inválido ou não validado. Use POST /api/v1/auth/validate primeiro.",
+                "status": "success",
+                "message": "Autenticação JWT interna funcionando!",
+                "token_type": "JWT interno",
+                "user": jwt_payload,
                 "token_preview": token[:20] + "...",
             }
 
-        user_info = get_user_info_from_token(token)
+        # Se não for JWT interno, tentar validar como token do Keycloak
+        try:
+            keycloak_user_info = await validate_keycloak_token(token)
+            if keycloak_user_info:
+                logger.info(f"✅ Token do Keycloak válido para usuário: {keycloak_user_info.get('preferred_username')}")
+                return {
+                    "status": "success",
+                    "message": "Autenticação Keycloak funcionando!",
+                    "token_type": "Keycloak",
+                    "user": keycloak_user_info,
+                    "token_preview": token[:20] + "...",
+                }
+        except Exception as e:
+            logger.error(f"❌ Erro ao validar token do Keycloak: {e}")
+
+        # Se chegou aqui, o token é inválido
+        logger.error("❌ Token inválido (nem JWT nem Keycloak)")
         return {
-            "status": "success",
-            "message": "Autenticação funcionando!",
-            "user": user_info,
+            "status": "error",
+            "message": "Token inválido (nem JWT interno nem Keycloak)",
             "token_preview": token[:20] + "...",
         }
 

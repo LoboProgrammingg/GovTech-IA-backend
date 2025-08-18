@@ -102,8 +102,8 @@ async def sync_with_database():
     try:
         from sqlalchemy import select
 
-        from ...api.database import get_db_session
-        from ...api.models import PipelineConfig
+        from src.api.database import get_db_session
+        from src.api.models import PipelineConfig
 
         async with get_db_session() as db:
             result = await db.execute(
@@ -135,8 +135,8 @@ async def ensure_database_configs():
     try:
         from sqlalchemy import select
 
-        from ...api.database import get_db_session
-        from ...api.models import PipelineConfig
+        from src.api.database import get_db_session
+        from src.api.models import PipelineConfig
 
         async with get_db_session() as db:
             for pipeline_type, config in DEFAULT_PIPELINE_CONFIGS.items():

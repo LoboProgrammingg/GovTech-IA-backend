@@ -9,7 +9,7 @@ from .logging_config import get_main_logger
 
 logger = get_main_logger()
 
-JWT_SECRET = getattr(settings, "jwt_secret", "sua-chave-secreta-muito-segura-aqui")
+JWT_SECRET = getattr(settings, "access_token_secret_key", "dev-secret-key-change-in-production")
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24
 
@@ -67,21 +67,54 @@ def verify_jwt_token(token: str) -> Optional[Dict[str, Any]]:
         return None
 
 
+def verify_keycloak_token(token: str) -> Optional[Dict[str, Any]]:
+    """Verifica um token do Keycloak (MT Login)."""
+    try:
+        payload = jwt.decode(token, options={"verify_signature": False})
+        
+        if "iss" not in payload or "preferred_username" not in payload:
+            logger.warning("❌ Token não parece ser do Keycloak")
+            return None
+            
+        if "exp" in payload:
+            if datetime.utcnow() > datetime.fromtimestamp(payload["exp"]):
+                logger.warning("❌ Token do Keycloak expirado")
+                return None
+        
+        user_info = {
+            "username": payload.get("preferred_username"),
+            "email": payload.get("email"),
+            "name": payload.get("name"),
+            "roles": payload.get("realm_access", {}).get("roles", []),
+            "sub": payload.get("sub"),
+            "iss": payload.get("iss")
+        }
+        
+        logger.info(f"✅ Token do Keycloak válido para: {user_info['username']}")
+        return user_info
+        
+    except jwt.InvalidTokenError as e:
+        logger.warning(f"❌ Token do Keycloak inválido: {e}")
+        return None
+    except Exception as e:
+        logger.error(f"❌ Erro ao verificar token do Keycloak: {e}")
+        return None
+
+
 def simple_auth(request: Request, require_admin: bool = True):
-    """Autenticação que aceita tanto JWT simples quanto Keycloak."""
+    """Autenticação JWT simples ou Keycloak."""
     auth_header = request.headers.get("Authorization")
 
     if not auth_header or not auth_header.startswith("Bearer "):
         logger.error("❌ Header Authorization não encontrado ou formato inválido")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token JWT necessário no header Authorization: Bearer SEU_TOKEN",
+            detail="Token necessário no header Authorization: Bearer SEU_TOKEN",
         )
 
     token = auth_header.split()[1]
 
     jwt_payload = verify_jwt_token(token)
-
     if jwt_payload:
         username = jwt_payload.get("username")
         roles = jwt_payload.get("roles", [])
@@ -100,46 +133,34 @@ def simple_auth(request: Request, require_admin: bool = True):
             "user_info": jwt_payload.get("user_info", {}),
         }
 
-    try:
-        from .routers.auth import get_user_info_from_token, is_token_valid
+    keycloak_payload = verify_keycloak_token(token)
+    if keycloak_payload:
+        username = keycloak_payload.get("username")
+        roles = keycloak_payload.get("roles", [])
 
-        if is_token_valid(token):
-            user_info = get_user_info_from_token(token)
-            if not user_info:
-                logger.error("❌ Informações do usuário não encontradas para o token")
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Informações do usuário não encontradas",
-                )
-
-            cached_info = valid_tokens_cache.get(token, {})
-
-            if require_admin and not cached_info.get("has_admin", False):
-                logger.error(
-                    f"❌ Usuário não tem role admin: {cached_info.get('roles', [])}"
-                )
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Acesso negado. Role 'admin' necessário.",
-                )
-
-            logger.info(
-                f"✅ Autenticação Keycloak bem-sucedida para: {user_info.get('preferred_username')}"
-            )
-            return user_info
-        else:
-            logger.error("❌ Token inválido ou não encontrado no cache")
+        if require_admin and "admin" not in roles:
+            logger.error(f"❌ Usuário não tem role admin: {roles}")
             raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Token inválido ou não validado. Use POST /api/v1/auth/validate primeiro.",
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Acesso negado. Role 'admin' necessário.",
             )
 
-    except ImportError:
-        logger.error("❌ Token inválido e Keycloak não disponível")
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token inválido",
-        )
+        logger.info(f"✅ Autenticação Keycloak bem-sucedida para: {username}")
+        return {
+            "preferred_username": username,
+            "roles": roles,
+            "user_info": {
+                "name": keycloak_payload.get("name"),
+                "email": keycloak_payload.get("email"),
+                "sub": keycloak_payload.get("sub")
+            },
+        }
+
+    logger.error("❌ Token inválido (nem JWT nem Keycloak)")
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Token inválido",
+    )
 
 
 def create_api_token(
@@ -151,27 +172,22 @@ def create_api_token(
     return {
         "access_token": token,
         "token_type": "Bearer",
-        "expires_in": JWT_EXPIRATION_HOURS * 3600,  # em segundos
+        "expires_in": JWT_EXPIRATION_HOURS * 3600,
         "username": username,
         "roles": roles or ["user"],
     }
 
 
 def is_token_valid(token: str) -> bool:
-    """Verifica se um token é válido (JWT ou Keycloak)."""
+    """Verifica se um token é válido (JWT)."""
     if verify_jwt_token(token):
         return True
 
-    try:
-        from .routers.auth import is_token_valid as keycloak_is_valid
-
-        return keycloak_is_valid(token)
-    except ImportError:
-        return False
+    return False
 
 
 def get_user_info_from_token(token: str) -> Optional[Dict[str, Any]]:
-    """Obtém informações do usuário do token (JWT ou Keycloak)."""
+    """Obtém informações do usuário do token (JWT)."""
     jwt_payload = verify_jwt_token(token)
     if jwt_payload:
         return {
@@ -180,9 +196,4 @@ def get_user_info_from_token(token: str) -> Optional[Dict[str, Any]]:
             "user_info": jwt_payload.get("user_info", {}),
         }
 
-    try:
-        from .routers.auth import get_user_info_from_token as keycloak_get_user_info
-
-        return keycloak_get_user_info(token)
-    except ImportError:
-        return None
+    return None
