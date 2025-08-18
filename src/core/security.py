@@ -2,7 +2,7 @@ import os
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, status
-from jose import JWTError, jwt
+import jwt
 from passlib.context import CryptContext
 
 from .config import settings
@@ -55,7 +55,7 @@ def decode_access_token(token: str) -> dict:
             token, settings.access_token_secret_key, algorithms=[ALGORITHM]
         )
         return payload
-    except JWTError as e:
+    except jwt.JWTError as e:
         logger.warning(f"⚠️ Token de acesso inválido: {e}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -70,7 +70,7 @@ def decode_refresh_token(token: str) -> dict:
             token, settings.refresh_token_secret_key, algorithms=[ALGORITHM]
         )
         return payload
-    except JWTError as e:
+    except jwt.JWTError as e:
         logger.warning(f"⚠️ Token de refresh inválido: {e}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

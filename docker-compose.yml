@@ -1,5 +1,36 @@
 services:
   
+  # Adicionar Keycloak
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.2
+    container_name: keycloak_ia_backend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin123
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/ia_vector_db
+      KC_DB_USERNAME: api_user
+      KC_DB_PASSWORD: api_ia_mti
+      KC_HOSTNAME: localhost
+      KC_HOSTNAME_PORT: 8080
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+    command: ["start-dev"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - docker_ia-network-dev
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
   db:
     image: pgvector/pgvector:pg16
     container_name: postgres_db_ia_backend
@@ -82,6 +113,11 @@ services:
       WEB_SEARCH_NUM_RESULTS: "3"
       WEB_SEARCH_PROVIDER: auto
       WEB_SEARCH_TIMEOUT: "300"
+      # Configurações do Keycloak
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: master
+      KEYCLOAK_CLIENT_ID: ia-markdown-api
+      KEYCLOAK_CLIENT_SECRET: your-client-secret-here
     volumes:
       - api_logs_backend:/app/logs
       - api_temp_backend:/app/temp

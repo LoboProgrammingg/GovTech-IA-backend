@@ -3,12 +3,12 @@ from typing import AsyncGenerator
 
 from dotenv import find_dotenv, load_dotenv
 
-from .handler import create_pipeline_with_separated_vectorstores
+from .handler import create_enhanced_memory_pipeline
 
 _ = load_dotenv(find_dotenv())
 
 
-def get_response_stream(
+async def get_response_stream(
     question: str,
     session_id: str,
     use_web_search: bool = False,
@@ -17,14 +17,15 @@ def get_response_stream(
     logging.debug(
         f"Iniciando processamento para a pergunta: {question} | Sessão: {session_id} | Web Search: {use_web_search} | Reflection: {use_reflection}"
     )
-    pipeline = create_pipeline_with_separated_vectorstores(
+    pipeline = create_enhanced_memory_pipeline(
         use_web_search=use_web_search, use_reflection=use_reflection
     )
 
-    config = {"configurable": {"session_id": session_id}}
-
     try:
-        response = pipeline.invoke({"pergunta": question}, config=config)
+        response = await pipeline.ainvoke({
+            "pergunta": question,
+            "session_id": session_id
+        })
         return response
     except Exception as e:
         logging.error(f"Erro durante o processamento: {e}")
@@ -41,7 +42,7 @@ async def get_response_stream_async(
     Gera resposta de forma assíncrona para streaming.
     """
     try:
-        response = get_response_stream(
+        response = await get_response_stream(
             question, session_id, use_web_search, use_reflection
         )
         yield response

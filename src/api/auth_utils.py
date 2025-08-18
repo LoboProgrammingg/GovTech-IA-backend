@@ -9,7 +9,7 @@ from .logging_config import get_main_logger
 
 logger = get_main_logger()
 
-JWT_SECRET = getattr(settings, "jwt_secret", "sua-chave-secreta-muito-segura-aqui")
+JWT_SECRET = getattr(settings, "access_token_secret_key", "dev-secret-key-change-in-production")
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24
 

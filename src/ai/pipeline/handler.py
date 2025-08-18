@@ -4,7 +4,7 @@ from langchain_core.runnables.history import RunnableWithMessageHistory
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from ..logging_config import get_pipeline_logger
-from ..memory.memory_handler import get_session_history
+from ..memory.database_memory import database_memory_handler
 from ..prompt.prompt_template import get_prompt_template
 from ..retriever.retrievers import get_retriever_for_section
 from ..retriever.section import Section
@@ -97,9 +97,8 @@ def create_pipeline_with_separated_vectorstores(
             max_output_tokens=config["max_output_tokens"],
             google_api_key=gemini_api_key,
             convert_system_message_to_human=True,
-            request_timeout=300,
+            timeout=300,
             max_retries=5,
-            retry_delay=3,
         )
         | StrOutputParser()
     )
@@ -111,3 +110,80 @@ def create_pipeline_with_separated_vectorstores(
         input_messages_key="pergunta",
         history_messages_key="memoria",
     )
+
+
+async def get_session_history(session_id: str) -> list:
+    """Função para obter histórico da sessão do banco de dados."""
+    try:
+        history = await database_memory_handler.get_conversation_history(session_id, limit=20)
+        return history
+    except Exception as e:
+        logger.error(f"Erro ao obter histórico da sessão {session_id}: {e}")
+        return []
+
+
+def create_enhanced_memory_pipeline(
+    use_web_search: bool = False, use_reflection: bool = False
+):
+    """Cria um pipeline RAG com memória otimizada baseada em PostgreSQL."""
+    
+    config = config_manager.get_config("multi_vectorstore")
+    
+    retriever_map = {
+        f"{s.name.lower()}_contexto": get_retriever_for_section(s) for s in Section
+    }
+    
+    async def enhanced_pipeline_with_memory(inputs):
+        """Pipeline com memória otimizada baseada em PostgreSQL."""
+        session_id = inputs.get("session_id", "default")
+        question = inputs.get("pergunta", "")
+        
+        await database_memory_handler.add_message(session_id, "user", question)
+        
+        memory = await database_memory_handler.build_memory_for_prompt(session_id)
+        
+        pipeline_inputs = {
+            "pergunta": question,
+            "memoria": memory,
+            "session_id": session_id
+        }
+        
+        for key, retriever in retriever_map.items():
+            pipeline_inputs[key] = safe_invoke(retriever, question)
+        
+        if use_web_search and use_reflection:
+            combined = combine_contexts_with_web_search_and_reflection(
+                pipeline_inputs, use_web_search=True, use_reflection=True
+            )
+        elif use_web_search:
+            combined = combine_contexts_with_web_search(
+                pipeline_inputs, use_web_search=True
+            )
+        elif use_reflection:
+            combined = combine_contexts_with_reflection(
+                pipeline_inputs, use_reflection=True
+            )
+        else:
+            combined = combine_contexts(pipeline_inputs)
+        
+        return combined
+    
+    gemini_api_key = validate_env_variable("GEMINI_API_KEY")
+    
+    core_rag_chain = (
+        enhanced_pipeline_with_memory
+        | get_prompt_template(use_json=True)
+        | ChatGoogleGenerativeAI(
+            model=config["model"],
+            temperature=config["temperature"],
+            max_output_tokens=config["max_output_tokens"],
+            google_api_key=gemini_api_key,
+            convert_system_message_to_human=True,
+            timeout=300,
+            max_retries=5,
+        )
+        | StrOutputParser()
+    )
+    
+    logger.info("Pipeline RAG com memória PostgreSQL criado com sucesso")
+    return core_rag_chain
