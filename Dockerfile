@@ -60,8 +60,7 @@ COPY --chown=appuser:appuser docs/ /app/docs/
 COPY --chown=appuser:appuser scripts/ /app/scripts/
 COPY --chown=appuser:appuser alembic/ /app/alembic/
 COPY --chown=appuser:appuser alembic.ini /app/alembic.ini
-COPY --chown=appuser:appuser config/ /app/config/
-COPY --chown=appuser:appuser docker/backend/start.sh /app/start.sh
+COPY --chown=appuser:appuser api_config/ /app/api_config/
 
 RUN mkdir -p /app/logs /app/temp && \
     chown -R appuser:appuser /app && \
