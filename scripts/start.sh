@@ -4,6 +4,15 @@
 
 echo "🚀 Iniciando IA-MARKDOWN Backend..."
 
+# Carregar variáveis do .env se existir
+if [ -f "/app/.env" ]; then
+    echo "📄 Carregando variáveis do arquivo .env..."
+    export $(cat /app/.env | grep -v '^#' | xargs)
+    echo "✅ Variáveis carregadas do .env"
+else
+    echo "⚠️ Arquivo .env não encontrado"
+fi
+
 # Função para aguardar o banco estar pronto
 wait_for_db() {
     echo "⏳ Aguardando banco de dados..."
@@ -19,7 +28,7 @@ async def check_db():
         if not db_url:
             print('DATABASE_URL não configurada')
             return False
-        
+
         # Imprimir a URL para debug (sem mostrar a senha completa)
         masked_url = db_url.replace(db_url.split('://')[1].split('@')[0].split(':')[1], '***')
         print(f'🔗 Tentando conectar com: {masked_url}')
