@@ -1,5 +1,7 @@
 # IA-MARKDOWN Backend
 
+docker exec -it ia_api_backend ls -la /app/alembic/versions/
+
 Configurações do Sistema para futuras manutenções.
 
 ## 🚀 Tecnologias

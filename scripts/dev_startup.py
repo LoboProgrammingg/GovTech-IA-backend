@@ -1,14 +1,8 @@
-#!/usr/bin/env python3
-"""
-Script de inicialização para desenvolvimento local.
-"""
-
 import asyncio
 import sys
 import time
 from pathlib import Path
 
-# Adicionar o diretório src ao path
 sys.path.append(str(Path(__file__).parent.parent / "src"))
 
 from sqlalchemy import text
@@ -119,20 +113,16 @@ async def main():
     print("🚀 Inicializando ambiente de desenvolvimento...")
     print("=" * 50)
 
-    # Aguardar banco
     if not await wait_for_database():
         print("❌ Falha na inicialização do banco de dados")
         sys.exit(1)
 
-    # Executar migrações
     if not await run_migrations():
         print("⚠️ Falha nas migrações, continuando...")
 
-    # Configurar pipeline
     if not await setup_pipeline_configs():
         print("⚠️ Falha na configuração do pipeline, continuando...")
 
-    # Configurar prompts
     if not await setup_prompt_configs():
         print("⚠️ Falha na configuração dos prompts, continuando...")
 

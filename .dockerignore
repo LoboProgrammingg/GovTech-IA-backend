@@ -25,7 +25,7 @@ coverage
 # PYTHON
 # -----------------------------------------------------------------------------
 __pycache__
-*.py[cod]
+*.py[cod]SCRIP
 *$py.class
 *.so
 .Python
@@ -125,7 +125,7 @@ Makefile
 # CONFIGURAÇÕES - MANTER AS NECESSÁRIAS
 # -----------------------------------------------------------------------------
 # NÃO EXCLUIR: *.ini (alembic.ini é necessário)
-# NÃO EXCLUIR: config/ (necessário para o container)
+# NÃO EXCLUIR: api_config/ (necessário para o container)
 *.conf
 *.config
 # Manter *.ini para alembic.ini

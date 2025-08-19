@@ -1,6 +1,5 @@
 services:
   
-  # Adicionar Keycloak
   keycloak:
     image: quay.io/keycloak/keycloak:24.0.2
     container_name: keycloak_ia_backend
@@ -20,21 +19,20 @@ services:
       KC_HOSTNAME_STRICT_HTTPS: "false"
     command: ["start-dev"]
     depends_on:
-      db:
-        condition: service_healthy
+      - db
     networks:
       - docker_ia-network-dev
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health/ready"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 60s
+
 
   db:
     image: pgvector/pgvector:pg16
     container_name: postgres_db_ia_backend
     restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
       - "5433:5432"
     environment:
@@ -47,7 +45,7 @@ services:
     command: >
       postgres
       -c log_statement=none
-      -c log_min_duration_statement=1000
+      -c log_min_duration_statement=-1
       -c log_transaction_sample_rate=0.0
       -c log_checkpoints=off
       -c log_connections=off
@@ -56,29 +54,25 @@ services:
       -c log_temp_files=-1
       -c log_autovacuum_min_duration=0
       -c log_error_verbosity=terse
-      -c log_min_messages=error
-      -c client_min_messages=error
-      -c log_line_prefix='%t [%p]: [%l-1] user=%u,db=%d,app=%a,client=%h '
+      -c log_min_messages=fatal
+      -c client_min_messages=fatal
+      -c log_line_prefix=''
       -c max_connections=200
       -c shared_preload_libraries=vector
       -c max_prepared_transactions=0
-      -c log_transaction_sample_rate=0.0
-      -c log_temp_files=-1
-      -c log_autovacuum_min_duration=0
+      -c logging_collector=off
+      -c log_destination=stderr
+      -c log_directory=''
+      -c log_filename=''
+      -c log_rotation_age=0
+      -c log_rotation_size=0
     volumes:
       - postgres_data_backend:/var/lib/postgresql/data
       - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
     networks:
       - docker_ia-network-dev
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U api_user -d ia_vector_db"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
 
 
-  
   api:
     build:
       context: .
@@ -89,7 +83,6 @@ services:
     ports:
       - "8000:8000"
     environment:
-      # Configuração correta para Docker
       DATABASE_URL: postgresql+asyncpg://api_user:api_ia_mti@db:5432/ia_vector_db
       ACCESS_TOKEN_SECRET_KEY: your_access_token_secret_key_here
       REFRESH_TOKEN_SECRET_KEY: your_refresh_token_secret_key_here
@@ -113,7 +106,6 @@ services:
       WEB_SEARCH_NUM_RESULTS: "3"
       WEB_SEARCH_PROVIDER: auto
       WEB_SEARCH_TIMEOUT: "300"
-      # Configurações do Keycloak
       KEYCLOAK_URL: http://keycloak:8080
       KEYCLOAK_REALM: master
       KEYCLOAK_CLIENT_ID: ia-markdown-api
@@ -121,21 +113,14 @@ services:
     volumes:
       - api_logs_backend:/app/logs
       - api_temp_backend:/app/temp
-      - ./src:/app/src:ro
       - ./docs:/app/docs:ro
       - ./api_config:/app/api_config:rw
     depends_on:
-      db:
-        condition: service_healthy
+      - db
     networks:
       - docker_ia-network-dev
-    command: ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--workers", "1", "--log-level", "warning", "--timeout-keep-alive", "300"]
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health/"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 40s
+    command: ["/app/scripts/start.sh", "uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--workers", "1", "--log-level", "warning", "--timeout-keep-alive", "300"]
+
 
 volumes:
   postgres_data_backend:

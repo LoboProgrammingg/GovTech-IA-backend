@@ -1,18 +1,9 @@
-#!/bin/bash
-
-#!/bin/bash
-
-# Script de configuração do Keycloak para MTI
-# Baseado na documentação oficial: https://documentacao-mti.app.cloud.mti.mt.gov.br/#/mt-login
-# Configurações para ambiente de homologação
-
 set -e
 
 echo "🔧 Configurando Keycloak para MTI - Ambiente de Homologação..."
 echo "📚 Baseado na documentação oficial da MTI"
 echo "🌐 URL: https://documentacao-mti.app.cloud.mti.mt.gov.br/#/mt-login"
 
-# Aguardar o Keycloak estar pronto
 echo "⏳ Aguardando Keycloak estar pronto..."
 until curl -f http://localhost:8080/health/ready; do
     echo "Keycloak ainda não está pronto, aguardando..."
@@ -21,7 +12,6 @@ done
 
 echo "✅ Keycloak está pronto!"
 
-# Obter token de admin
 echo "🔑 Obtendo token de administrador..."
 ADMIN_TOKEN=$(curl -s -X POST http://localhost:8080/realms/master/protocol/openid-connect/token \
     -H "Content-Type: application/x-www-form-urlencoded" \
@@ -37,7 +27,6 @@ fi
 
 echo "✅ Token de administrador obtido"
 
-# Configurar realm MTI (usando mt-realm existente)
 echo "🏢 Configurando realm MTI (mt-realm)..."
 curl -s -X PUT http://localhost:8080/admin/realms/mt-realm \
     -H "Authorization: Bearer $ADMIN_TOKEN" \
@@ -172,7 +161,6 @@ curl -s -X PUT http://localhost:8080/admin/realms/mt-realm \
 
 echo "✅ Realm MTI criado"
 
-# Configurar client para a aplicação MTI
 echo "🔐 Configurando client para a aplicação MTI..."
 curl -s -X POST http://localhost:8080/admin/realms/mt-realm/clients \
     -H "Authorization: Bearer $ADMIN_TOKEN" \
@@ -269,7 +257,6 @@ curl -s -X POST http://localhost:8080/admin/realms/mt-realm/clients \
 
 echo "✅ Client criado"
 
-# Configurar client para o backend (confidential)
 echo "🔐 Configurando client para o backend..."
 curl -s -X POST http://localhost:8080/admin/realms/mt-realm/clients \
     -H "Authorization: Bearer $ADMIN_TOKEN" \
@@ -303,7 +290,6 @@ curl -s -X POST http://localhost:8080/admin/realms/mt-realm/clients \
 
 echo "✅ Client backend criado"
 
-# Criar roles
 echo "👥 Criando roles da MTI..."
 ROLES=("admin" "gerente" "analista" "usuario" "consultor" "auditor")
 
@@ -321,7 +307,6 @@ for role in "${ROLES[@]}"; do
     echo "✅ Role $role criada"
 done
 
-# Criar grupos organizacionais
 echo "🏢 Criando grupos organizacionais..."
 GROUPS=(
     "UGGOV:Unidade de Gestão de Governança"
@@ -350,10 +335,8 @@ for group in "${GROUPS[@]}"; do
     echo "✅ Grupo $groupName criado"
 done
 
-# Criar usuários de exemplo
 echo "👤 Criando usuários de exemplo..."
 
-# Usuário Admin
 curl -s -X POST http://localhost:8080/admin/realms/mt-realm/users \
     -H "Authorization: Bearer $ADMIN_TOKEN" \
     -H "Content-Type: application/json" \
@@ -381,7 +364,6 @@ curl -s -X POST http://localhost:8080/admin/realms/mt-realm/users \
         "groups": ["UGGOV:Unidade de Gestão de Governança"]
     }'
 
-# Adicionar role admin ao usuário admin
 ADMIN_USER_ID=$(curl -s -X GET "http://localhost:8080/admin/realms/mt-realm/users?username=admin.mti" \
     -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.[0].id')
 
@@ -395,7 +377,6 @@ curl -s -X POST "http://localhost:8080/admin/realms/mt-realm/users/$ADMIN_USER_I
 
 echo "✅ Usuário admin criado"
 
-# Usuário Gerente
 curl -s -X POST http://localhost:8080/admin/realms/mti/users \
     -H "Authorization: Bearer $ADMIN_TOKEN" \
     -H "Content-Type: application/json" \
@@ -423,7 +404,6 @@ curl -s -X POST http://localhost:8080/admin/realms/mti/users \
         "groups": ["UGGOV:Unidade de Gestão de Governança"]
     }'
 
-# Adicionar role gerente
 GERENTE_USER_ID=$(curl -s -X GET "http://localhost:8080/admin/realms/mti/users?username=gerente.mti" \
     -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.[0].id')
 
@@ -437,7 +417,6 @@ curl -s -X POST "http://localhost:8080/admin/realms/mti/users/$GERENTE_USER_ID/r
 
 echo "✅ Usuário gerente criado"
 
-# Usuário Analista
 curl -s -X POST http://localhost:8080/admin/realms/mti/users \
     -H "Authorization: Bearer $ADMIN_TOKEN" \
     -H "Content-Type: application/json" \
@@ -465,7 +444,6 @@ curl -s -X POST http://localhost:8080/admin/realms/mti/users \
         "groups": ["DTIC:Diretoria de Tecnologia da Informação e Comunicação"]
     }'
 
-# Adicionar role analista
 ANALISTA_USER_ID=$(curl -s -X GET "http://localhost:8080/admin/realms/mti/users?username=analista.mti" \
     -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.[0].id')
 
@@ -479,7 +457,6 @@ curl -s -X POST "http://localhost:8080/admin/realms/mti/users/$ANALISTA_USER_ID/
 
 echo "✅ Usuário analista criado"
 
-# Usuário Consultor
 curl -s -X POST http://localhost:8080/admin/realms/mti/users \
     -H "Authorization: Bearer $ADMIN_TOKEN" \
     -H "Content-Type: application/json" \
@@ -507,7 +484,6 @@ curl -s -X POST http://localhost:8080/admin/realms/mti/users \
         "groups": ["UNICRS:Unidade de Conformidade, Riscos e Segurança"]
     }'
 
-# Adicionar role consultor
 CONSULTOR_USER_ID=$(curl -s -X GET "http://localhost:8080/admin/realms/mti/users?username=consultor.mti" \
     -H "Authorization: Bearer $ADMIN_TOKEN" | jq -r '.[0].id')
 
@@ -521,7 +497,6 @@ curl -s -X POST "http://localhost:8080/admin/realms/mti/users/$CONSULTOR_USER_ID
 
 echo "✅ Usuário consultor criado"
 
-# Configurar tema personalizado (opcional)
 echo "🎨 Configurando tema personalizado..."
 curl -s -X PUT http://localhost:8080/admin/realms/mti \
     -H "Authorization: Bearer $ADMIN_TOKEN" \

@@ -1,10 +1,7 @@
 #!/bin/bash
 
-# Script de inicialização que executa migrações e inicia a aplicação
-
 echo "🚀 Iniciando IA-MARKDOWN Backend..."
 
-# Função para aguardar o banco estar pronto
 wait_for_db() {
     echo "⏳ Aguardando banco de dados..."
     while ! python -c "
@@ -54,38 +51,95 @@ else:
 done
 }
 
-# Função para executar migrações
 run_migrations() {
     echo "🔄 Executando migrações Alembic..."
     
-    # Verificar se há múltiplas heads
-    if alembic heads | grep -q "Multiple head revisions"; then
-        echo "⚠️ Detectadas múltiplas heads, aplicando todas..."
-        alembic upgrade heads
-    else
-        echo "✅ Aplicando migrações..."
-        alembic upgrade head
-    fi
+    echo "🧹 Verificando versões do banco..."
+    python -c "
+import asyncio
+import asyncpg
+import os
+from urllib.parse import urlparse
+
+async def fix_alembic_versions():
+    try:
+        db_url = os.getenv('DATABASE_URL')
+        parsed = urlparse(db_url.replace('postgresql+asyncpg://', 'postgresql://'))
+        host = parsed.hostname
+        port = parsed.port or 5432
+        user = parsed.username
+        password = parsed.password
+        database = parsed.path[1:] if parsed.path else 'postgres'
+        
+        conn = await asyncpg.connect(
+            host=host,
+            port=port,
+            user=user,
+            password=password,
+            database=database
+        )
+        
+        # Verificar se há versões conflitantes
+        result = await conn.fetch('SELECT version_num FROM alembic_version')
+        versions = [row['version_num'] for row in result]
+        
+        if 'remove_users_table_001' in versions or len(versions) > 1:
+            print('⚠️ Versões conflitantes detectadas, limpando...')
+            await conn.execute('DELETE FROM alembic_version')
+            await conn.execute(\"INSERT INTO alembic_version (version_num) VALUES ('001_initial_schema')\")
+            print('✅ Versões corrigidas')
+        
+        await conn.close()
+    except Exception as e:
+        print(f'⚠️ Erro ao verificar versões: {e}')
+
+asyncio.run(fix_alembic_versions())
+"
+    
+    echo "📦 Aplicando migrações..."
+    alembic upgrade head
     
     if [ $? -eq 0 ]; then
         echo "✅ Migrações executadas com sucesso"
     else
-        echo "❌ Erro ao executar migrações"
-        exit 1
+        echo "❌ Erro ao executar migrações, tentando criar tabelas diretamente..."
+        python -c "
+import asyncio
+import sys
+import os
+sys.path.append('/app')
+
+async def create_tables_directly():
+    try:
+        from src.core.config import get_settings
+        from sqlalchemy.ext.asyncio import create_async_engine
+        from src.api.models import Base
+        
+        settings = get_settings()
+        engine = create_async_engine(settings.DATABASE_URL)
+        
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        
+        await engine.dispose()
+        print('✅ Tabelas criadas diretamente')
+    except Exception as e:
+        print(f'❌ Erro ao criar tabelas: {e}')
+        sys.exit(1)
+
+asyncio.run(create_tables_directly())
+"
     fi
 }
 
-# Função para criar vetores dos documentos
 create_vectors() {
     echo "📚 Criando vetores dos documentos..."
     
-    # Verificar se a pasta docs existe
     if [ ! -d "/app/docs" ]; then
         echo "⚠️ Pasta docs não encontrada, pulando criação de vetores"
         return 0
     fi
     
-    # Verificar se há arquivos markdown
     markdown_files=$(find /app/docs -name "*.md" | wc -l)
     if [ $markdown_files -eq 0 ]; then
         echo "⚠️ Nenhum arquivo markdown encontrado, pulando criação de vetores"
@@ -94,7 +148,6 @@ create_vectors() {
     
     echo "📄 Encontrados $markdown_files arquivos markdown para processar"
     
-    # Executar criação de vetores
     python -c "
 import sys
 import os
@@ -118,21 +171,16 @@ except Exception as e:
     fi
 }
 
-# Função principal
 main() {
-    # Aguardar banco estar pronto
     wait_for_db
     
-    # Executar migrações
-    run_migrations
+    echo "🔄 Executando setup completo..."
+    /app/scripts/setup.sh
     
-    # Criar vetores dos documentos
     create_vectors
     
-    # Iniciar aplicação
     echo "🚀 Iniciando aplicação..."
     exec "$@"
 }
 
-# Executar função principal com os argumentos passados
 main "$@"

@@ -9,16 +9,19 @@ RUN apt-get update && apt-get install -y \
 
 RUN pip install --no-cache-dir poetry==1.7.1
 RUN poetry config virtualenvs.create false
+RUN poetry config installer.max-workers 1
 
 WORKDIR /app
 
 COPY pyproject.toml poetry.lock ./
 
-RUN poetry install --only=main --no-interaction --no-ansi
+RUN poetry install --only=main --no-interaction --no-ansi || \
+    (sleep 30 && poetry install --only=main --no-interaction --no-ansi)
 
 FROM deps as dev
 
-RUN poetry install --with=dev,test --no-interaction --no-ansi
+RUN poetry install --with=dev,test --no-interaction --no-ansi || \
+    (sleep 30 && poetry install --with=dev,test --no-interaction --no-ansi)
 
 ENV PYTHONPATH=/app
 ENV PYTHONUNBUFFERED=1
@@ -33,11 +36,9 @@ COPY api_config/ /app/api_config/
 
 EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:8000/health/ || exit 1
-
-# Tornar o script executável
+RUN sed -i 's/\r$//' /app/scripts/start.sh /app/scripts/setup.sh
 RUN chmod +x /app/scripts/start.sh
+RUN chmod +x /app/scripts/setup.sh
 
 CMD ["/app/scripts/start.sh", "uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--workers", "1", "--log-level", "warning", "--timeout-keep-alive", "300"]
 
@@ -60,11 +61,12 @@ COPY --chown=appuser:appuser docs/ /app/docs/
 COPY --chown=appuser:appuser scripts/ /app/scripts/
 COPY --chown=appuser:appuser alembic/ /app/alembic/
 COPY --chown=appuser:appuser alembic.ini /app/alembic.ini
-COPY --chown=appuser:appuser config/ /app/config/
-COPY --chown=appuser:appuser docker/backend/start.sh /app/start.sh
+COPY --chown=appuser:appuser api_config/ /app/api_config/
+COPY --chown=appuser:appuser scripts/start.sh /app/start.sh
 
 RUN mkdir -p /app/logs /app/temp && \
     chown -R appuser:appuser /app && \
+    sed -i 's/\r$//' /app/start.sh && \
     chmod +x /app/start.sh
 
 USER appuser
@@ -74,8 +76,5 @@ ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
 
 EXPOSE 8000
-
-HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:8000/health/ || exit 1
 
 CMD ["/app/start.sh", "python", "-m", "uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"] 

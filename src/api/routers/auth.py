@@ -1,17 +1,15 @@
 import time
 from typing import Dict, Optional
-import requests
-import jwt
-from urllib.parse import urljoin
 
-from fastapi import APIRouter, HTTPException, status, Header
+import requests
+from fastapi import APIRouter, Header, HTTPException, status
 from pydantic import BaseModel, Field
 
+from ...core.config import get_settings
 from ...core.simple_auth import verify_jwt_token
 from ..auth_utils import create_api_token
 from ..auth_utils import verify_jwt_token as verify_simple_jwt
 from ..logging_config import get_auth_logger
-from ...core.config import get_settings
 
 logger = get_auth_logger()
 settings = get_settings()
@@ -96,11 +94,9 @@ async def validate_keycloak_token(token: str) -> Optional[dict]:
     try:
         logger.info("🔍 Validando token do Keycloak...")
         
-        # Configurações do Keycloak
         keycloak_url = getattr(settings, 'KEYCLOAK_URL', 'https://hml.login.mt.gov.br/auth')
         keycloak_realm = getattr(settings, 'KEYCLOAK_REALM', 'mt-realm')
         
-        # URL para validar token
         userinfo_url = f"{keycloak_url}/realms/{keycloak_realm}/protocol/openid-connect/userinfo"
         
         headers = {
@@ -134,7 +130,6 @@ async def exchange_keycloak_token(request: KeycloakTokenExchangeRequest):
     try:
         logger.info("🔄 Iniciando troca de token Keycloak por JWT interno...")
         
-        # Validar token do Keycloak
         keycloak_user_info = await validate_keycloak_token(request.keycloak_token)
         
         if not keycloak_user_info:
@@ -144,12 +139,10 @@ async def exchange_keycloak_token(request: KeycloakTokenExchangeRequest):
                 detail="Token do Keycloak inválido ou expirado"
             )
         
-        # Extrair informações do usuário
         username = keycloak_user_info.get('preferred_username', 'user')
         email = keycloak_user_info.get('email', '')
         name = keycloak_user_info.get('name', '')
         
-        # Definir roles (pode ser customizado conforme sua lógica)
         roles = ['user']
         if 'admin' in keycloak_user_info.get('roles', []):
             roles.append('admin')
@@ -161,7 +154,6 @@ async def exchange_keycloak_token(request: KeycloakTokenExchangeRequest):
             'keycloak_info': keycloak_user_info
         }
         
-        # Criar token JWT interno
         logger.info(f"🔑 Criando token JWT interno para usuário: {username}")
         token_data = create_api_token(
             username=username,
@@ -254,7 +246,6 @@ async def validate_hybrid_token(authorization: str = Header(None)):
         token = authorization.split(' ')[1]
         logger.info("🔍 Validando token híbrido...")
         
-        # Primeiro, tentar validar como JWT interno
         jwt_payload = verify_simple_jwt(token)
         if jwt_payload:
             username = jwt_payload.get("username")
@@ -270,7 +261,6 @@ async def validate_hybrid_token(authorization: str = Header(None)):
                 access_granted=True,
             )
         
-        # Se não for JWT interno, tentar validar como token do Keycloak
         keycloak_user_info = await validate_keycloak_token(token)
         if keycloak_user_info:
             username = keycloak_user_info.get('preferred_username', 'user')

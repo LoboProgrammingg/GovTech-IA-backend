@@ -1,21 +1,19 @@
-import json
 from datetime import datetime
-from typing import Dict, List, Optional, Any
-from sqlalchemy import select, update, and_
+from typing import Any, Dict, List, Optional
+
+from sqlalchemy import and_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...api.database import get_db_session
 from ...api.models import (
-    ConversationSession, 
-    ConversationMessage, 
-    ConversationSummary, 
-    ConversationEntity
+    ConversationEntity,
+    ConversationMessage,
+    ConversationSession,
+    ConversationSummary,
 )
+from ..logging_config import get_memory_logger
 from .context_manager import ContextManager
 from .summarization import summarize_history
-from .filters import filter_irrelevant_messages, filter_duplicate_messages, filter_noise_messages
-from .truncation import truncate_history_by_tokens
-from ..logging_config import get_memory_logger
 
 logger = get_memory_logger()
 context_manager = ContextManager()
@@ -46,7 +44,6 @@ class DatabaseMemoryHandler:
                 await db.commit()
                 logger.info(f"✅ Nova sessão criada: {session_id}")
             else:
-                # Atualizar a sessão existente
                 session.last_activity = datetime.utcnow()
                 await db.commit()
             

@@ -54,16 +54,14 @@ def summarize_history(history: ChatMessageHistory, current_context: str = None) 
         llm = ChatGoogleGenerativeAI(
             model="gemini-2.5-flash-preview-04-17", 
             temperature=0, 
-            max_tokens=1000  # Aumentado para mais detalhes
+            max_tokens=1000
         )
         
-        # Formata o histórico de forma estruturada
         formatted_history = []
         for i, msg in enumerate(history.messages):
             role = msg.get('role', 'user').capitalize()
             content = msg.get('content', '')
             
-            # Adiciona informações de contexto se disponíveis
             context_info = ""
             if 'entities' in msg:
                 entities = msg['entities']
@@ -75,10 +73,8 @@ def summarize_history(history: ChatMessageHistory, current_context: str = None) 
         
         full_history = "\n".join(formatted_history)
         
-        # Prepara o contexto atual
         context_text = current_context if current_context else "Nenhum contexto específico disponível"
         
-        # Gera o resumo
         prompt = CHAT_SUMMARIZATION_PROMPT.format(
             history=full_history,
             current_context=context_text
@@ -90,7 +86,6 @@ def summarize_history(history: ChatMessageHistory, current_context: str = None) 
         return summary
         
     except Exception as e:
-        # Fallback: resumo simples se houver erro
         logger.error(f"Erro na sumarização: {e}")
         return _create_simple_summary(history)
 
@@ -102,11 +97,9 @@ def _create_simple_summary(history: ChatMessageHistory) -> str:
     if not messages:
         return "Conversa iniciada."
     
-    # Extrai entidades mencionadas
     entities = set()
     for msg in messages:
         content = msg.get('content', '').upper()
-        # Busca por unidades conhecidas da MTI
         known_units = [
             'UGGOV', 'UGPRO', 'OUVIDORIA', 'UNIJUR', 'ASSCOM', 'UNICRS', 'UNISECI', 
             'DTIC', 'UGSTI', 'UGITI', 'UGSDG', 'UGGDC', 'UGGDI', 'UGARQ', 'DIRC', 
@@ -116,13 +109,11 @@ def _create_simple_summary(history: ChatMessageHistory) -> str:
             if unit in content:
                 entities.add(unit)
         
-        # Busca por diretorias
         known_directorates = ['GADP', 'DTIC', 'DIRC', 'DAFI', 'DIREX']
         for directorate in known_directorates:
             if directorate in content:
                 entities.add(directorate)
     
-    # Conta mensagens
     user_messages = [msg for msg in messages if msg.get('role') == 'user']
     ai_messages = [msg for msg in messages if msg.get('role') == 'assistant']
     

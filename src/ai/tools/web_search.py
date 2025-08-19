@@ -1,10 +1,10 @@
-from dataclasses import dataclass
-from typing import List, Optional, Dict, Any
 import hashlib
-import time
 import re
+import time
+from dataclasses import dataclass
+from typing import List, Optional
+
 import requests
-from urllib.parse import urlparse
 from bs4 import BeautifulSoup
 
 from ..logging_config import get_tools_logger
@@ -37,19 +37,16 @@ def fetch_url_content(url: str, timeout: int = 10) -> Optional[str]:
         
         soup = BeautifulSoup(response.content, 'html.parser')
         
-        # Remove scripts, styles e outros elementos desnecessários
         for script in soup(["script", "style", "nav", "footer", "header"]):
             script.decompose()
         
-        # Extrai texto limpo
         text = soup.get_text()
         
-        # Limpa espaços em branco extras
         lines = (line.strip() for line in text.splitlines())
         chunks = (phrase.strip() for line in lines for phrase in line.split("  "))
         text = ' '.join(chunk for chunk in chunks if chunk)
         
-        return text[:5000]  # Limita a 5000 caracteres
+        return text[:5000]
         
     except Exception as e:
         logger.error(f"❌ Erro ao buscar conteúdo da URL {url}: {e}")
@@ -525,7 +522,6 @@ class WebSearchTool:
         formatted_results = []
         formatted_results.append("### 🔍 **INFORMAÇÕES RELEVANTES DA WEB**\n")
         
-        # LIMITAÇÃO: Máximo 4 resultados para economizar tokens
         limited_results = results[:4]
         
         for i, result in enumerate(limited_results, 1):
@@ -547,7 +543,6 @@ class WebSearchTool:
                 source_icon = "🔗"
                 source_type = "Fonte Complementar"
             
-            # LIMITAÇÃO: Snippet máximo 400 caracteres
             limited_snippet = result.snippet[:400] + "..." if len(result.snippet) > 400 else result.snippet
             
             formatted_results.append(
@@ -605,7 +600,6 @@ def enhance_context_with_web_search(
 
     logger.info(f"🚀 INICIANDO BUSCA WEB - Pergunta: {original_question[:100]}... - Contexto original: {len(original_context)} caracteres")
 
-    # Processa links enviados pelo usuário
     user_link_content = process_user_links(original_question)
     
     tool = WebSearchTool()
@@ -615,7 +609,6 @@ def enhance_context_with_web_search(
         logger.warning("⚠️ Nenhum resultado encontrado na web - mantendo contexto original")
         return original_context
 
-    # Combina resultados da web com links do usuário
     combined_web_content = ""
     
     if web_results:

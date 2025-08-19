@@ -36,11 +36,9 @@ class Settings(BaseSettings):
     vertexai_location: Optional[str] = Field(None, env="VERTEXAI_LOCATION")
     vertexai_credentials: Optional[str] = Field(None, env="VERTEXAI_CREDENTIALS")
 
-    # JWT Configuration
     access_token_secret_key: str = Field("dev-secret-key-change-in-production", env="ACCESS_TOKEN_SECRET_KEY")
     refresh_token_secret_key: str = Field("dev-refresh-secret-key-change-in-production", env="REFRESH_TOKEN_SECRET_KEY")
 
-    # Keycloak Configuration
     keycloak_url: str = Field("https://hml.login.mt.gov.br/auth", env="KEYCLOAK_URL")
     keycloak_realm: str = Field("mt-realm", env="KEYCLOAK_REALM")
     keycloak_client_id: str = Field("sistema-mti-govtech-ia", env="KEYCLOAK_CLIENT_ID")

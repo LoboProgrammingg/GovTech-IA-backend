@@ -1,6 +1,7 @@
-import jwt
 from datetime import datetime, timedelta
 from typing import Any, Dict, Optional
+
+import jwt
 from fastapi import Depends, HTTPException, Request, status
 
 from .config import get_settings
@@ -10,12 +11,10 @@ logger = get_security_logger()
 
 settings = get_settings()
 
-# Configuração JWT
 JWT_SECRET = getattr(settings, "access_token_secret_key", "dev-secret-key-change-in-production")
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24
 
-# Cache de tokens válidos
 valid_tokens_cache: Dict[str, dict] = {}
 
 
@@ -73,21 +72,17 @@ def verify_jwt_token(token: str) -> Optional[Dict[str, Any]]:
 def verify_keycloak_token(token: str) -> Optional[Dict[str, Any]]:
     """Verifica um token do Keycloak (MT Login)."""
     try:
-        # Decodificar token sem verificar assinatura (para obter payload)
         payload = jwt.decode(token, options={"verify_signature": False})
         
-        # Verificar se é um token do Keycloak
         if "iss" not in payload or "preferred_username" not in payload:
             logger.warning("❌ Token não parece ser do Keycloak")
             return None
             
-        # Verificar expiração
         if "exp" in payload:
             if datetime.utcnow() > datetime.fromtimestamp(payload["exp"]):
                 logger.warning("❌ Token do Keycloak expirado")
                 return None
         
-        # Extrair informações do usuário
         user_info = {
             "username": payload.get("preferred_username"),
             "email": payload.get("email"),
@@ -120,13 +115,11 @@ def get_current_user(request: Request) -> Dict[str, Any]:
 
     token = auth_header.split()[1]
     
-    # Tentar validar como JWT simples primeiro
     payload = verify_jwt_token(token)
     if payload:
         logger.info(f"👤 Usuário autenticado (JWT): {payload.get('username')}")
         return payload
     
-    # Tentar validar como token do Keycloak
     keycloak_payload = verify_keycloak_token(token)
     if keycloak_payload:
         logger.info(f"👤 Usuário autenticado (Keycloak): {keycloak_payload.get('username')}")

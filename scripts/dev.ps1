@@ -75,9 +75,9 @@ function Show-Help {
     Write-Host "  - src/ (codigo principal)" -ForegroundColor Gray
     Write-Host "  - tests/ (testes)" -ForegroundColor Gray
     Write-Host "  - scripts/ (scripts)" -ForegroundColor Gray
-    Write-Host '  - docker/backend/ (PostgreSQL + Keycloak + API)' -ForegroundColor Gray
-    Write-Host "  - docker/frontend/ (React + Vite)" -ForegroundColor Gray
-    Write-Host "  - frontend/ (codigo React)" -ForegroundColor Gray
+    Write-Host '  - docker-compose.yml (PostgreSQL + Keycloak + API)' -ForegroundColor Gray
+    Write-Host "  - ../frontend/ (React + Vite)" -ForegroundColor Gray
+    Write-Host "  - api_config/ (configuracoes)" -ForegroundColor Gray
     Write-Host ""
     
     Write-Host "🌐 URLs DOS SERVICOS:" -ForegroundColor Cyan
@@ -111,16 +111,25 @@ switch ($Command.ToLower()) {
     }
     "test" {
         Write-Host "Executando testes..." -ForegroundColor Blue
+        Write-Host "Instalando dependências de desenvolvimento..." -ForegroundColor Yellow
+        poetry install --with dev,test
+        Write-Host "Executando testes..." -ForegroundColor Yellow
         Invoke-PoetryCommand "pytest"
         Write-Host "Testes concluídos!" -ForegroundColor Green
     }
     "test-cov" {
         Write-Host "Executando testes com coverage..." -ForegroundColor Blue
+        Write-Host "Instalando dependências de desenvolvimento..." -ForegroundColor Yellow
+        poetry install --with dev,test
+        Write-Host "Executando testes com coverage..." -ForegroundColor Yellow
         Invoke-PoetryCommand "pytest --cov=src --cov-report=html --cov-report=term-missing"
         Write-Host "Testes com coverage concluídos!" -ForegroundColor Green
     }
     "lint" {
         Write-Host "Executando linting..." -ForegroundColor Blue
+        Write-Host "Instalando dependências de desenvolvimento..." -ForegroundColor Yellow
+        poetry install --with dev,test
+        Write-Host "Executando linting..." -ForegroundColor Yellow
         poetry run autoflake --remove-all-unused-imports --remove-unused-variables --in-place --recursive src/ tests/ scripts/
         poetry run black src/ tests/ scripts/
         poetry run isort src/ tests/ scripts/
@@ -136,11 +145,17 @@ switch ($Command.ToLower()) {
     }
     "type-check" {
         Write-Host "Executando type checking..." -ForegroundColor Blue
+        Write-Host "Instalando dependências de desenvolvimento..." -ForegroundColor Yellow
+        poetry install --with dev,test
+        Write-Host "Executando type checking..." -ForegroundColor Yellow
         Invoke-PoetryCommand "mypy ."
         Write-Host "Type checking concluído!" -ForegroundColor Green
     }
     "format" {
         Write-Host "Formatando código..." -ForegroundColor Blue
+        Write-Host "Instalando dependências de desenvolvimento..." -ForegroundColor Yellow
+        poetry install --with dev,test
+        Write-Host "Executando formatação..." -ForegroundColor Yellow
         poetry run autoflake --remove-all-unused-imports --remove-unused-variables --in-place --recursive src/ tests/ scripts/
         poetry run black src/ tests/ scripts/
         poetry run isort src/ tests/ scripts/
@@ -148,6 +163,9 @@ switch ($Command.ToLower()) {
     }
     "autoflake" {
         Write-Host "Removendo imports não utilizados..." -ForegroundColor Blue
+        Write-Host "Instalando dependências de desenvolvimento..." -ForegroundColor Yellow
+        poetry install --with dev,test
+        Write-Host "Executando autoflake..." -ForegroundColor Yellow
         poetry run autoflake --remove-all-unused-imports --remove-unused-variables --in-place --recursive src/ tests/ scripts/
         Write-Host "Imports não utilizados removidos!" -ForegroundColor Green
     }
@@ -212,14 +230,12 @@ switch ($Command.ToLower()) {
     }
     "docker-build" {
         Write-Host "Construindo imagem Docker para produção..." -ForegroundColor Blue
-        docker build -f docker/Dockerfile -t ia-markdown:prod .
+        docker build -f Dockerfile -t ia-markdown:prod .
         Write-Host "Imagem Docker de produção construída!" -ForegroundColor Green
     }
     "docker-backend-up" {
         Write-Host "Iniciando backend (PostgreSQL + Keycloak + API)..." -ForegroundColor Blue
-        Set-Location docker/backend
         docker-compose up -d
-        Set-Location ../..
         Write-Host "Backend iniciado!" -ForegroundColor Green
         Write-Host "API: http://localhost:8000" -ForegroundColor Cyan
         Write-Host "Keycloak: http://localhost:8080" -ForegroundColor Cyan
@@ -227,47 +243,42 @@ switch ($Command.ToLower()) {
     }
     "docker-backend-down" {
         Write-Host "Parando backend..." -ForegroundColor Blue
-        Set-Location docker/backend
         docker-compose down
-        Set-Location ../..
         Write-Host "Backend parado!" -ForegroundColor Green
     }
     "docker-frontend-up" {
         Write-Host "Iniciando frontend..." -ForegroundColor Blue
-        Set-Location docker/frontend
+        Set-Location ../frontend
         docker-compose up -d
-        Set-Location ../..
+        Set-Location ../backend
         Write-Host "Frontend iniciado!" -ForegroundColor Green
         Write-Host "Frontend: http://localhost:3000" -ForegroundColor Cyan
     }
     "docker-frontend-down" {
         Write-Host "Parando frontend..." -ForegroundColor Blue
-        Set-Location docker/frontend
+        Set-Location ../frontend
         docker-compose down
-        Set-Location ../..
+        Set-Location ../backend
         Write-Host "Frontend parado!" -ForegroundColor Green
     }
     "docker-all-up" {
         Write-Host "Iniciando todos os serviços..." -ForegroundColor Blue
         Write-Host "Iniciando backend..." -ForegroundColor Yellow
-        Set-Location docker/backend
         docker-compose up -d
-        Set-Location ../..
         Write-Host "Iniciando frontend..." -ForegroundColor Yellow
-        Set-Location docker/frontend
+        Set-Location ../frontend
         docker-compose up -d
-        Set-Location ../..
+        Set-Location ../backend
         Write-Host "Todos os serviços iniciados!" -ForegroundColor Green
         Write-Host "Frontend: http://localhost:3000" -ForegroundColor Cyan
         Write-Host "API: http://localhost:8000" -ForegroundColor Cyan
     }
     "docker-all-down" {
         Write-Host "Parando todos os serviços..." -ForegroundColor Blue
-        Set-Location docker/backend
         docker-compose down
         Set-Location ../frontend
         docker-compose down
-        Set-Location ../..
+        Set-Location ../backend
         Write-Host "Todos os serviços parados!" -ForegroundColor Green
     }
     "update-deps" {

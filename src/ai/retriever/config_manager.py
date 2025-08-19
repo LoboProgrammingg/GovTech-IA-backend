@@ -8,7 +8,6 @@ from .section import Section
 
 logger = get_retriever_logger()
 
-# Usar caminho absoluto baseado no diretório raiz do projeto
 PROJECT_ROOT = os.path.dirname(
     os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 )

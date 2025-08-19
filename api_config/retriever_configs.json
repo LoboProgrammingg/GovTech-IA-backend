@@ -50,7 +50,7 @@
     },
     "PADROES": {
         "search_type": "mmr",
-        "k": 11,
+        "k": 6,
         "fetch_k": 11,
         "rerank_top_n": 2,
         "use_reranker": true

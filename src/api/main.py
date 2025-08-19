@@ -14,7 +14,6 @@ from .routers import (
     chat,
     configs,
     documents,
-    health,
     pipeline_configs,
     prompts,
     simple_auth,
@@ -85,7 +84,6 @@ def create_app() -> FastAPI:
     app.include_router(simple_auth.router, prefix="/api/v1")
     app.include_router(chat.router, prefix="/api/v1")
     app.include_router(documents.router, prefix="/api/v1")
-    app.include_router(health.router, prefix="/api/v1")
     app.include_router(system.router, prefix="/api/v1")
     app.include_router(tools.router, prefix="/api/v1")
     app.include_router(configs.router, prefix="/api/v1")
@@ -117,9 +115,7 @@ def create_app() -> FastAPI:
         }
 
         for path in openapi_schema["paths"]:
-            if not path.startswith("/api/v1/auth") and not path.startswith(
-                "/api/v1/health"
-            ):
+            if not path.startswith("/api/v1/auth"):
                 for method in openapi_schema["paths"][path]:
                     if method.lower() in ["get", "post", "put", "delete", "patch"]:
                         if "security" not in openapi_schema["paths"][path][method]:
@@ -151,11 +147,9 @@ def create_app() -> FastAPI:
 
         token = auth_header.split()[1]
 
-        # Importar funções de validação híbrida
-        from .routers.auth import validate_keycloak_token, get_user_info_from_token, is_token_valid
         from .auth_utils import verify_jwt_token as verify_simple_jwt
+        from .routers.auth import validate_keycloak_token
 
-        # Tentar validar como JWT interno primeiro
         jwt_payload = verify_simple_jwt(token)
         if jwt_payload:
             logger.info(f"✅ Token JWT interno válido para usuário: {jwt_payload.get('username')}")
@@ -167,7 +161,6 @@ def create_app() -> FastAPI:
                 "token_preview": token[:20] + "...",
             }
 
-        # Se não for JWT interno, tentar validar como token do Keycloak
         try:
             keycloak_user_info = await validate_keycloak_token(token)
             if keycloak_user_info:
@@ -182,7 +175,6 @@ def create_app() -> FastAPI:
         except Exception as e:
             logger.error(f"❌ Erro ao validar token do Keycloak: {e}")
 
-        # Se chegou aqui, o token é inválido
         logger.error("❌ Token inválido (nem JWT nem Keycloak)")
         return {
             "status": "error",
