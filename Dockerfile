@@ -23,7 +23,7 @@ RUN poetry install --only=main --no-interaction --no-ansi
 COPY src/ ./src/
 COPY alembic/ ./alembic/
 COPY alembic.ini ./
-COPY api_config/ ./api_config/
+COPY config/ai/ ./config/ai/
 COPY docs/ ./docs/
 COPY scripts/ ./scripts/
 COPY .env ./.env

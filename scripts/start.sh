@@ -29,10 +29,6 @@ async def check_db():
             print('DATABASE_URL não configurada')
             return False
 
-        # Imprimir a URL para debug (sem mostrar a senha completa)
-        masked_url = db_url.replace(db_url.split('://')[1].split('@')[0].split(':')[1], '***')
-        print(f'🔗 Tentando conectar com: {masked_url}')
-
         # Extrair parâmetros da URL
         parsed = urlparse(db_url.replace('postgresql+asyncpg://', 'postgresql://'))
         host = parsed.hostname
@@ -40,12 +36,6 @@ async def check_db():
         user = parsed.username
         password = parsed.password
         database = parsed.path[1:] if parsed.path else 'postgres'
-
-        print(f'📋 Parâmetros de conexão:')
-        print(f'   Host: {host}')
-        print(f'   Porta: {port}')
-        print(f'   Usuário: {user}')
-        print(f'   Database: {database}')
 
         conn = await asyncpg.connect(
             host=host,
