@@ -10,7 +10,7 @@ spec:
   - name: http
     protocol: "TCP"
     port: 80
-    targetPort: 8080
+    targetPort: 8000
   selector:
     app: ia-markdown-api
   type: "ClusterIP"
