@@ -70,4 +70,56 @@ CREATE INDEX IF NOT EXISTS idx_conversation_entities_session_id ON conversation_
 CREATE INDEX IF NOT EXISTS idx_conversation_entities_entity_name ON conversation_entities(entity_name);
 CREATE INDEX IF NOT EXISTS idx_conversation_entities_entity_type ON conversation_entities(entity_type);
 
-SELECT 'Database initialized successfully with pgvector extension and conversation tables' as status; 
+-- Criar tabela pipeline_configs
+CREATE TABLE IF NOT EXISTS pipeline_configs (
+    id SERIAL PRIMARY KEY,
+    pipeline_type VARCHAR(100) NOT NULL UNIQUE,
+    model VARCHAR(100) NOT NULL,
+    temperature INTEGER NOT NULL,
+    max_output_tokens INTEGER NOT NULL,
+    thinking_budget INTEGER NOT NULL,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+    updated_at TIMESTAMP WITH TIME ZONE,
+    created_by VARCHAR(100),
+    updated_by VARCHAR(100)
+);
+
+-- Criar índices para pipeline_configs
+CREATE INDEX IF NOT EXISTS ix_pipeline_configs_id ON pipeline_configs (id);
+CREATE INDEX IF NOT EXISTS ix_pipeline_configs_pipeline_type ON pipeline_configs (pipeline_type);
+
+-- Inserir configuração padrão do pipeline
+INSERT INTO pipeline_configs (
+    pipeline_type, model, temperature, max_output_tokens, 
+    thinking_budget, is_active, created_by
+) VALUES (
+    'multi_vectorstore', 'gemini-2.5-pro', 20, 65536, 
+    2000, true, 'system'
+) ON CONFLICT (pipeline_type) DO NOTHING;
+
+-- Criar tabela prompt_configs
+CREATE TABLE IF NOT EXISTS prompt_configs (
+    id SERIAL PRIMARY KEY,
+    prompt_type VARCHAR(100) NOT NULL UNIQUE,
+    prompt_template TEXT NOT NULL,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now(),
+    updated_at TIMESTAMP WITH TIME ZONE,
+    created_by VARCHAR(100),
+    updated_by VARCHAR(100)
+);
+
+-- Criar índices para prompt_configs
+CREATE INDEX IF NOT EXISTS ix_prompt_configs_id ON prompt_configs (id);
+CREATE INDEX IF NOT EXISTS ix_prompt_configs_prompt_type ON prompt_configs (prompt_type);
+
+-- Inserir configuração padrão de prompt
+INSERT INTO prompt_configs (
+    prompt_type, prompt_template, is_active, created_by
+) VALUES (
+    'default', 'Você é um assistente útil. Responda de forma clara e concisa.', 
+    true, 'system'
+) ON CONFLICT (prompt_type) DO NOTHING;
+
+SELECT 'Database initialized successfully with pgvector extension, conversation tables, and pipeline configurations' as status; 
