@@ -10,7 +10,7 @@ metadata:
     acme.cert-manager.io/http01-edit-in-place: "true"
 spec:
   rules:
-  - host: ia-markdown-api.app.interno.mti
+  - host: back-govtech-ia.mti.mt.gov.br
     http:
       paths:
       - path: /
