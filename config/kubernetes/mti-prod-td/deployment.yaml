@@ -30,7 +30,15 @@ spec:
                 name: ia-markdown-api-cfg
           livenessProbe:
             httpGet:
-              path: /api/v1/health
+              path: /api/v1/
               port: 8000
             initialDelaySeconds: 600
             periodSeconds: 100
+          readinessProbe:
+            httpGet:
+              path: /api/v1/          
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
