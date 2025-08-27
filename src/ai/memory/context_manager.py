@@ -1,14 +1,17 @@
 import re
-from typing import Dict, List, Optional, Set, Tuple
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Dict, List, Optional
 
 from ..logging_config import get_memory_logger
 from .mti_entities import (
-    MTI_UNITS, MTI_DIRECTORATES, MTI_RISK_CATEGORIES, 
-    MTI_INITIATIVE_TYPES, MTI_SYSTEMS, MTI_PROCESSES,
-    MTI_STRATEGIC_OBJECTIVES, MTI_PERSPECTIVES,
-    UNIT_DIRECTORATE_MAPPING, MTI_KEYWORDS
+    MTI_DIRECTORATES,
+    MTI_INITIATIVE_TYPES,
+    MTI_PROCESSES,
+    MTI_RISK_CATEGORIES,
+    MTI_SYSTEMS,
+    MTI_UNITS,
+    UNIT_DIRECTORATE_MAPPING,
 )
 
 logger = get_memory_logger()
@@ -390,7 +393,6 @@ INSTRUÇÕES DE CONTEXTO:
     def update_context(self, message: Dict):
         """Atualiza contexto com nova mensagem."""
         # Já é chamado em process_message, mas pode ser usado para atualizações adicionais
-        pass
 
     def update_summary(self, summary: str):
         """Atualiza o resumo da conversa."""

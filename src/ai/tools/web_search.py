@@ -1,10 +1,10 @@
-from dataclasses import dataclass
-from typing import List, Optional, Dict, Any
 import hashlib
-import time
 import re
+import time
+from dataclasses import dataclass
+from typing import List, Optional
+
 import requests
-from urllib.parse import urlparse
 from bs4 import BeautifulSoup
 
 from ..logging_config import get_tools_logger

@@ -29,7 +29,8 @@ def safe_invoke(retriever, question):
             if len(result) > 0:
                 logger.debug(f"✅ Primeiro documento: {result[0].page_content[:100]}...")
             else:
-                logger.warning(f"⚠️ Retriever retornou lista vazia")
+                # Não gera warning para retriever vazio - isso é esperado para collections vazias
+                logger.debug(f"ℹ️ Retriever retornou lista vazia (collection pode estar vazia)")
         else:
             logger.debug(f"✅ Retriever retornou: {type(result)}")
 

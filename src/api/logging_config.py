@@ -71,12 +71,17 @@ def setup_logger(
 
 
 def get_api_logger(module_name: str) -> logging.Logger:
+    import os
+
+    # Desabilitar file output em ambiente Docker por padrão
+    file_output = os.getenv("ENABLE_FILE_LOGGING", "false").lower() == "true"
     log_path = getattr(settings, "log_path", "logs")
+    
     return setup_logger(
         f"api.{module_name}",
-        log_file=Path(f"{log_path}/api_main.log"),
+        log_file=Path(f"{log_path}/api_main.log") if file_output else None,
         console_output=True,
-        file_output=True,
+        file_output=file_output,
     )
 
 

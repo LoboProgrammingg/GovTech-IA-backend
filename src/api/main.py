@@ -152,8 +152,8 @@ def create_app() -> FastAPI:
         token = auth_header.split()[1]
 
         # Importar funções de validação híbrida
-        from .routers.auth import validate_keycloak_token, get_user_info_from_token, is_token_valid
         from .auth_utils import verify_jwt_token as verify_simple_jwt
+        from .routers.auth import validate_keycloak_token
 
         # Tentar validar como JWT interno primeiro
         jwt_payload = verify_simple_jwt(token)

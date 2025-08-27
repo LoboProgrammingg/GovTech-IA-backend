@@ -56,9 +56,37 @@ def get_collection_name(name: str) -> str:
     return f"collection_{name}"
 
 
-def create_vectorstore(chunks: List[Document], collection_name: str):
+def collection_exists(collection_name: str) -> bool:
+    """Verifica se um collection já existe no banco de dados."""
+    try:
+        connection_string = get_connection_string()
+        db = PGVector(
+            collection_name=collection_name,
+            connection_string=connection_string,
+            embedding_function=embeddings,
+        )
+        
+        try:
+            db.similarity_search("test", k=1)
+            return True
+        except Exception:
+            return False
+    except Exception as e:
+        logger.warning(
+            f"⚠️ Erro ao verificar se collection '{collection_name}' existe: {e}"
+        )
+        return False
+
+
+def create_vectorstore(chunks: List[Document], collection_name: str) -> str:
     if not embeddings:
         raise RuntimeError("O modelo de embedding não foi carregado.")
+
+    if collection_exists(collection_name):
+        logger.info(
+            f"🔄 Collection '{collection_name}' já existe. Pulando criação..."
+        )
+        return "skipped"
 
     logger.info(f"🗄️ Criando vectorstore PostgreSQL com {len(chunks)} chunks...")
     connection_string = get_connection_string()
@@ -93,11 +121,59 @@ def create_vectorstore(chunks: List[Document], collection_name: str):
             embedding=embeddings,
             collection_name=collection_name,
             connection_string=connection_string,
-            pre_delete_collection=True,
+            pre_delete_collection=False,
         )
         logger.info(f"✅ Vectorstore salvo no PostgreSQL: {collection_name}")
+        return "created"
     except Exception as e:
         logger.error(f"❌ Erro ao criar vectorstore: {e}")
+        raise
+
+
+def force_create_vectorstore(chunks: List[Document], collection_name: str) -> str:
+    """Força a criação de um vectorstore, mesmo se já existir."""
+    if not embeddings:
+        raise RuntimeError("O modelo de embedding não foi carregado.")
+
+    logger.info(f"🗄️ Forçando criação do vectorstore PostgreSQL com {len(chunks)} chunks...")
+    connection_string = get_connection_string()
+
+    cleaned_chunks = []
+    for i, chunk in enumerate(chunks):
+        try:
+            if hasattr(chunk, "page_content"):
+                content = chunk.page_content
+                if isinstance(content, bytes):
+                    content = content.decode("utf-8", errors="replace")
+                elif isinstance(content, str):
+                    content = content.encode("utf-8", errors="replace").decode("utf-8")
+
+                cleaned_chunk = Document(page_content=content, metadata=chunk.metadata)
+                cleaned_chunks.append(cleaned_chunk)
+            else:
+                logger.warning(f"⚠️ Chunk {i} não tem page_content, pulando...")
+        except Exception as e:
+            logger.error(f"❌ Erro ao processar chunk {i}: {e}")
+            continue
+
+    if not cleaned_chunks:
+        logger.error("❌ Nenhum chunk válido encontrado após limpeza")
+        raise ValueError("Nenhum chunk válido para criar vectorstore")
+
+    logger.info(f"✅ {len(cleaned_chunks)} chunks limpos e prontos para inserção")
+
+    try:
+        db = PGVector.from_documents(
+            documents=cleaned_chunks,
+            embedding=embeddings,
+            collection_name=collection_name,
+            connection_string=connection_string,
+            pre_delete_collection=True,  # Força a recriação
+        )
+        logger.info(f"✅ Vectorstore recriado no PostgreSQL: {collection_name}")
+        return "created"
+    except Exception as e:
+        logger.error(f"❌ Erro ao recriar vectorstore: {e}")
         raise
 
 
@@ -177,22 +253,33 @@ def get_diagnostico_imgg_vectorstore():
 
 
 def list_available_vectorstores() -> List[str]:
+    """Lista os vectorstores disponíveis baseado nos arquivos de documentação."""
     try:
-        connection_string = get_connection_string()
-        db = PGVector(
-            collection_name="temp",
-            connection_string=connection_string,
-            embedding_function=embeddings,
-        )
-
-        collections = db.get_collections()
-        available_collections = [
-            col.name.replace("collection_", "")
-            for col in collections
-            if col.name.startswith("collection_")
+        known_collections = [
+            "iniciativas",
+            "regimento_interno", 
+            "indicadores",
+            "oms_unidade",
+            "riscos",
+            "pta_descricao",
+            "padroes",
+            "colaborador_unidade",
+            "estatuto_social",
+            "iesgo",
+            "imgg",
+            "estrutura_processos",
+            "diagnostico_iesgo",
+            "diagnostico_imgg"
         ]
-        logger.info(f"✅ Vectorstores disponíveis: {len(available_collections)}")
-        return available_collections
+        
+        existing_collections = []
+        for collection in known_collections:
+            collection_name = f"collection_{collection}"
+            if collection_exists(collection_name):
+                existing_collections.append(collection)
+        
+        logger.info(f"✅ Vectorstores disponíveis: {len(existing_collections)}")
+        return existing_collections
     except Exception as e:
         logger.error(f"❌ Erro ao listar vectorstores: {e}")
         return []
