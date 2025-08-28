@@ -764,8 +764,17 @@ Para relatórios de unidade, usar EXATAMENTE:
 21. **Destacar informações importantes** com **negrito** (processado corretamente)
 22. **Usar itálico** com *texto* (processado corretamente)
 23. **Incluir links** com [Texto](URL) (processado corretamente)
-24. **Usar emojis** para categorização visual
-25. **SEMPRE usar Markdown** - nunca texto simples
+24. **SEMPRE usar Markdown** - nunca texto simples
+25. **Estruturar respostas** com hierarquia clara de cabeçalhos
+26. **Usar separadores** `---` entre seções principais
+27. **Incluir listas** para enumerar itens
+28. **Usar tabelas** para dados estruturados
+29. **Garantir legibilidade** com espaçamento adequado
+30. **SEMPRE usar quebras de linha** entre seções e parágrafos
+31. **NUNCA retornar texto corrido** - sempre estruturar com cabeçalhos e listas
+32. **Usar espaçamento adequado** entre elementos (linhas em branco)
+33. **Estruturar hierarquicamente** com H1, H2, H3, H4
+34. **Separar seções** com `---` para melhor legibilidade
 </output_instructions>
 """
 
@@ -836,7 +845,6 @@ prompt_template_json = ChatPromptTemplate.from_messages(
 
 #### Elementos Visuais (OBRIGATÓRIO)
 - **Separadores:** `---` entre seções principais
-- **Emojis:** Use para categorização visual (📊, 💡, ⚠️, etc.)
 
 ### 🔍 ESTRATÉGIA DE BUSCA ESPECÍFICA:
 

@@ -45,10 +45,23 @@ def create_optimized_retriever(
     try:
         vectorstore = vectorstore_getter()
         if vectorstore is None:
-            logger.error(
-                f"❌ Falha ao obter vectorstore para {vectorstore_getter.__name__}. O retriever pode não funcionar."
+            logger.warning(
+                f"⚠️ Vectorstore retornou None para {vectorstore_getter.__name__}. Collection pode não existir ou estar vazia."
             )
-            return None
+            return create_empty_retriever()
+        
+        try:
+            test_docs = vectorstore.similarity_search("test", k=1)
+            if not test_docs:
+                logger.warning(
+                    f"⚠️ Vectorstore {vectorstore_getter.__name__} não tem documentos. Retornando retriever vazio."
+                )
+                return create_empty_retriever()
+        except Exception as e:
+            logger.warning(
+                f"⚠️ Erro ao testar vectorstore {vectorstore_getter.__name__}: {e}. Retornando retriever vazio."
+            )
+            return create_empty_retriever()
 
         base_retriever = vectorstore.as_retriever(
             search_type=search_type,
@@ -65,7 +78,23 @@ def create_optimized_retriever(
         return base_retriever
     except Exception as e:
         logger.error(f"❌ Erro ao criar retriever para {vectorstore_getter}: {e}")
-        return None
+        return create_empty_retriever()
+
+
+def create_empty_retriever():
+    """
+    Cria um retriever que sempre retorna uma lista vazia.
+    Isso evita erros quando um vectorstore não existe ou está vazio.
+    """
+    class EmptyRetriever:
+        def invoke(self, query):
+            logger.debug(f"EmptyRetriever: retornando lista vazia para query: {query[:50]}...")
+            return []
+        
+        def get_relevant_documents(self, query):
+            return self.invoke(query)
+    
+    return EmptyRetriever()
 
 
 def create_retriever(

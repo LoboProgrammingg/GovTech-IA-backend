@@ -17,7 +17,7 @@ CONFIG_FILE_PATH = os.path.join(
 DEFAULT_PIPELINE_CONFIGS = {
     "multi_vectorstore": {
         "model": "gemini-2.5-pro",
-        "temperature": 0.2,
+        "temperature": 0.3,
         "max_output_tokens": 65536,
         "thinking_budget": 2000,
     },
