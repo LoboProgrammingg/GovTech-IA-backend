@@ -7,16 +7,25 @@ metadata:
     # use the shared ingress-nginx
     kubernetes.io/ingress.class: nginx
     kubernetes.io/ingress.global-static-ip-name: endpoints-ip
+    # Redireciona todo HTTP para HTTPS
+    ingress.kubernetes.io/ssl-redirect: 'true'
+    # Issuer do Cert-Manager
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    # Validação HTTP-01 editando o Ingress existente
     acme.cert-manager.io/http01-edit-in-place: "true"
 spec:
+  tls:
+    - hosts: 
+      - back-govtech-ia.mti.mt.gov.br
+      secretName: ia-markdown-api-tls  
   rules:
-  - host: back-govtech-ia.mti.mt.gov.br
-    http:
-      paths:
-      - path: /
-        pathType: Prefix
-        backend:
-          service:
-            name: ia-markdown-api-service
-            port:
-              number: 80
+    - host: back-govtech-ia.mti.mt.gov.br
+      http:
+        paths:
+        - path: /
+          pathType: Prefix
+          backend:
+            service:
+              name: ia-markdown-api-service
+              port:
+                number: 80
