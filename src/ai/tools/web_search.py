@@ -273,9 +273,9 @@ class WebSearchTool:
         
         mti_keywords = [
             "mti", "mato-grossense", "tecnologia", "informação", "governo", "público",
-            "uggov", "dtic", "drc", "unijur", "unicrs", "ugpro", "ouvidoria", "asscom",
-            "unisici", "ugsti", "ugiti", "ugsdg", "uggdc", "uggdi", "ugarq", "dirc",
-            "ugven", "ugepv", "ugenp", "ugoff", "ugadm", "ugpes", "ugaco"
+            "conselhos", "dtic", "dirc", "gadp", "dafi", "lgpd", "transparencia", "organizacional",
+            "diretores", "orgão público", "gestão", "governança", "pta", "padrões", "riscos", "iniciativas",
+            "indicadores", "objetivos estratégicos", "dados", "serviços", "estrutura organizacional", "unidades", "estrutura de governança", "servicenow"
         ]
         
         governance_keywords = [
