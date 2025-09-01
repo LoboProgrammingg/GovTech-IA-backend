@@ -76,7 +76,7 @@ COPY alembic.ini ./
 COPY config/ai/ ./config/ai/
 COPY docs/ ./docs/
 COPY scripts/ ./scripts/
-COPY .env ./.env
+#COPY .env ./.env
 
 # Tornar script executável
 RUN chmod +x /app/scripts/start.sh
