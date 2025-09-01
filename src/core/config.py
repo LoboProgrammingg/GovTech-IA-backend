@@ -13,7 +13,7 @@ _ = load_dotenv(find_dotenv())
 
 
 class Settings(BaseSettings):
-    app_name: str = Field("IA-MARKDOWN API", env="APP_NAME")
+    app_name: str = Field("GOVTECH-IA API", env="APP_NAME")
     app_version: str = Field("1.0.0", env="APP_VERSION")
     environment: str = Field("development", env="ENVIRONMENT")
     debug: bool = Field(False, env="DEBUG")
