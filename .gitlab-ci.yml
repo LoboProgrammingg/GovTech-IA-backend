@@ -27,7 +27,7 @@ build-docker-production:
   extends: .docker-build-template
   only:
     - main
-    - tags
+    - hmg
     - versao-final-deploy
 
 # ===============================
@@ -43,7 +43,7 @@ deploy-production:
     url: https://ia-api.mti.mt.gov.br
   when: manual
   only:
-    - tags
     - main
+    - hmg
     - versao-final-deploy
 
