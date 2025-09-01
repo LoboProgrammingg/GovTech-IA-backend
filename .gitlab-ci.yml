@@ -28,7 +28,6 @@ build-docker-hmg:
   environment:
     name: homolog
   only:
-    - main
     - homolog
 
 # ===============================
@@ -43,7 +42,6 @@ build-docker-production:
     name: production
   only:
     - main
-    - homolog
 
 # ===============================
 # STAGE: DEPLOY - HMG
@@ -58,7 +56,6 @@ deploy-hmg:
     url: https://back-govtech-ia-hmg.app.interno.mti
   when: manual
   only:
-    - main
     - homolog
 
 # ===============================
@@ -75,4 +72,4 @@ deploy-production:
   when: manual
   only:
     - main
-    - homolog
+
