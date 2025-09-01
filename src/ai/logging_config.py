@@ -95,15 +95,20 @@ def get_ai_logger(module_name: str) -> logging.Logger:
     Returns:
         Logger configurado
     """
+    import os
+
+    # Desabilitar file output em ambiente Docker por padrão
+    file_output = os.getenv("ENABLE_FILE_LOGGING", "false").lower() == "true"
+    
     log_dir = Path("logs")
     log_file = log_dir / f"ai_{module_name.replace('.', '_')}.log"
 
     return setup_logger(
         name=f"ai.{module_name}",
         level=logging.INFO,
-        log_file=log_file,
+        log_file=log_file if file_output else None,
         console_output=True,
-        file_output=True,
+        file_output=file_output,
     )
 
 

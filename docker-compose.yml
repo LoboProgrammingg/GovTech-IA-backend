@@ -83,7 +83,6 @@ services:
     build:
       context: .
       dockerfile: ./Dockerfile
-      target: dev
     container_name: ia_api_backend
     restart: unless-stopped
     ports:

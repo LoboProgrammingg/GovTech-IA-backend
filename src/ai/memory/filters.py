@@ -1,4 +1,5 @@
 from langchain_community.chat_message_histories import ChatMessageHistory
+
 from ..logging_config import get_memory_logger
 
 logger = get_memory_logger()
@@ -22,7 +23,6 @@ def filter_irrelevant_messages(history: ChatMessageHistory):
             # Verifica se contém entidades importantes
             if _contains_important_entities(content):
                 filtered_messages.append(message)
-                pass
             else:
                 continue
         

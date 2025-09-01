@@ -1,17 +1,15 @@
 import time
 from typing import Dict, Optional
-import requests
-import jwt
-from urllib.parse import urljoin
 
-from fastapi import APIRouter, HTTPException, status, Header
+import requests
+from fastapi import APIRouter, Header, HTTPException, status
 from pydantic import BaseModel, Field
 
+from ...core.config import get_settings
 from ...core.simple_auth import verify_jwt_token
 from ..auth_utils import create_api_token
 from ..auth_utils import verify_jwt_token as verify_simple_jwt
 from ..logging_config import get_auth_logger
-from ...core.config import get_settings
 
 logger = get_auth_logger()
 settings = get_settings()

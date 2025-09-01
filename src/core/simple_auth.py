@@ -1,6 +1,7 @@
-import jwt
 from datetime import datetime, timedelta
 from typing import Any, Dict, Optional
+
+import jwt
 from fastapi import Depends, HTTPException, Request, status
 
 from .config import get_settings
