@@ -5,7 +5,6 @@ include:
 variables:
   # Configurações do projeto
   ENTITY_NAME: "ia-markdown-api"
-  TARGET_NAMESPACE: "mti-prod-td"  
 
 stages:
   - build-docker
@@ -18,19 +17,52 @@ cache:
     - .cache/pip/
     - .venv/
 
+# ===============================
+# STAGE: BUILD DOCKER - HMG
+# ===============================
+
+build-docker-hmg:
+  extends: .docker-build-template
+  variables:
+    TARGET_NAMESPACE: "mti-hmg-td"
+  environment:
+    name: homolog
+  only:
+    - main
+    - homolog
 
 # ===============================
-# STAGE: BUILD DOCKER
+# STAGE: BUILD DOCKER - PRODUCTION
 # ===============================
 
 build-docker-production:
   extends: .docker-build-template
+  variables:
+    TARGET_NAMESPACE: "mti-prod-td"
+  environment:
+    name: production
   only:
     - main
-    - hmg
+    - homolog
 
 # ===============================
-# STAGE: DEPLOY
+# STAGE: DEPLOY - HMG
+# ===============================
+
+deploy-hmg:
+  extends: .deploy-gcp-template
+  variables:
+    TARGET_NAMESPACE: "mti-hmg-td"
+  environment:
+    name: homolog
+    url: https://ia-api-hmg.mti.mt.gov.br
+  when: manual
+  only:
+    - main
+    - homolog
+
+# ===============================
+# STAGE: DEPLOY - PRODUCTION
 # ===============================
 
 deploy-production:
@@ -43,5 +75,4 @@ deploy-production:
   when: manual
   only:
     - main
-    - hmg
-
+    - homolog
