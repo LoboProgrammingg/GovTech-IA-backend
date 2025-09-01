@@ -55,7 +55,7 @@ deploy-hmg:
     TARGET_NAMESPACE: "mti-hmg-td"
   environment:
     name: homolog
-    url: https://ia-api-hmg.mti.mt.gov.br
+    url: https://back-govtech-ia-hmg.app.interno.mti
   when: manual
   only:
     - main
@@ -71,7 +71,7 @@ deploy-production:
     TARGET_NAMESPACE: "mti-prod-td"
   environment:
     name: production
-    url: https://ia-api.mti.mt.gov.br
+    url: https://back-govtech-ia-hmg.app.interno.mti
   when: manual
   only:
     - main
