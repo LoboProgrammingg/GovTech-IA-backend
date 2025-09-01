@@ -28,7 +28,6 @@ build-docker-production:
   only:
     - main
     - hmg
-    - versao-final-deploy
 
 # ===============================
 # STAGE: DEPLOY
@@ -45,5 +44,4 @@ deploy-production:
   only:
     - main
     - hmg
-    - versao-final-deploy
 
