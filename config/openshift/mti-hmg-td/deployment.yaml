@@ -2,21 +2,21 @@
 apiVersion: "apps/v1"
 kind: "Deployment"
 metadata:
-  name: govtech-ia
+  name: back-govtech-ia
   labels:
-    app: govtech-ia
+    app: back-govtech-ia
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: govtech-ia
+      app: back-govtech-ia
   template:
     metadata:
       labels:
-        app: govtech-ia
+        app: back-govtech-ia
     spec:
       containers:
-        - name: govtech-ia-container
+        - name: back-govtech-ia-container
           image: image-registry.openshift-image-registry.svc:5000/mti-hmg-td/govtech-ia:latest
           resources:
             limits:
@@ -27,7 +27,7 @@ spec:
               memory: 0
           envFrom:
             - configMapRef:
-                name: govtech-ia-cfg
+                name: back-govtech-ia-cfg
           livenessProbe:
             httpGet:
               path: /health

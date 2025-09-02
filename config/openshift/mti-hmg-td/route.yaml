@@ -3,10 +3,10 @@ apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
   labels:
-    app: govtech-ia
-  name: govtech-ia-route
+    app: back-govtech-ia
+  name: back-govtech-ia-route
 spec:
-  host: govtech-ia-hgm.apps.ocp-mti.infovia-mt
+  host: back-govtech-ia-hmg.apps.ocp-mti.infovia-mt
   to:
     kind: Service
     name: govtech-ia-service
@@ -19,7 +19,7 @@ spec:
   wildcardPolicy: None
 status:
   ingress:
-    - host: govtech-ia-hgm.apps.ocp-mti.infovia-mt
+    - host: back-govtech-ia-hmg.apps.ocp-mti.infovia-mt
       routerName: router
       wildcardPolicy: None
 
