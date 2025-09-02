@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: govtech-ia-container
-          image: image-registry.openshift-image-registry.svc:5000/mti-hgm-td/govtech-ia:latest
+          image: image-registry.openshift-image-registry.svc:5000/mti-hmg-td/govtech-ia:latest
           resources:
             limits:
               cpu: 500m
