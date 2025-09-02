@@ -19,9 +19,9 @@ cache:
     - .cache/pip/
     - .venv/
 
-# ===============================
+# ====================================
 # STAGE: BUILD DOCKER - HMG (OpenShift)
-# ===============================
+# ====================================
 
 build-docker-hmg:
   extends: .build-docker-template
@@ -32,9 +32,9 @@ build-docker-hmg:
   only:
     - homolog
 
-# ===============================
+# =====================================
 # STAGE: BUILD DOCKER - PRODUCTION (GCP)
-# ===============================
+# =====================================
 
 build-docker-production:
   extends: .docker-build-template
