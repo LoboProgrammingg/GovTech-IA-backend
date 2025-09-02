@@ -6,7 +6,7 @@ include:
 
 variables:
   # Configurações do projeto
-  ENTITY_NAME: "govtech-ia"
+  ENTITY_NAME: "back-govtech-ia"
 
 stages:
   - build-docker
