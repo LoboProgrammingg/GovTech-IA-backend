@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: govtech-cfg
+  labels:
+    app: govtech-ia
+data:
+  NODE_ENV: "production"
+  DEBUG: "app:*"
+  TZ: "America/Cuiaba"
+

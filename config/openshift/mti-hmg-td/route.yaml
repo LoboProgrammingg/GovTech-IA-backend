@@ -1,0 +1,27 @@
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  labels:
+    app: govtech-ia
+  name: govtech-ia-route
+spec:
+  host: govtech-ia-hgm.apps.ocp-mti.infovia-mt
+  to:
+    kind: Service
+    name: govtech-ia-service
+    weight: 100
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None
+status:
+  ingress:
+    - host: govtech-ia-hgm.apps.ocp-mti.infovia-mt
+      routerName: router
+      wildcardPolicy: None
+
+
+

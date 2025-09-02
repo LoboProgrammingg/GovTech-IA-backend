@@ -1,10 +1,12 @@
 include:
   - project: 'templates/template-gitlab-ci'
     file: '/gcp.yml'
+  - project: 'templates/template-gitlab-ci'
+    file: '/openshift.yml'
 
 variables:
   # Configurações do projeto
-  ENTITY_NAME: "ia-markdown-api"
+  ENTITY_NAME: "govtech-ia"
 
 stages:
   - build-docker
@@ -18,20 +20,20 @@ cache:
     - .venv/
 
 # ===============================
-# STAGE: BUILD DOCKER - HMG
+# STAGE: BUILD DOCKER - HMG (OpenShift)
 # ===============================
 
 build-docker-hmg:
-  extends: .docker-build-template
+  extends: .build-docker-template
   variables:
-    TARGET_NAMESPACE: "mti-hmg-td"
+    OPENSHIFT_NAMESPACE: "mti-hmg-td"
   environment:
     name: homolog
   only:
     - homolog
 
 # ===============================
-# STAGE: BUILD DOCKER - PRODUCTION
+# STAGE: BUILD DOCKER - PRODUCTION (GCP)
 # ===============================
 
 build-docker-production:
@@ -44,13 +46,13 @@ build-docker-production:
     - main
 
 # ===============================
-# STAGE: DEPLOY - HMG
+# STAGE: DEPLOY - HMG (OpenShift)
 # ===============================
 
 deploy-hmg:
-  extends: .deploy-gcp-template
+  extends: .deploy-template
   variables:
-    TARGET_NAMESPACE: "mti-hmg-td"
+    OPENSHIFT_NAMESPACE: "mti-hmg-td"
   environment:
     name: homolog
     url: https://back-govtech-ia-hmg.app.interno.mti
@@ -59,7 +61,7 @@ deploy-hmg:
     - homolog
 
 # ===============================
-# STAGE: DEPLOY - PRODUCTION
+# STAGE: DEPLOY - PRODUCTION (GCP)
 # ===============================
 
 deploy-production:
@@ -72,4 +74,3 @@ deploy-production:
   when: manual
   only:
     - main
-

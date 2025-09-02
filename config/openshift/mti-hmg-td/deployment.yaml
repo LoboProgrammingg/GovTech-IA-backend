@@ -1,0 +1,37 @@
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: govtech-ia
+  labels:
+    app: govtech-ia
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: govtech-ia
+  template:
+    metadata:
+      labels:
+        app: govtech-ia
+    spec:
+      containers:
+        - name: govtech-ia-container
+          image: image-registry.openshift-image-registry.svc:5000/mti-hgm-td/govtech-ia:latest
+          resources:
+            limits:
+              cpu: 500m
+              memory: 128Mi
+            requests:
+              cpu: 0
+              memory: 0
+          envFrom:
+            - configMapRef:
+                name: govtech-ia-cfg
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 60
+            periodSeconds: 10
+
