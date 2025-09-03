@@ -6,6 +6,5 @@ metadata:
     app: back-govtech-ia
 data:
   NODE_ENV: "production"
-  DEBUG: "app:*"
   TZ: "America/Cuiaba"
 
