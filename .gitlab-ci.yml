@@ -74,4 +74,3 @@ deploy-production:
   when: manual
   only:
     - main
-    
