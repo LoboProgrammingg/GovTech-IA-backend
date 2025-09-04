@@ -30,7 +30,7 @@ spec:
                 name: back-govtech-ia-cfg
           livenessProbe:
             httpGet:
-              path: /health
+              path: /api/v1/
               port: 8000
             initialDelaySeconds: 60
             periodSeconds: 10
