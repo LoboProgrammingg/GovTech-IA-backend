@@ -9,7 +9,7 @@ spec:
   host: back-govtech-ia-hmg.apps.mti-ocp.infovia-mt
   to:
     kind: Service
-    name: govtech-ia-service
+    name: back-govtech-ia-service
     weight: 100
   port:
     targetPort: http
