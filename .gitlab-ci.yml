@@ -5,7 +5,7 @@ include:
     file: '/openshift.yml'
 
 variables:
-  # Configurações do projeto
+  # Configurações do projeto #
   ENTITY_NAME: "back-govtech-ia"
 
 stages:
