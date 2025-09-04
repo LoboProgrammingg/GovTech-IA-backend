@@ -28,10 +28,25 @@ spec:
           envFrom:
             - configMapRef:
                 name: back-govtech-ia-cfg
+          # livenessProbe:
+          #   httpGet:
+          #     path: /api/v1/
+          #     port: 8000
+          #   initialDelaySeconds: 60
+          #   periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /api/v1/
               port: 8000
-            initialDelaySeconds: 60
+            initialDelaySeconds: 600
+            periodSeconds: 100
+          readinessProbe:
+            httpGet:
+              path: /api/v1/          
+              port: 8000
+            initialDelaySeconds: 30
             periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
 
