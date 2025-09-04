@@ -29,6 +29,8 @@ build-docker-hmg:
     OPENSHIFT_NAMESPACE: "mti-hmg-td"
   environment:
     name: homolog
+  after_script:
+    - env
   only:
     - homolog
 
@@ -57,6 +59,8 @@ deploy-hmg:
     name: homolog
     url: https://back-govtech-ia-hmg.app.interno.mti
   when: manual
+  after_script:
+    - env
   only:
     - homolog
 
