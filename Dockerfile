@@ -68,11 +68,10 @@ COPY scripts/ ./scripts/
 # Tornar script executável
 RUN chmod +x /app/scripts/start.sh
 
-# Criar diretório de logs e usuário
-RUN mkdir -p /app/logs && \
-    useradd -m -u 1000 appuser && \
-    chown -R appuser:appuser /app
-USER appuser
+# Criar diretório de logs com permissão para o grupo root
+RUN mkdir -p /app/logs /app/config && \
+    chgrp -R 0 /app && \
+    chmod -R g+rwX /app
 
 # Converter ARGs para ENVs (as variáveis ficam disponíveis no runtime)
 ENV APP_NAME=${APP_NAME}
