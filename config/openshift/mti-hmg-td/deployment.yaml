@@ -23,8 +23,8 @@ spec:
               cpu: 500m
               memory: 512Mi
             requests:
-              cpu: 0
-              memory: 0
+              cpu: 100m
+              memory: 128Mi
           envFrom:
             - configMapRef:
                 name: back-govtech-ia-cfg
@@ -32,17 +32,19 @@ spec:
             httpGet:
               path: /api/v1/
               port: 8000
-            initialDelaySeconds: 600
-            periodSeconds: 100
+            initialDelaySeconds: 60
+            periodSeconds: 30
             timeoutSeconds: 10
             failureThreshold: 3
+            successThreshold: 1
           readinessProbe:
             httpGet:
               path: /api/v1/          
               port: 8000
-            initialDelaySeconds: 480
-            periodSeconds: 30
-            timeoutSeconds: 10
-            failureThreshold: 5
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+            successThreshold: 1
 
 
