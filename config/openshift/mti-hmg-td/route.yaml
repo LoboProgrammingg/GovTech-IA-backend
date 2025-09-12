@@ -2,6 +2,8 @@
 apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
+  annotations:
+    haproxy.router.openshift.io/timeout: 160s
   labels:
     app: back-govtech-ia
   name: back-govtech-ia-route
@@ -17,11 +19,3 @@ spec:
     termination: edge
     insecureEdgeTerminationPolicy: Redirect
   wildcardPolicy: None
-status:
-  ingress:
-    - host: back-govtech-ia-hmg.apps.mti-ocp.infovia-mt
-      routerName: router
-      wildcardPolicy: None
-
-
-
