@@ -7,4 +7,3 @@ metadata:
 data:
   NODE_ENV: "staging"
   TZ: "America/Cuiaba"
-  CORS_ALLOWED_ORIGINS: "https://govtech-ia-hmg.apps.mti-ocp.infovia-mt"
