@@ -70,17 +70,25 @@ def create_app() -> FastAPI:
         redoc_url="/redoc",
     )
 
-    cors_origins = getattr(settings, "cors_allowed_origins", "*")
-    if isinstance(cors_origins, str):
-        cors_origins = [cors_origins] if cors_origins != "*" else ["*"]
+    # ===================== INÍCIO DA ALTERAÇÃO CORS =====================
+    # Lista de origens permitidas para fazer requisições à API.
+    # Adicionamos a URL do frontend e URLs comuns de desenvolvimento local.
+    origins = [
+        "https://govtech-ia-hmg.apps.mti-ocp.infovia-mt",  # URL do seu frontend em homologação
+        "http://localhost",
+        "http://localhost:3000",
+        "http://localhost:5173", # Padrão do Vite/Vue
+        "http://localhost:4200", # Padrão do Angular
+    ]
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=cors_origins,
+        allow_origins=origins, # Usa a lista definida acima
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    # ====================== FIM DA ALTERAÇÃO CORS =======================
 
     app.include_router(simple_auth.router, prefix="/api/v1")
     app.include_router(chat.router, prefix="/api/v1")
