@@ -6,6 +6,7 @@ from fastapi import HTTPException, Request, status
 
 from ..core.config import settings
 from .logging_config import get_main_logger
+from ..core.simple_auth import verify_jwt_token, verify_keycloak_token
 
 logger = get_main_logger()
 
@@ -43,62 +44,6 @@ def create_jwt_token(username: str, roles: list = None, user_info: dict = None) 
 
     logger.info(f"✅ Token JWT criado para usuário: {username}")
     return token
-
-
-def verify_jwt_token(token: str) -> Optional[Dict[str, Any]]:
-    """Verifica um token JWT."""
-    try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-
-        if datetime.utcnow() > datetime.fromtimestamp(payload["exp"]):
-            logger.warning(f"❌ Token expirado para usuário: {payload.get('username')}")
-            return None
-
-        return payload
-
-    except jwt.ExpiredSignatureError:
-        logger.warning("❌ Token JWT expirado")
-        return None
-    except jwt.InvalidTokenError as e:
-        logger.warning(f"❌ Token JWT inválido: {e}")
-        return None
-    except Exception as e:
-        logger.error(f"❌ Erro ao verificar token JWT: {e}")
-        return None
-
-
-def verify_keycloak_token(token: str) -> Optional[Dict[str, Any]]:
-    """Verifica um token do Keycloak (MT Login)."""
-    try:
-        payload = jwt.decode(token, options={"verify_signature": False})
-        
-        if "iss" not in payload or "preferred_username" not in payload:
-            logger.warning("❌ Token não parece ser do Keycloak")
-            return None
-            
-        if "exp" in payload:
-            if datetime.utcnow() > datetime.fromtimestamp(payload["exp"]):
-                logger.warning("❌ Token do Keycloak expirado")
-                return None
-        
-        user_info = {
-            "username": payload.get("preferred_username"),
-            "email": payload.get("email"),
-            "name": payload.get("name"),
-            "roles": payload.get("realm_access", {}).get("roles", []),
-            "sub": payload.get("sub"),
-            "iss": payload.get("iss")
-        }
-        
-        logger.info(f"✅ Token do Keycloak válido para: {user_info['username']}")
-        return user_info
-        
-    except jwt.InvalidTokenError as e:
-        logger.warning(f"❌ Token do Keycloak inválido: {e}")
-        return None
-    except Exception as e:
-        logger.error(f"❌ Erro ao verificar token do Keycloak: {e}")
-        return None
 
 
 def simple_auth(request: Request, require_admin: bool = True):
