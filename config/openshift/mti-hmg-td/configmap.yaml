@@ -7,4 +7,3 @@ metadata:
 data:
   NODE_ENV: "staging"
   TZ: "America/Cuiaba"
-  ACESS_TOKEN_SECRET_KEY: "k66BTAUL1kHbz6U8KGqGtF651pUa6glM0OawVkbEQ1Qsi9Eo0PwBC5J6GHsqSTis"
