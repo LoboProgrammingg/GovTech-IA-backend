@@ -126,7 +126,7 @@ def create_app() -> FastAPI:
 
         for path in openapi_schema["paths"]:
             if not path.startswith("/api/v1/auth") and not path.startswith(
-                "/api/v1/health"
+                "/api/v1/"
             ):
                 for method in openapi_schema["paths"][path]:
                     if method.lower() in ["get", "post", "put", "delete", "patch"]:
