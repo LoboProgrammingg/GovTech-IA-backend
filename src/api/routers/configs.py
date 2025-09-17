@@ -1,9 +1,9 @@
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPBearer
 
 from ...ai.retriever.default_configs import DEFAULT_RETRIEVER_CONFIGS
 from ...ai.retriever.section import Section
-from ..auth_utils import simple_auth
+from ...core.simple_auth import get_current_user
 from ..logging_config import get_configs_logger
 from ..schemas.configs import (
     ConfigResponse,
@@ -15,10 +15,12 @@ from ..schemas.configs import (
 
 logger = get_configs_logger()
 
+
 router = APIRouter(
     prefix="/configs",
     tags=["Configurations"],
 )
+
 
 security = HTTPBearer(auto_error=False)
 
@@ -29,12 +31,10 @@ security = HTTPBearer(auto_error=False)
     description="Retorna todas as configurações dos retrievers com nome da collection, search_type, k, fetch_k, etc.",
     response_model=ConfigsListResponse,
 )
-async def list_retriever_configs(request: Request):
-    user_info = simple_auth(request)
-
+async def list_retriever_configs(current_user: dict = Depends(get_current_user)):
     try:
         logger.info(
-            f"📋 Listando configurações dos retrievers para usuário: {user_info.get('preferred_username')}"
+            f"�� Listando configurações dos retrievers para usuário: {current_user.get('preferred_username')}"
         )
 
         configs_list = []
@@ -77,12 +77,12 @@ async def list_retriever_configs(request: Request):
     description="Retorna a configuração de um retriever específico por nome da seção.",
     response_model=ConfigResponse,
 )
-async def get_retriever_config(section_name: str, request: Request):
-    user_info = simple_auth(request)
-
+async def get_retriever_config(
+    section_name: str, current_user: dict = Depends(get_current_user)
+):
     try:
         logger.info(
-            f"🔍 Buscando configuração do retriever: {section_name} para usuário: {user_info.get('preferred_username')}"
+            f"�� Buscando configuração do retriever: {section_name} para usuário: {current_user.get('preferred_username')}"
         )
 
         section = None
@@ -142,13 +142,13 @@ async def get_retriever_config(section_name: str, request: Request):
     response_model=ConfigUpdateResponse,
 )
 async def update_retriever_config(
-    section_name: str, config_update: RetrieverConfigUpdate, request: Request
+    section_name: str,
+    config_update: RetrieverConfigUpdate,
+    current_user: dict = Depends(get_current_user),
 ):
-    user_info = simple_auth(request)
-
     try:
         logger.info(
-            f"🔄 Atualizando configuração do retriever: {section_name} para usuário: {user_info.get('preferred_username')}"
+            f"�� Atualizando configuração do retriever: {section_name} para usuário: {current_user.get('preferred_username')}"
         )
 
         section = None
@@ -223,12 +223,10 @@ async def update_retriever_config(
     description="Retorna todas as seções disponíveis para configuração.",
     response_model=SectionsListResponse,
 )
-async def list_available_sections(request: Request):
-    user_info = simple_auth(request)
-
+async def list_available_sections(current_user: dict = Depends(get_current_user)):
     try:
         logger.info(
-            f"📋 Listando seções disponíveis para usuário: {user_info.get('preferred_username')}"
+            f"📋 Listando seções disponíveis para usuário: {current_user.get('preferred_username')}"
         )
 
         sections = [

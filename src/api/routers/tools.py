@@ -1,16 +1,17 @@
 from datetime import datetime
 from typing import Any, Dict, List
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from ...ai.tools.config import ReflectionConfig, WebSearchConfig
 from ...ai.tools.reflection import create_reflection_tool
 from ...ai.tools.web_search import search_web_and_format
-from ..auth_utils import simple_auth
+from ...core.simple_auth import get_current_user
 from ..logging_config import get_tools_logger
 
 logger = get_tools_logger()
+
 
 router = APIRouter(
     prefix="/tools",
@@ -71,10 +72,9 @@ class ReflectionTestResponse(BaseModel):
     description="Retorna as configurações atuais da ferramenta de busca na web.",
     response_model=WebSearchConfigResponse,
 )
-async def get_web_search_config(request: Request):
-    user_info = simple_auth(request)
+async def get_web_search_config(current_user: dict = Depends(get_current_user)):
     logger.info(
-        f"🌐 Configurações de busca na web solicitadas por: {user_info.get('preferred_username')}"
+        f"🌐 Configurações de busca na web solicitadas por: {current_user.get('preferred_username')}"
     )
 
     config = WebSearchConfig.get_config()
@@ -89,7 +89,7 @@ async def get_web_search_config(request: Request):
     )
 
     logger.info(
-        f"✅ Configurações de busca na web retornadas para: {user_info.get('preferred_username')}"
+        f"✅ Configurações de busca na web retornadas para: {current_user.get('preferred_username')}"
     )
     return response
 
@@ -100,10 +100,11 @@ async def get_web_search_config(request: Request):
     description="Testa a funcionalidade de busca na web com uma query específica.",
     response_model=WebSearchTestResponse,
 )
-async def test_web_search(request: Request, test_request: WebSearchTestRequest):
-    user_info = simple_auth(request)
+async def test_web_search(
+    test_request: WebSearchTestRequest, current_user: dict = Depends(get_current_user)
+):
     logger.info(
-        f"🧪 Teste de busca na web solicitado por: {user_info.get('preferred_username')} - Query: {test_request.query[:50]}..."
+        f"🧪 Teste de busca na web solicitado por: {current_user.get('preferred_username')} - Query: {test_request.query[:50]}..."
     )
 
     try:
@@ -114,7 +115,7 @@ async def test_web_search(request: Request, test_request: WebSearchTestRequest):
         )
 
         logger.info(
-            f"✅ Teste de busca na web concluído para: {user_info.get('preferred_username')}"
+            f"✅ Teste de busca na web concluído para: {current_user.get('preferred_username')}"
         )
         return response
 
@@ -132,10 +133,9 @@ async def test_web_search(request: Request, test_request: WebSearchTestRequest):
     description="Retorna as configurações atuais da ferramenta de reflexão.",
     response_model=ReflectionConfigResponse,
 )
-async def get_reflection_config(request: Request):
-    user_info = simple_auth(request)
+async def get_reflection_config(current_user: dict = Depends(get_current_user)):
     logger.info(
-        f"🧠 Configurações de reflexão solicitadas por: {user_info.get('preferred_username')}"
+        f"🧠 Configurações de reflexão solicitadas por: {current_user.get('preferred_username')}"
     )
 
     config = ReflectionConfig.get_config()
@@ -147,7 +147,7 @@ async def get_reflection_config(request: Request):
     )
 
     logger.info(
-        f"✅ Configurações de reflexão retornadas para: {user_info.get('preferred_username')}"
+        f"✅ Configurações de reflexão retornadas para: {current_user.get('preferred_username')}"
     )
     return response
 
@@ -158,10 +158,11 @@ async def get_reflection_config(request: Request):
     description="Testa a funcionalidade de reflexão com uma pergunta específica.",
     response_model=ReflectionTestResponse,
 )
-async def test_reflection(request: Request, test_request: ReflectionTestRequest):
-    user_info = simple_auth(request)
+async def test_reflection(
+    test_request: ReflectionTestRequest, current_user: dict = Depends(get_current_user)
+):
     logger.info(
-        f"🧪 Teste de reflexão solicitado por: {user_info.get('preferred_username')} - Pergunta: {test_request.question[:50]}..."
+        f"🧪 Teste de reflexão solicitado por: {current_user.get('preferred_username')} - Pergunta: {test_request.question[:50]}..."
     )
 
     try:
@@ -175,7 +176,7 @@ async def test_reflection(request: Request, test_request: ReflectionTestRequest)
         )
 
         logger.info(
-            f"✅ Teste de reflexão concluído para: {user_info.get('preferred_username')}"
+            f"✅ Teste de reflexão concluído para: {current_user.get('preferred_username')}"
         )
         return response
 
@@ -192,10 +193,9 @@ async def test_reflection(request: Request, test_request: ReflectionTestRequest)
     summary="Status geral das ferramentas",
     description="Retorna o status geral de todas as ferramentas disponíveis.",
 )
-async def get_tools_status(request: Request):
-    user_info = simple_auth(request)
+async def get_tools_status(current_user: dict = Depends(get_current_user)):
     logger.info(
-        f"📊 Status das ferramentas solicitado por: {user_info.get('preferred_username')}"
+        f"📊 Status das ferramentas solicitado por: {current_user.get('preferred_username')}"
     )
 
     web_search_config = WebSearchConfig.get_config()
@@ -217,6 +217,6 @@ async def get_tools_status(request: Request):
     }
 
     logger.info(
-        f"✅ Status das ferramentas retornado para: {user_info.get('preferred_username')}"
+        f"✅ Status das ferramentas retornado para: {current_user.get('preferred_username')}"
     )
     return status_info

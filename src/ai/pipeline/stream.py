@@ -22,10 +22,9 @@ async def get_response_stream(
     )
 
     try:
-        response = await pipeline.ainvoke({
-            "pergunta": question,
-            "session_id": session_id
-        })
+        response = await pipeline.ainvoke(
+            {"pergunta": question, "session_id": session_id}
+        )
         return response
     except Exception as e:
         logging.error(f"Erro durante o processamento: {e}")

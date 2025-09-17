@@ -7,7 +7,7 @@ def truncate_history_by_tokens(history: ChatMessageHistory, max_tokens: int):
         encoder = tiktoken.encoding_for_model("gpt-4")
     except KeyError:
         encoder = tiktoken.get_encoding("cl100k_base")
-    
+
     total_tokens = 0
     truncated_messages = []
     for message in reversed(history.messages):

@@ -52,43 +52,46 @@ def summarize_history(history: ChatMessageHistory, current_context: str = None) 
     """Sumariza o histórico preservando contexto e entidades."""
     try:
         llm = ChatGoogleGenerativeAI(
-            model="gemini-2.5-flash-preview-04-17", 
-            temperature=0, 
-            max_tokens=1000  # Aumentado para mais detalhes
+            model="gemini-2.5-flash-preview-04-17",
+            temperature=0,
+            max_tokens=1000,  # Aumentado para mais detalhes
         )
-        
+
         # Formata o histórico de forma estruturada
         formatted_history = []
         for i, msg in enumerate(history.messages):
-            role = msg.get('role', 'user').capitalize()
-            content = msg.get('content', '')
-            
+            role = msg.get("role", "user").capitalize()
+            content = msg.get("content", "")
+
             # Adiciona informações de contexto se disponíveis
             context_info = ""
-            if 'entities' in msg:
-                entities = msg['entities']
+            if "entities" in msg:
+                entities = msg["entities"]
                 if entities:
-                    entity_names = [e['name'] for e in entities]
+                    entity_names = [e["name"] for e in entities]
                     context_info = f" [Entidades: {', '.join(entity_names)}]"
-            
+
             formatted_history.append(f"{i+1}. {role}: {content}{context_info}")
-        
+
         full_history = "\n".join(formatted_history)
-        
+
         # Prepara o contexto atual
-        context_text = current_context if current_context else "Nenhum contexto específico disponível"
-        
+        context_text = (
+            current_context
+            if current_context
+            else "Nenhum contexto específico disponível"
+        )
+
         # Gera o resumo
         prompt = CHAT_SUMMARIZATION_PROMPT.format(
-            history=full_history,
-            current_context=context_text
+            history=full_history, current_context=context_text
         )
-        
+
         response = llm.invoke(prompt)
         summary = response.content
-        
+
         return summary
-        
+
     except Exception as e:
         # Fallback: resumo simples se houver erro
         logger.error(f"Erro na sumarização: {e}")
@@ -97,44 +100,63 @@ def summarize_history(history: ChatMessageHistory, current_context: str = None) 
 
 def _create_simple_summary(history: ChatMessageHistory) -> str:
     """Cria um resumo simples como fallback."""
-    messages = [msg for msg in history.messages if msg.get('role') != 'system']
-    
+    messages = [msg for msg in history.messages if msg.get("role") != "system"]
+
     if not messages:
         return "Conversa iniciada."
-    
+
     # Extrai entidades mencionadas
     entities = set()
     for msg in messages:
-        content = msg.get('content', '').upper()
+        content = msg.get("content", "").upper()
         # Busca por unidades conhecidas da MTI
         known_units = [
-            'UGGOV', 'UGPRO', 'OUVIDORIA', 'UNIJUR', 'ASSCOM', 'UNICRS', 'UNISECI', 
-            'DTIC', 'UGSTI', 'UGITI', 'UGSDG', 'UGGDC', 'UGGDI', 'UGARQ', 'DIRC', 
-            'UGVEN', 'UGEPV', 'UGENP', 'UGOFF', 'UGADM', 'UGPES', 'UGACO'
+            "UGGOV",
+            "UGPRO",
+            "OUVIDORIA",
+            "UNIJUR",
+            "ASSCOM",
+            "UNICRS",
+            "UNISECI",
+            "DTIC",
+            "UGSTI",
+            "UGITI",
+            "UGSDG",
+            "UGGDC",
+            "UGGDI",
+            "UGARQ",
+            "DIRC",
+            "UGVEN",
+            "UGEPV",
+            "UGENP",
+            "UGOFF",
+            "UGADM",
+            "UGPES",
+            "UGACO",
         ]
         for unit in known_units:
             if unit in content:
                 entities.add(unit)
-        
+
         # Busca por diretorias
-        known_directorates = ['GADP', 'DTIC', 'DIRC', 'DAFI', 'DIREX']
+        known_directorates = ["GADP", "DTIC", "DIRC", "DAFI", "DIREX"]
         for directorate in known_directorates:
             if directorate in content:
                 entities.add(directorate)
-    
+
     # Conta mensagens
-    user_messages = [msg for msg in messages if msg.get('role') == 'user']
-    ai_messages = [msg for msg in messages if msg.get('role') == 'assistant']
-    
+    user_messages = [msg for msg in messages if msg.get("role") == "user"]
+    ai_messages = [msg for msg in messages if msg.get("role") == "assistant"]
+
     summary_parts = [
         f"Conversa sobre MTI com {len(user_messages)} perguntas e {len(ai_messages)} respostas."
     ]
-    
+
     if entities:
         summary_parts.append(f"Entidades mencionadas: {', '.join(sorted(entities))}.")
-    
+
     if user_messages:
-        last_question = user_messages[-1].get('content', '')[:100]
+        last_question = user_messages[-1].get("content", "")[:100]
         summary_parts.append(f"Última pergunta: {last_question}...")
-    
+
     return " ".join(summary_parts)

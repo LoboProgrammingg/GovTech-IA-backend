@@ -10,9 +10,7 @@ logger = get_pipeline_logger()
 PROJECT_ROOT = os.path.dirname(
     os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 )
-CONFIG_FILE_PATH = os.path.join(
-    PROJECT_ROOT, "config", "ai", "pipeline_configs.json"
-)
+CONFIG_FILE_PATH = os.path.join(PROJECT_ROOT, "config", "ai", "pipeline_configs.json")
 
 DEFAULT_PIPELINE_CONFIGS = {
     "multi_vectorstore": {
