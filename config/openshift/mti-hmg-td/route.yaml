@@ -3,7 +3,7 @@ apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
   annotations:
-    haproxy.router.openshift.io/timeout: 160s
+    haproxy.router.openshift.io/timeout: 300s
   labels:
     app: back-govtech-ia
   name: back-govtech-ia-route
