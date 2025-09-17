@@ -71,7 +71,6 @@ def setup_logger(
 def get_core_logger(module_name: str) -> logging.Logger:
     import os
 
-    # Desabilitar file output em ambiente Docker por padrão
     file_output = os.getenv("ENABLE_FILE_LOGGING", "false").lower() == "true"
 
     return setup_logger(

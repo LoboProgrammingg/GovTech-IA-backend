@@ -23,7 +23,6 @@ class Settings(BaseSettings):
     port: int = Field(8000, env="PORT")
     reload: bool = Field(True, env="RELOAD")
 
-    # JWT Configuration - APENAS UMA DEFINIÇÃO
     access_token_secret_key: str = Field(
         "dev-secret-key-change-in-production", env="ACCESS_TOKEN_SECRET_KEY"
     )
@@ -42,7 +41,6 @@ class Settings(BaseSettings):
     vertexai_location: Optional[str] = Field(None, env="VERTEXAI_LOCATION")
     vertexai_credentials: Optional[str] = Field(None, env="VERTEXAI_CREDENTIALS")
 
-    # Keycloak Configuration
     keycloak_url: str = Field("https://hml.login.mt.gov.br/auth", env="KEYCLOAK_URL")
     keycloak_realm: str = Field("mt-realm", env="KEYCLOAK_REALM")
     keycloak_client_id: str = Field("sistema-mti-govtech-ia", env="KEYCLOAK_CLIENT_ID")

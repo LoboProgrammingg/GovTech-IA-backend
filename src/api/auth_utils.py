@@ -7,8 +7,6 @@ logger = get_main_logger()
 
 
 def simple_auth(request: Request, require_admin: bool = True):
-    """Autenticação JWT simples ou Keycloak."""
-    # 🔍 LOG DETALHADO PARA DEBUG
     logger.info(" === INÍCIO DA AUTENTICAÇÃO ===")
     logger.info(f"🔍 URL: {request.url}")
     logger.info(f" Method: {request.method}")
@@ -40,7 +38,6 @@ def simple_auth(request: Request, require_admin: bool = True):
     logger.info(f"🔍 Tamanho do token: {len(token)} caracteres")
     logger.info(f" require_admin: {require_admin}")
 
-    # 🔍 TENTAR JWT PRIMEIRO
     logger.info("🔍 Tentando validar como JWT simples...")
     jwt_payload = verify_jwt_token(token)
     if jwt_payload:
@@ -63,8 +60,6 @@ def simple_auth(request: Request, require_admin: bool = True):
             "user_info": jwt_payload.get("user_info", {}),
         }
 
-    # ❌ REMOVIDO: Código do Keycloak que não funciona
-    # Se não for JWT, token é inválido
     logger.error("❌ Token inválido (não é JWT válido)")
     logger.error(
         f"❌ Token testado: {token[:20]}...{token[-10:] if len(token) > 30 else token}"
@@ -77,7 +72,6 @@ def simple_auth(request: Request, require_admin: bool = True):
 
 
 def simple_auth_dependency(require_admin: bool = True):
-    """Wrapper para usar simple_auth com Depends."""
 
     def dependency(request: Request):
         return simple_auth(request, require_admin)
