@@ -50,7 +50,7 @@ def create_optimized_retriever(
             )
             # Retorna um retriever que sempre retorna lista vazia em vez de None
             return create_empty_retriever()
-        
+
         # Verifica se o vectorstore tem documentos
         try:
             test_docs = vectorstore.similarity_search("test", k=1)
@@ -88,14 +88,17 @@ def create_empty_retriever():
     Cria um retriever que sempre retorna uma lista vazia.
     Isso evita erros quando um vectorstore não existe ou está vazio.
     """
+
     class EmptyRetriever:
         def invoke(self, query):
-            logger.debug(f"EmptyRetriever: retornando lista vazia para query: {query[:50]}...")
+            logger.debug(
+                f"EmptyRetriever: retornando lista vazia para query: {query[:50]}..."
+            )
             return []
-        
+
         def get_relevant_documents(self, query):
             return self.invoke(query)
-    
+
     return EmptyRetriever()
 
 

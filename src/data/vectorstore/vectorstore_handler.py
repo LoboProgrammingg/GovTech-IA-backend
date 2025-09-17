@@ -16,9 +16,7 @@ _ = load_dotenv(find_dotenv())
 def validate_env_variable(var_name: str) -> str:
     value = os.getenv(var_name)
     if not value:
-        raise ValueError(
-            f"A variável de ambiente '{var_name}' não está definida."
-        )
+        raise ValueError(f"A variável de ambiente '{var_name}' não está definida.")
     return value
 
 
@@ -65,7 +63,7 @@ def collection_exists(collection_name: str) -> bool:
             connection_string=connection_string,
             embedding_function=embeddings,
         )
-        
+
         try:
             db.similarity_search("test", k=1)
             return True
@@ -83,9 +81,7 @@ def create_vectorstore(chunks: List[Document], collection_name: str) -> str:
         raise RuntimeError("O modelo de embedding não foi carregado.")
 
     if collection_exists(collection_name):
-        logger.info(
-            f"🔄 Collection '{collection_name}' já existe. Pulando criação..."
-        )
+        logger.info(f"🔄 Collection '{collection_name}' já existe. Pulando criação...")
         return "skipped"
 
     logger.info(f"🗄️ Criando vectorstore PostgreSQL com {len(chunks)} chunks...")
@@ -135,7 +131,9 @@ def force_create_vectorstore(chunks: List[Document], collection_name: str) -> st
     if not embeddings:
         raise RuntimeError("O modelo de embedding não foi carregado.")
 
-    logger.info(f"🗄️ Forçando criação do vectorstore PostgreSQL com {len(chunks)} chunks...")
+    logger.info(
+        f"🗄️ Forçando criação do vectorstore PostgreSQL com {len(chunks)} chunks..."
+    )
     connection_string = get_connection_string()
 
     cleaned_chunks = []
@@ -257,7 +255,7 @@ def list_available_vectorstores() -> List[str]:
     try:
         known_collections = [
             "iniciativas",
-            "regimento_interno", 
+            "regimento_interno",
             "indicadores",
             "oms_unidade",
             "riscos",
@@ -269,15 +267,15 @@ def list_available_vectorstores() -> List[str]:
             "imgg",
             "estrutura_processos",
             "diagnostico_iesgo",
-            "diagnostico_imgg"
+            "diagnostico_imgg",
         ]
-        
+
         existing_collections = []
         for collection in known_collections:
             collection_name = f"collection_{collection}"
             if collection_exists(collection_name):
                 existing_collections.append(collection)
-        
+
         logger.info(f"✅ Vectorstores disponíveis: {len(existing_collections)}")
         return existing_collections
     except Exception as e:

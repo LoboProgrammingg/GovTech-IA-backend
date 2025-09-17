@@ -24,9 +24,9 @@ async def test_chat_pipeline(request: ChatRequest):
             question=request.pergunta,
             session_id=request.session_id,
             use_web_search=request.use_web_search,
-            use_reflection=request.use_reflection
+            use_reflection=request.use_reflection,
         )
-        
+
         logger.info("✅ Teste do pipeline concluído com sucesso")
 
         return ChatResponse(
@@ -74,9 +74,9 @@ async def chat_with_all_vectorstores(
             question=request.pergunta,
             session_id=request.session_id,
             use_web_search=request.use_web_search,
-            use_reflection=request.use_reflection
+            use_reflection=request.use_reflection,
         )
-        
+
         logger.info("✅ Chat concluído com sucesso")
 
         return ChatResponse(

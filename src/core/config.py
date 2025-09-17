@@ -9,6 +9,7 @@ from .logging_config import get_config_logger
 
 logger = get_config_logger()
 
+
 _ = load_dotenv(find_dotenv())
 
 
@@ -22,11 +23,16 @@ class Settings(BaseSettings):
     port: int = Field(8000, env="PORT")
     reload: bool = Field(True, env="RELOAD")
 
-    access_token_secret_key: str = Field(..., env="ACCESS_TOKEN_SECRET_KEY")
-    refresh_token_secret_key: str = Field(..., env="REFRESH_TOKEN_SECRET_KEY")
+    # JWT Configuration - APENAS UMA DEFINIÇÃO
+    access_token_secret_key: str = Field(
+        "dev-secret-key-change-in-production", env="ACCESS_TOKEN_SECRET_KEY"
+    )
+    refresh_token_secret_key: str = Field(
+        "dev-refresh-secret-key-change-in-production", env="REFRESH_TOKEN_SECRET_KEY"
+    )
     access_token_expire_minutes: int = Field(30, env="ACCESS_TOKEN_EXPIRE_MINUTES")
     refresh_token_expire_minutes: int = Field(10080, env="REFRESH_TOKEN_EXPIRE_MINUTES")
-    secret_key: str = Field(..., env="SECRET_KEY")
+    secret_key: str = Field("dev-secret-key-change-in-production", env="SECRET_KEY")
 
     database_url: str = Field(..., env="DATABASE_URL")
 
@@ -35,10 +41,6 @@ class Settings(BaseSettings):
     vertexai_project: Optional[str] = Field(None, env="VERTEXAI_PROJECT")
     vertexai_location: Optional[str] = Field(None, env="VERTEXAI_LOCATION")
     vertexai_credentials: Optional[str] = Field(None, env="VERTEXAI_CREDENTIALS")
-
-    # JWT Configuration
-    access_token_secret_key: str = Field("dev-secret-key-change-in-production", env="ACCESS_TOKEN_SECRET_KEY")
-    refresh_token_secret_key: str = Field("dev-refresh-secret-key-change-in-production", env="REFRESH_TOKEN_SECRET_KEY")
 
     # Keycloak Configuration
     keycloak_url: str = Field("https://hml.login.mt.gov.br/auth", env="KEYCLOAK_URL")
@@ -94,8 +96,6 @@ class Settings(BaseSettings):
         if not origins:
             raise ValueError("At least one CORS origin must be specified")
         return v
-
-
 
     class Config:
         env_file = ".env"

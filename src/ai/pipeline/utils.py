@@ -27,10 +27,14 @@ def safe_invoke(retriever, question):
         if isinstance(result, list):
             logger.debug(f"✅ Retriever retornou {len(result)} documentos")
             if len(result) > 0:
-                logger.debug(f"✅ Primeiro documento: {result[0].page_content[:100]}...")
+                logger.debug(
+                    f"✅ Primeiro documento: {result[0].page_content[:100]}..."
+                )
             else:
                 # Não gera warning para retriever vazio - isso é esperado para collections vazias
-                logger.debug(f"ℹ️ Retriever retornou lista vazia (collection pode estar vazia)")
+                logger.debug(
+                    "ℹ️ Retriever retornou lista vazia (collection pode estar vazia)"
+                )
         else:
             logger.debug(f"✅ Retriever retornou: {type(result)}")
 
@@ -83,7 +87,7 @@ def combine_contexts(inputs):
             logger.debug(f"❌ Contexto '{key}': NÃO encontrado")
 
     final_combined_context = "\n\n".join(filter(None, combined_contexts_list))
-    
+
     logger.info(
         f"Combinação concluída: {contexts_found} contextos encontrados, {len(final_combined_context)} caracteres"
     )

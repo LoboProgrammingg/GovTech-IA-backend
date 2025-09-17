@@ -20,9 +20,11 @@ def healthcheck():
         message="API saudável",
         data={
             "status": "ok",
-            "service": settings.app_name
-            if hasattr(settings, "app_name")
-            else "ia-markdown-api",
+            "service": (
+                settings.app_name
+                if hasattr(settings, "app_name")
+                else "ia-markdown-api"
+            ),
         },
     )
 
@@ -38,9 +40,11 @@ def readiness_check():
         message="API pronta",
         data={
             "status": "ready",
-            "service": settings.app_name
-            if hasattr(settings, "app_name")
-            else "ia-markdown-api",
+            "service": (
+                settings.app_name
+                if hasattr(settings, "app_name")
+                else "ia-markdown-api"
+            ),
         },
     )
 
@@ -56,8 +60,10 @@ def liveness_check():
         message="API viva",
         data={
             "status": "alive",
-            "service": settings.app_name
-            if hasattr(settings, "app_name")
-            else "ia-markdown-api",
+            "service": (
+                settings.app_name
+                if hasattr(settings, "app_name")
+                else "ia-markdown-api"
+            ),
         },
     )
