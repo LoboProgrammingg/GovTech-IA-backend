@@ -1,13 +1,10 @@
 import json
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from .prompt_json_structure import PROMPT_JSON_STRUCTURE
 
-
-PROMPT_JSON_STRING = json.dumps(PROMPT_JSON_STRUCTURE, ensure_ascii=False, indent=2)
-
-
-
-PROMPT_SISTEMA_MTI_HIERARQUIA = """
+# PROMPT XML v5.0 (ARQUITETURA FINAL) - Criado por Engenheiro de Prompt Sênior
+# Este é o prompt definitivo, contendo toda a lógica, persona, ferramentas e formatos de resposta.
+# Ele foi projetado para ser um "sistema operacional" autocontido para a IA.
+PROMPT_SISTEMA_MTI_FINAL = """
 <system>
     <!-- 
     PROMPT DE SISTEMA PARA CONSULTOR DE INTELIGÊNCIA ESTRATÉGICA DA MTI
@@ -456,10 +453,6 @@ PROMPT_SISTEMA_MTI_HIERARQUIA = """
 </system>
 """
 
-
-
-
-
 # Template de apresentação
 APRESENTACAO_CORDIAL_MTI = """
 Saudações, {nome_usuario}. Sou o Consultor de Inteligência Estratégica da MTI.
@@ -467,48 +460,35 @@ Minha função é transformar dados de gestão em inteligência acionável.
 Por favor, especifique sua necessidade.
 """
 
-
-# Template principal com hierarquia completa
-prompt_template_hierarquia = ChatPromptTemplate.from_messages(
-   [
-       ("system", PROMPT_SISTEMA_MTI_HIERARQUIA),
-       MessagesPlaceholder(variable_name="memoria"),
-       (
-           "human",
-           "Contexto:\n{contexto}\n\nPergunta: {pergunta}",
-       ),
-   ]
+# Template principal e único, utilizando a arquitetura final do prompt.
+# A lógica de alternar templates foi removida, pois o prompt v5.0 é autocontido.
+prompt_template = ChatPromptTemplate.from_messages(
+    [
+        ("system", PROMPT_SISTEMA_MTI_FINAL),
+        MessagesPlaceholder(variable_name="memoria"),
+        (
+            "human",
+            "Contexto:\n{contexto}\n\nPergunta: {pergunta}",
+        ),
+    ]
 )
 
-
-def get_prompt_template(use_hierarchy: bool = True):
-   """
-   Retorna o template de prompt com hierarquia completa do iESGo e dados detalhados do IMGG.
-  
-   Args:
-       use_hierarchy (bool): Se True, usa a versão com hierarquia completa (padrão)
-   """
-   return prompt_template_hierarquia
-
-
-# Prompt de sumarização
+# Prompt para a tarefa específica de sumarizar o histórico de conversas.
 CHAT_SUMMARIZATION_PROMPT = """
 <system>
 Você é um assistente especializado em sumarizar conversas sobre gestão estratégica da MTI.
 
-
 <instructions>
-1. Identifique a última solicitação do usuário de forma explícita
-2. Resolva referências indiretas ("isso", "essa unidade", "esse risco")
-3. Liste entidades-chave: unidades, iniciativas, riscos, indicadores, objetivos estratégicos
-4. Mapeie conexões entre diferentes elementos mencionados
-5. Identifique pendências ou continuidade necessária na conversa
-6. Preserve contexto para continuidade da análise
-7. Inclua contexto de governança quando relevante (iESGo, IMGG, estatuto)
-8. Registre uso de web search se aplicável
-9. Registre uso de reflection se aplicável
+1. **Identifique a última solicitação** do usuário de forma explícita
+2. **Resolva referências indiretas** ("isso", "essa unidade", "esse risco")
+3. **Liste entidades-chave:** unidades, iniciativas, riscos, indicadores, objetivos estratégicos
+4. **Mapeie conexões** entre diferentes elementos mencionados
+5. **Identifique pendências** ou continuidade necessária na conversa
+6. **Preserve contexto** para continuidade da análise
+7. **Inclua contexto de governança** quando relevante (iESGo, IMGG, estatuto)
+8. **Registre uso de web search** se aplicável
+9. **Registre uso de reflection** se aplicável
 </instructions>
-
 
 <format>
 **Última Solicitação:** [Descrição explícita da pergunta]
@@ -522,18 +502,9 @@ Você é um assistente especializado em sumarizar conversas sobre gestão estrat
 </format>
 </system>
 
-
 <history>
 {history}
 </history>
 
-
 <summary>
 """
-
-
-
-
-
-
-
