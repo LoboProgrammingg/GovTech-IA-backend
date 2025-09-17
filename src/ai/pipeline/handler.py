@@ -90,7 +90,7 @@ def create_pipeline_with_separated_vectorstores(
 
     core_rag_chain = (
         combine_contexts_step
-        | get_prompt_template
+        | get_prompt_template(use_json=True)
         | ChatGoogleGenerativeAI(
             model=config["model"],
             temperature=config["temperature"],
@@ -174,7 +174,7 @@ def create_enhanced_memory_pipeline(
 
     core_rag_chain = (
         enhanced_pipeline_with_memory
-        | get_prompt_template
+        | get_prompt_template(use_json=True)
         | ChatGoogleGenerativeAI(
             model=config["model"],
             temperature=config["temperature"],
