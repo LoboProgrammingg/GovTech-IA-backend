@@ -1,7 +1,49 @@
+import os
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnableParallel
 from langchain_core.runnables.history import RunnableWithMessageHistory
 from langchain_google_genai import ChatGoogleGenerativeAI
+
+from dotenv import load_dotenv
+load_dotenv()
+
+
+def setup_langsmith():
+    """Configura o LangSmith globalmente para todo o pipeline."""
+    langsmith_tracing = os.getenv("LANGSMITH_TRACING")
+    langsmith_project = os.getenv("LANGSMITH_PROJECT")
+    langsmith_api_key = os.getenv("LANGSMITH_API_KEY")
+    langsmith_endpoint = os.getenv("LANGSMITH_ENDPOINT", "https://api.smith.langchain.com")
+
+    print("�� Configurando LangSmith...")
+    print(f"   LANGSMITH_TRACING: {langsmith_tracing}")
+    print(f"   LANGSMITH_PROJECT: {langsmith_project}")
+    print(f"   LANGSMITH_API_KEY: {'Definida' if langsmith_api_key else 'NÃO DEFINIDA'}")
+    print(f"   LANGSMITH_ENDPOINT: {langsmith_endpoint}")
+
+    if langsmith_tracing == "true" and langsmith_api_key:
+        print("✅ LangSmith tracing ATIVADO!")
+        print(f"�� Projeto: {langsmith_project}")
+        print(f"🔑 API Key: {langsmith_api_key[:15]}...")
+        print(f"🌐 Endpoint: {langsmith_endpoint}")
+
+        # Configurar variáveis do LangChain
+        os.environ["LANGCHAIN_TRACING_V2"] = "true"
+        os.environ["LANGCHAIN_ENDPOINT"] = langsmith_endpoint
+        os.environ["LANGCHAIN_API_KEY"] = langsmith_api_key
+        os.environ["LANGCHAIN_PROJECT"] = langsmith_project
+        
+        return True
+    else:
+        print("⚠️ LangSmith tracing NÃO ESTÁ ATIVO")
+        if langsmith_tracing != "true":
+            print(f"   ❌ LANGSMITH_TRACING não está definido como 'true'")
+        if not langsmith_api_key:
+            print(f"   ❌ LANGSMITH_API_KEY não está definida")
+        return False
+
+# Configurar LangSmith ao importar o módulo
+LANGSMITH_ENABLED = setup_langsmith()
 
 from ..logging_config import get_pipeline_logger
 from ..memory.database_memory import database_memory_handler
@@ -26,25 +68,11 @@ def create_pipeline_with_separated_vectorstores(
 ):
     """Cria um pipeline de RAG que consulta todos os vectorstores em paralelo."""
 
-    import os
-
-    langsmith_tracing = os.getenv("LANGSMITH_TRACING")
-    langsmith_project = os.getenv("LANGSMITH_PROJECT")
-    langsmith_api_key = os.getenv("LANGSMITH_API_KEY")
-
-    if langsmith_tracing == "true" and langsmith_api_key:
-        logger.info("LangSmith tracing ativado")
-        logger.debug(f"LANGSMITH_PROJECT: {langsmith_project}")
-        logger.debug(f"LANGSMITH_API_KEY: {langsmith_api_key[:10]}...")
-
-        os.environ["LANGCHAIN_TRACING_V2"] = "true"
-        os.environ["LANGCHAIN_ENDPOINT"] = os.getenv(
-            "LANGSMITH_ENDPOINT", "https://api.smith.langchain.com"
-        )
-        os.environ["LANGCHAIN_API_KEY"] = langsmith_api_key
-        os.environ["LANGCHAIN_PROJECT"] = langsmith_project
+    # Verificar se LangSmith está ativo
+    if LANGSMITH_ENABLED:
+        logger.info("�� LangSmith tracing está ativo para este pipeline")
     else:
-        logger.warning("LangSmith tracing não está ativo")
+        logger.warning("⚠️ LangSmith tracing não está ativo")
 
     config = config_manager.get_config("multi_vectorstore")
 
@@ -128,6 +156,12 @@ def create_enhanced_memory_pipeline(
     use_web_search: bool = False, use_reflection: bool = False
 ):
     """Cria um pipeline RAG com memória otimizada baseada em PostgreSQL."""
+
+    # Verificar se LangSmith está ativo
+    if LANGSMITH_ENABLED:
+        logger.info("�� LangSmith tracing está ativo para este pipeline")
+    else:
+        logger.warning("⚠️ LangSmith tracing não está ativo")
 
     config = config_manager.get_config("multi_vectorstore")
 
