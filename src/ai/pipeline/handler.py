@@ -4,42 +4,39 @@ from langchain_core.runnables import RunnableParallel
 from langchain_core.runnables.history import RunnableWithMessageHistory
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-from dotenv import load_dotenv
-load_dotenv()
-
-
+# =============================================================================
+# CONFIGURAÇÃO DIRETA DO LANGSMITH - SEM DEPENDÊNCIA DO .ENV
+# =============================================================================
 def setup_langsmith():
     """Configura o LangSmith globalmente para todo o pipeline."""
-    langsmith_tracing = os.getenv("LANGSMITH_TRACING")
-    langsmith_project = os.getenv("LANGSMITH_PROJECT")
-    langsmith_api_key = os.getenv("LANGSMITH_API_KEY")
-    langsmith_endpoint = os.getenv("LANGSMITH_ENDPOINT", "https://api.smith.langchain.com")
+    
+    # Configurações diretas do LangSmith
+    LANGSMITH_TRACING = "true"
+    LANGSMITH_PROJECT = "govtech-ia-project"
+    LANGSMITH_API_KEY = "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"
+    LANGSMITH_ENDPOINT = "https://api.smith.langchain.com"
 
-    print("�� Configurando LangSmith...")
-    print(f"   LANGSMITH_TRACING: {langsmith_tracing}")
-    print(f"   LANGSMITH_PROJECT: {langsmith_project}")
-    print(f"   LANGSMITH_API_KEY: {'Definida' if langsmith_api_key else 'NÃO DEFINIDA'}")
-    print(f"   LANGSMITH_ENDPOINT: {langsmith_endpoint}")
+    print("�� Configurando LangSmith DIRETAMENTE...")
+    print(f"   LANGSMITH_TRACING: {LANGSMITH_TRACING}")
+    print(f"   LANGSMITH_PROJECT: {LANGSMITH_PROJECT}")
+    print(f"   LANGSMITH_API_KEY: {LANGSMITH_API_KEY[:15]}...")
+    print(f"   LANGSMITH_ENDPOINT: {LANGSMITH_ENDPOINT}")
 
-    if langsmith_tracing == "true" and langsmith_api_key:
+    if LANGSMITH_TRACING == "true" and LANGSMITH_API_KEY:
         print("✅ LangSmith tracing ATIVADO!")
-        print(f"�� Projeto: {langsmith_project}")
-        print(f"🔑 API Key: {langsmith_api_key[:15]}...")
-        print(f"🌐 Endpoint: {langsmith_endpoint}")
+        print(f"�� Projeto: {LANGSMITH_PROJECT}")
+        print(f"🔑 API Key: {LANGSMITH_API_KEY[:15]}...")
+        print(f"🌐 Endpoint: {LANGSMITH_ENDPOINT}")
 
         # Configurar variáveis do LangChain
         os.environ["LANGCHAIN_TRACING_V2"] = "true"
-        os.environ["LANGCHAIN_ENDPOINT"] = langsmith_endpoint
-        os.environ["LANGCHAIN_API_KEY"] = langsmith_api_key
-        os.environ["LANGCHAIN_PROJECT"] = langsmith_project
+        os.environ["LANGCHAIN_ENDPOINT"] = LANGSMITH_ENDPOINT
+        os.environ["LANGCHAIN_API_KEY"] = LANGSMITH_API_KEY
+        os.environ["LANGCHAIN_PROJECT"] = LANGSMITH_PROJECT
         
         return True
     else:
         print("⚠️ LangSmith tracing NÃO ESTÁ ATIVO")
-        if langsmith_tracing != "true":
-            print(f"   ❌ LANGSMITH_TRACING não está definido como 'true'")
-        if not langsmith_api_key:
-            print(f"   ❌ LANGSMITH_API_KEY não está definida")
         return False
 
 # Configurar LangSmith ao importar o módulo
@@ -222,4 +219,4 @@ def create_enhanced_memory_pipeline(
     )
 
     logger.info("Pipeline RAG com memória PostgreSQL criado com sucesso")
-    return core_rag_chain
+    return core_rag_chain 

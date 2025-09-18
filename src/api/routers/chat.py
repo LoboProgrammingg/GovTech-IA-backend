@@ -1,4 +1,17 @@
+import os
 from fastapi import APIRouter, Depends, HTTPException, status
+
+# =============================================================================
+# CONFIGURAÇÃO DIRETA DO LANGSMITH NO ROUTER
+# =============================================================================
+# Configurar LangSmith diretamente
+os.environ["LANGCHAIN_TRACING_V2"] = "true"
+os.environ["LANGCHAIN_ENDPOINT"] = "https://api.smith.langchain.com"
+os.environ["LANGCHAIN_API_KEY"] = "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"
+os.environ["LANGCHAIN_PROJECT"] = "govtech-ia-project"
+
+print("🔍 LangSmith configurado no chat router")
+print(f"   Projeto: govtech-ia-project")
 
 from ...ai.pipeline.stream import get_response_stream
 from ...api.schemas.chat import ChatRequest, ChatResponse
@@ -90,4 +103,4 @@ async def chat_with_all_vectorstores(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Ocorreu um erro interno ao processar sua pergunta: {e}",
-        )
+        ) 
