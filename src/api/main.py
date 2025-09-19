@@ -73,17 +73,16 @@ def create_app() -> FastAPI:
         redoc_url="/redoc",
     )
 
-    origins = [
+    cors_origins = settings.cors_allowed_origins.split(",") if settings.cors_allowed_origins else [
+        "https://govtech-ia.mti.mt.gov.br",
         "https://govtech-ia-hmg.apps.mti-ocp.infovia-mt",
-        "http://localhost",
-        "http://localhost:3000",
-        "http://localhost:5173",
-        "http://localhost:4200",
     ]
+
+    cors_origins = [origin.strip() for origin in cors_origins if origin.strip()]
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=origins,
+        allow_origins=cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
