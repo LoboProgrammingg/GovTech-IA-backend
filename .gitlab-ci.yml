@@ -6,7 +6,7 @@ include:
 
 variables:
   ## Configurações do projeto #
-  ENTITY_NAME: "back-govtech-ia"
+  ENTITY_NAME: "ia-markdown-api"  # <-- CORRIGIDO
 
 stages:
   - build-docker
@@ -74,7 +74,7 @@ deploy-production:
     TARGET_NAMESPACE: "mti-prod-td"
   environment:
     name: production
-    url: https://back-govtech-ia-hmg.app.interno.mti
+    url: https://back-govtech-ia.mti.mt.gov.br/docs  # <-- CORRIGIDO
   when: manual
   only:
     - main
