@@ -4,15 +4,10 @@ include:
   - project: 'templates/template-gitlab-ci'
     file: '/openshift.yml'
 
-variables:
-  ## Configurações do projeto #
-  ENTITY_NAME: "back-govtech-ia"
-
 stages:
   - build-docker
   - deploy
 
-# Cache para acelerar builds
 cache:
   key: "$CI_COMMIT_REF_SLUG"
   paths:
@@ -27,6 +22,7 @@ build-docker-hmg:
   extends: .build-docker-template
   variables:
     OPENSHIFT_NAMESPACE: "mti-hmg-td"
+    ENTITY_NAME: "back-govtech-ia"
   environment:
     name: homolog
   after_script:
@@ -42,6 +38,7 @@ build-docker-production:
   extends: .docker-build-template
   variables:
     TARGET_NAMESPACE: "mti-prod-td"
+    ENTITY_NAME: "ia-markdown-api"
   environment:
     name: production
   only:
@@ -55,6 +52,7 @@ deploy-hmg:
   extends: .deploy-template
   variables:
     OPENSHIFT_NAMESPACE: "mti-hmg-td"
+    ENTITY_NAME: "back-govtech-ia"
   environment:
     name: homolog
     url: https://back-govtech-ia-hmg.app.interno.mti
@@ -72,9 +70,10 @@ deploy-production:
   extends: .deploy-gcp-template
   variables:
     TARGET_NAMESPACE: "mti-prod-td"
+    ENTITY_NAME: "ia-markdown-api"
   environment:
     name: production
-    url: https://back-govtech-ia-hmg.app.interno.mti
+    url: https://back-govtech-ia.mti.mt.gov.br/docs
   when: manual
   only:
     - main
