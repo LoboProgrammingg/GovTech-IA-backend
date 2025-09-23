@@ -131,8 +131,8 @@ DEFAULT_RETRIEVER_CONFIGS = {
         get_estrutura_processos_vectorstore,
         dict(
             search_type="mmr",
-            k=4,
-            fetch_k=15,
+            k=3,
+            fetch_k=3,
             rerank_top_n=3,
             use_reranker=True,
         ),

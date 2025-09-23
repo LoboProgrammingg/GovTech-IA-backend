@@ -59,7 +59,6 @@ def discover_markdown_files() -> list[str]:
 
 
 def create_vectorstore_with_retry(chunks, collection_name):
-    """Cria vectorstore com retry e rate limiting para lidar com quota limits."""
     for attempt in range(MAX_RETRIES):
         try:
             logger.info(
@@ -108,7 +107,6 @@ def create_vectorstore_with_retry(chunks, collection_name):
 
 
 def force_recreate_vectorstore_with_retry(chunks, collection_name):
-    """Força a recriação de vectorstore com retry e rate limiting."""
     for attempt in range(MAX_RETRIES):
         try:
             logger.info(

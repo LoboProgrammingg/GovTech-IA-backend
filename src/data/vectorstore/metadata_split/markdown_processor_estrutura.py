@@ -11,9 +11,8 @@ def process_estrutura_markdown(markdown_text: str, filepath: str) -> list[Docume
     documents = []
 
     if "estrutura_processos_structured.md" in filepath:
-        # Procurar por seções que começam com "## GERIR:"
         secoes_content = re.findall(
-            r"(## GERIR:.*?)(?=## GERIR:|\Z)", markdown_text, re.DOTALL
+            r"(## GERIR:.*?)(?=# PROCESSO:|\Z)", markdown_text, re.DOTALL
         )
 
         if not secoes_content:
@@ -23,8 +22,7 @@ def process_estrutura_markdown(markdown_text: str, filepath: str) -> list[Docume
             )
 
         for content in secoes_content:
-            # Extrair o nome da seção (ex: "ESTRATÉGIA E PLANEJAMENTO")
-            section_name = content.split("\n", 1)[0].replace("## GERIR:", "").strip()
+            section_name = content.split("\n", 1)[0].replace("# PROCESSO:", "").strip()
 
             document_text = content.strip()
 
