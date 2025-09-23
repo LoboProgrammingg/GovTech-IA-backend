@@ -4,8 +4,6 @@ include:
   - project: 'templates/template-gitlab-ci'
     file: '/openshift.yml'
 
-# NÃO DEFINIMOS MAIS A VARIÁVEL GLOBAL ENTITY_NAME AQUI
-
 stages:
   - build-docker
   - deploy
@@ -24,6 +22,7 @@ build-docker-hmg:
   extends: .build-docker-template
   variables:
     OPENSHIFT_NAMESPACE: "mti-hmg-td"
+    ENTITY_NAME: "back-govtech-ia"
   environment:
     name: homolog
   after_script:
@@ -39,6 +38,7 @@ build-docker-production:
   extends: .docker-build-template
   variables:
     TARGET_NAMESPACE: "mti-prod-td"
+    ENTITY_NAME: "ia-markdown-api"
   environment:
     name: production
   only:
@@ -52,7 +52,7 @@ deploy-hmg:
   extends: .deploy-template
   variables:
     OPENSHIFT_NAMESPACE: "mti-hmg-td"
-    ENTITY_NAME: "back-govtech-ia"  # <-- NOME CORRETO PARA HOMOLOGAÇÃO
+    ENTITY_NAME: "back-govtech-ia"
   environment:
     name: homolog
     url: https://back-govtech-ia-hmg.app.interno.mti
@@ -70,7 +70,7 @@ deploy-production:
   extends: .deploy-gcp-template
   variables:
     TARGET_NAMESPACE: "mti-prod-td"
-    ENTITY_NAME: "ia-markdown-api"  # <-- NOME CORRETO PARA PRODUÇÃO
+    ENTITY_NAME: "ia-markdown-api"
   environment:
     name: production
     url: https://back-govtech-ia.mti.mt.gov.br/docs
