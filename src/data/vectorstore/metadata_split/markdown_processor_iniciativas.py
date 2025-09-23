@@ -24,9 +24,13 @@ def process_iniciativas_markdown(markdown_text, filepath):
             for i in range(1, len(unidades), 2):
                 if i + 1 < len(unidades):
                     unidade_content = unidades[i + 1]
-                    unidade_name = unidade_content.split("\n", 1)[0].split("_")[0].strip()
+                    unidade_name = (
+                        unidade_content.split("\n", 1)[0].split("_")[0].strip()
+                    )
 
-                    combined_text = f"## Unidade: {unidade_name}\n{unidade_content.strip()}"
+                    combined_text = (
+                        f"## Unidade: {unidade_name}\n{unidade_content.strip()}"
+                    )
                     documents.append(
                         Document(
                             page_content=combined_text,

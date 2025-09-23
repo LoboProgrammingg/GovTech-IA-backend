@@ -9,6 +9,7 @@ from .logging_config import get_config_logger
 
 logger = get_config_logger()
 
+
 _ = load_dotenv(find_dotenv())
 
 
@@ -22,11 +23,15 @@ class Settings(BaseSettings):
     port: int = Field(8000, env="PORT")
     reload: bool = Field(True, env="RELOAD")
 
-    access_token_secret_key: str = Field(..., env="ACCESS_TOKEN_SECRET_KEY")
-    refresh_token_secret_key: str = Field(..., env="REFRESH_TOKEN_SECRET_KEY")
+    access_token_secret_key: str = Field(
+        "dev-secret-key-change-in-production", env="ACCESS_TOKEN_SECRET_KEY"
+    )
+    refresh_token_secret_key: str = Field(
+        "dev-refresh-secret-key-change-in-production", env="REFRESH_TOKEN_SECRET_KEY"
+    )
     access_token_expire_minutes: int = Field(30, env="ACCESS_TOKEN_EXPIRE_MINUTES")
     refresh_token_expire_minutes: int = Field(10080, env="REFRESH_TOKEN_EXPIRE_MINUTES")
-    secret_key: str = Field(..., env="SECRET_KEY")
+    secret_key: str = Field("dev-secret-key-change-in-production", env="SECRET_KEY")
 
     database_url: str = Field(..., env="DATABASE_URL")
 
@@ -36,23 +41,21 @@ class Settings(BaseSettings):
     vertexai_location: Optional[str] = Field(None, env="VERTEXAI_LOCATION")
     vertexai_credentials: Optional[str] = Field(None, env="VERTEXAI_CREDENTIALS")
 
-    # JWT Configuration
-    access_token_secret_key: str = Field("dev-secret-key-change-in-production", env="ACCESS_TOKEN_SECRET_KEY")
-    refresh_token_secret_key: str = Field("dev-refresh-secret-key-change-in-production", env="REFRESH_TOKEN_SECRET_KEY")
-
-    # Keycloak Configuration
+    # Usar variáveis de ambiente para Keycloak
     keycloak_url: str = Field("https://hml.login.mt.gov.br/auth", env="KEYCLOAK_URL")
     keycloak_realm: str = Field("mt-realm", env="KEYCLOAK_REALM")
     keycloak_client_id: str = Field("sistema-mti-govtech-ia", env="KEYCLOAK_CLIENT_ID")
     keycloak_client_secret: Optional[str] = Field(None, env="KEYCLOAK_CLIENT_SECRET")
 
+    # Usar variáveis de ambiente para CORS
     cors_allowed_origins: str = Field(
-        "http://localhost:3000,http://localhost:8080", env="CORS_ALLOWED_ORIGINS"
+        "https://govtech-ia.mti.mt.gov.br,https://govtech-ia-hmg.apps.mti-ocp.infovia-mt", env="CORS_ALLOWED_ORIGINS"
     )
 
     log_level: str = Field("INFO", env="LOG_LEVEL")
     log_format: str = Field("json", env="LOG_FORMAT")
 
+    # Configurações do LangSmith
     langsmith_tracing: Optional[str] = Field(None, env="LANGSMITH_TRACING")
     langsmith_endpoint: Optional[str] = Field(None, env="LANGSMITH_ENDPOINT")
     langsmith_api_key: Optional[str] = Field(None, env="LANGSMITH_API_KEY")
@@ -60,8 +63,13 @@ class Settings(BaseSettings):
 
     serper_api_key: Optional[str] = Field(None, env="SERPER_API_KEY")
 
+    # URLs de APIs de busca
+    serper_api_url: Optional[str] = Field(None, env="SERPER_API_URL")
+    duckduckgo_api_url: Optional[str] = Field(None, env="DUCKDUCKGO_API_URL")
+
     vite_api_url: Optional[str] = Field(None, env="VITE_API_URL")
 
+    # Configurações de AI
     reflection_enabled: Optional[str] = Field(None, env="REFLECTION_ENABLED")
     reflection_thinking_steps: Optional[str] = Field(
         None, env="REFLECTION_THINKING_STEPS"
@@ -71,6 +79,7 @@ class Settings(BaseSettings):
     web_search_provider: Optional[str] = Field(None, env="WEB_SEARCH_PROVIDER")
     web_search_timeout: Optional[str] = Field(None, env="WEB_SEARCH_TIMEOUT")
 
+    # Configurações opcionais
     metrics_enabled: Optional[str] = Field(None, env="METRICS_ENABLED")
     health_check_enabled: Optional[str] = Field(None, env="HEALTH_CHECK_ENABLED")
     logging_level: Optional[str] = Field(None, env="LOGGING_LEVEL")
@@ -94,8 +103,6 @@ class Settings(BaseSettings):
         if not origins:
             raise ValueError("At least one CORS origin must be specified")
         return v
-
-
 
     class Config:
         env_file = ".env"

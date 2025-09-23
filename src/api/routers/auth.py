@@ -1,4 +1,3 @@
-import time
 from typing import Dict, Optional
 
 import requests
@@ -6,18 +5,21 @@ from fastapi import APIRouter, Header, HTTPException, status
 from pydantic import BaseModel, Field
 
 from ...core.config import get_settings
-from ...core.simple_auth import verify_jwt_token
-from ..auth_utils import create_api_token
-from ..auth_utils import verify_jwt_token as verify_simple_jwt
+from ...core.simple_auth import (
+    create_api_token,
+    verify_jwt_token,
+)
 from ..logging_config import get_auth_logger
 
 logger = get_auth_logger()
 settings = get_settings()
 
+
 router = APIRouter(
     prefix="/auth",
     tags=["Authentication"],
 )
+
 
 valid_tokens_cache: Dict[str, dict] = {}
 
@@ -50,7 +52,9 @@ class ValidateRequest(BaseModel):
 
 
 class KeycloakTokenExchangeRequest(BaseModel):
-    keycloak_token: str = Field(..., description="Token do Keycloak para trocar por JWT interno")
+    keycloak_token: str = Field(
+        ..., description="Token do Keycloak para trocar por JWT interno"
+    )
 
 
 class KeycloakTokenExchangeResponse(BaseModel):
@@ -69,7 +73,6 @@ class KeycloakTokenExchangeResponse(BaseModel):
     response_model=APITokenResponse,
 )
 async def create_api_jwt_token(request: APITokenRequest):
-    """Cria um token JWT simples para uso na API."""
     try:
         logger.info(f"🔑 Criando token JWT para usuário: {request.username}")
 
@@ -90,32 +93,46 @@ async def create_api_jwt_token(request: APITokenRequest):
 
 
 async def validate_keycloak_token(token: str) -> Optional[dict]:
-    """Valida token do Keycloak e retorna informações do usuário."""
     try:
         logger.info("🔍 Validando token do Keycloak...")
-        
-        # Configurações do Keycloak
-        keycloak_url = getattr(settings, 'KEYCLOAK_URL', 'https://hml.login.mt.gov.br/auth')
-        keycloak_realm = getattr(settings, 'KEYCLOAK_REALM', 'mt-realm')
-        
-        # URL para validar token
-        userinfo_url = f"{keycloak_url}/realms/{keycloak_realm}/protocol/openid-connect/userinfo"
-        
+
+        keycloak_url = settings.keycloak_url
+        keycloak_realm = settings.keycloak_realm
+
+        userinfo_url = (
+            f"{keycloak_url}/realms/{keycloak_realm}/protocol/openid-connect/userinfo"
+        )
+
+        logger.info(f"🔍 Validando token no Keycloak: {userinfo_url}")
+
         headers = {
-            'Authorization': f'Bearer {token}',
-            'Content-Type': 'application/json'
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
         }
-        
+
         response = requests.get(userinfo_url, headers=headers, timeout=10)
-        
+
         if response.status_code == 200:
             user_info = response.json()
-            logger.info(f"✅ Token do Keycloak válido para usuário: {user_info.get('preferred_username')}")
-            return user_info
+            logger.info(
+                f"✅ Token do Keycloak válido para usuário: {user_info.get('preferred_username')}"
+            )
+
+            return {
+                "username": user_info.get("preferred_username"),
+                "preferred_username": user_info.get("preferred_username"),
+                "email": user_info.get("email"),
+                "name": user_info.get("name"),
+                "roles": ["user"],
+                "sub": user_info.get("sub"),
+                "iss": user_info.get("iss"),
+                "keycloak_info": user_info,
+            }
         else:
             logger.warning(f"❌ Token do Keycloak inválido: {response.status_code}")
+            logger.warning(f"❌ Resposta do Keycloak: {response.text}")
             return None
-            
+
     except Exception as e:
         logger.error(f"❌ Erro ao validar token do Keycloak: {e}")
         return None
@@ -128,59 +145,49 @@ async def validate_keycloak_token(token: str) -> Optional[dict]:
     response_model=KeycloakTokenExchangeResponse,
 )
 async def exchange_keycloak_token(request: KeycloakTokenExchangeRequest):
-    """Troca token do Keycloak por JWT interno."""
     try:
         logger.info("🔄 Iniciando troca de token Keycloak por JWT interno...")
-        
-        # Validar token do Keycloak
+
         keycloak_user_info = await validate_keycloak_token(request.keycloak_token)
-        
+
         if not keycloak_user_info:
             logger.error("❌ Token do Keycloak inválido")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Token do Keycloak inválido ou expirado"
+                detail="Token do Keycloak inválido ou expirado",
             )
-        
-        # Extrair informações do usuário
-        username = keycloak_user_info.get('preferred_username', 'user')
-        email = keycloak_user_info.get('email', '')
-        name = keycloak_user_info.get('name', '')
-        
-        # Definir roles (pode ser customizado conforme sua lógica)
-        roles = ['user']
-        if 'admin' in keycloak_user_info.get('roles', []):
-            roles.append('admin')
-        
+
+        username = keycloak_user_info.get("preferred_username", "user")
+        email = keycloak_user_info.get("email", "")
+        name = keycloak_user_info.get("name", "")
+
+        roles = ["user"]
+        if "admin" in keycloak_user_info.get("roles", []):
+            roles.append("admin")
+
         user_info = {
-            'email': email,
-            'name': name,
-            'keycloak_sub': keycloak_user_info.get('sub'),
-            'keycloak_info': keycloak_user_info
+            "email": email,
+            "name": name,
+            "keycloak_sub": keycloak_user_info.get("sub"),
+            "keycloak_info": keycloak_user_info,
         }
-        
-        # Criar token JWT interno
+
         logger.info(f"🔑 Criando token JWT interno para usuário: {username}")
         token_data = create_api_token(
-            username=username,
-            roles=roles,
-            user_info=user_info
+            username=username, roles=roles, user_info=user_info
         )
-        
+
         logger.info(f"✅ Token JWT interno criado com sucesso para: {username}")
-        
-        return KeycloakTokenExchangeResponse(
-            **token_data,
-            user_info=keycloak_user_info
-        )
-        
+
+        return KeycloakTokenExchangeResponse(**token_data, user_info=keycloak_user_info)
+
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"❌ Erro ao trocar token: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Erro interno ao trocar token: {str(e)}"
+            detail=f"Erro interno ao trocar token: {str(e)}",
         )
 
 
@@ -191,11 +198,10 @@ async def exchange_keycloak_token(request: KeycloakTokenExchangeRequest):
     description="Valida um token JWT e retorna informações do usuário.",
 )
 async def validate_token(request: ValidateRequest):
-    """Valida um token JWT."""
     try:
         logger.info("🔍 Validando token JWT")
 
-        jwt_payload = verify_simple_jwt(request.token)
+        jwt_payload = verify_jwt_token(request.token)
 
         if jwt_payload:
             username = jwt_payload.get("username")
@@ -241,25 +247,23 @@ async def validate_token(request: ValidateRequest):
     response_model=ValidateResponse,
 )
 async def validate_hybrid_token(authorization: str = Header(None)):
-    """Valida token híbrido (Keycloak ou JWT interno)."""
     try:
-        if not authorization or not authorization.startswith('Bearer '):
+        if not authorization or not authorization.startswith("Bearer "):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Header Authorization não encontrado ou formato inválido"
+                detail="Header Authorization não encontrado ou formato inválido",
             )
-        
-        token = authorization.split(' ')[1]
+
+        token = authorization.split(" ")[1]
         logger.info("🔍 Validando token híbrido...")
-        
-        # Primeiro, tentar validar como JWT interno
-        jwt_payload = verify_simple_jwt(token)
+
+        jwt_payload = verify_jwt_token(token)
         if jwt_payload:
             username = jwt_payload.get("username")
             roles = jwt_payload.get("roles", [])
-            
+
             logger.info(f"✅ Token JWT interno válido para usuário: {username}")
-            
+
             return ValidateResponse(
                 valid=True,
                 user_info=jwt_payload,
@@ -267,40 +271,36 @@ async def validate_hybrid_token(authorization: str = Header(None)):
                 message="Token JWT interno válido",
                 access_granted=True,
             )
-        
-        # Se não for JWT interno, tentar validar como token do Keycloak
+
         keycloak_user_info = await validate_keycloak_token(token)
         if keycloak_user_info:
-            username = keycloak_user_info.get('preferred_username', 'user')
-            roles = ['user']
-            
+            username = keycloak_user_info.get("preferred_username", "user")
+            roles = ["user"]
+
             logger.info(f"✅ Token do Keycloak válido para usuário: {username}")
-            
+
             return ValidateResponse(
                 valid=True,
-                user_info={
-                    'username': username,
-                    'keycloak_info': keycloak_user_info
-                },
+                user_info={"username": username, "keycloak_info": keycloak_user_info},
                 roles=roles,
                 message="Token do Keycloak válido",
                 access_granted=True,
             )
-        
+
         logger.error("❌ Token inválido (nem JWT interno nem Keycloak)")
         return ValidateResponse(
             valid=False,
             message="Token inválido",
             access_granted=False,
         )
-        
+
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"❌ Erro ao validar token híbrido: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Erro interno ao validar token"
+            detail="Erro interno ao validar token",
         )
 
 
@@ -311,11 +311,10 @@ async def validate_hybrid_token(authorization: str = Header(None)):
     response_model=ValidateResponse,
 )
 async def validate_token_get(token: str):
-    """Valida um token JWT via GET."""
     try:
         logger.info("🔍 Validando token JWT via GET")
 
-        jwt_payload = verify_simple_jwt(token)
+        jwt_payload = verify_jwt_token(token)
 
         if jwt_payload:
             username = jwt_payload.get("username")
@@ -356,7 +355,6 @@ async def validate_token_get(token: str):
     description="Retorna informações sobre como usar a autenticação na API.",
 )
 async def get_auth_info():
-    """Retorna informações sobre a autenticação."""
     return {
         "auth_type": "JWT Simple",
         "description": "Autenticação JWT simples para a API",
@@ -384,53 +382,8 @@ async def get_auth_info():
                 "roles": ["user", "admin"],
                 "user_info": {
                     "name": "Nome do Usuário",
-                    "email": "usuario@exemplo.com"
-                }
-            }
-        }
+                    "email": "usuario@exemplo.com",
+                },
+            },
+        },
     }
-
-
-def is_token_valid(token: str) -> bool:
-    """Verifica se um token é válido (JWT)."""
-    if token in valid_tokens_cache:
-        cached_info = valid_tokens_cache[token]
-        if cached_info.get("exp"):
-            if time.time() < cached_info["exp"]:
-                return True
-            else:
-                del valid_tokens_cache[token]
-                return False
-        return True
-
-    if verify_simple_jwt(token):
-        return True
-
-    try:
-        return verify_jwt_token(token) is not None
-    except:
-        return False
-
-
-def get_user_info_from_token(token: str) -> Optional[dict]:
-    """Obtém informações do usuário do token."""
-    if token in valid_tokens_cache:
-        cached_info = valid_tokens_cache[token]
-        return {
-            "preferred_username": cached_info.get("username"),
-            "roles": cached_info.get("roles", []),
-            "user_info": cached_info.get("user_info", {}),
-        }
-
-    jwt_payload = verify_simple_jwt(token)
-    if jwt_payload:
-        return {
-            "preferred_username": jwt_payload.get("username"),
-            "roles": jwt_payload.get("roles", []),
-            "user_info": jwt_payload.get("user_info", {}),
-        }
-
-    try:
-        return verify_jwt_token(token)
-    except:
-        return None

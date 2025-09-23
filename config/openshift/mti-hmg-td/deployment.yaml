@@ -20,11 +20,11 @@ spec:
           image: image-registry.openshift-image-registry.svc:5000/mti-hmg-td/govtech-ia:latest
           resources:
             limits:
-              cpu: 500m
-              memory: 512Mi
+              cpu: "2"
+              memory: "2Gi"
             requests:
-              cpu: 100m
-              memory: 128Mi
+              cpu: "500m"
+              memory: "1Gi"
           envFrom:
             - configMapRef:
                 name: back-govtech-ia-cfg
@@ -56,5 +56,3 @@ spec:
             timeoutSeconds: 10
             failureThreshold: 20       
             successThreshold: 1
-
-

@@ -12,9 +12,7 @@ logger = get_retriever_logger()
 PROJECT_ROOT = os.path.dirname(
     os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 )
-CONFIG_FILE_PATH = os.path.join(
-    PROJECT_ROOT, "config", "retriever_configs.json"
-)
+CONFIG_FILE_PATH = os.path.join(PROJECT_ROOT, "config", "retriever_configs.json")
 _current_configs: Dict[str, Any] = {}
 
 

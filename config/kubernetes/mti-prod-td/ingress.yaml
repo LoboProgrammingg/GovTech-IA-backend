@@ -13,11 +13,13 @@ metadata:
     cert-manager.io/cluster-issuer: letsencrypt-prod
     # Validação HTTP-01 editando o Ingress existente
     acme.cert-manager.io/http01-edit-in-place: "true"
+    # Define o tempo máximo (em segundos) que o Ingress espera por uma resposta do serviço.
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
 spec:
   tls:
-    - hosts: 
+    - hosts:
       - back-govtech-ia.mti.mt.gov.br
-      secretName: ia-markdown-api-tls  
+      secretName: ia-markdown-api-tls
   rules:
     - host: back-govtech-ia.mti.mt.gov.br
       http:

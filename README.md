@@ -24,14 +24,6 @@ O **IA-MARKDOWN** é um sistema avançado de Inteligência Artificial que utiliz
 ### 🎯 Objetivo Principal
 Fornecer um chatbot inteligente capaz de responder perguntas sobre documentação governamental da MTI, utilizando IA generativa com contexto específico e memória de conversas.
 
-### 🏢 Contexto Organizacional
-- **Empresa**: MTI (Empresa Mato-grossense de Tecnologia da Informação)
-- **CNPJ**: 15.011.059/0001-52
-- **Natureza**: Empresa pública dotada de personalidade jurídica de direito privado
-- **Criação**: 1973 (inicialmente CEPROMAT)
-- **Capital**: R$ 100.000.000,00
-- **Vinculação**: Secretaria de Estado de Planejamento e Gestão (SEPLAG)
-
 ### 🎯 Missão e Visão
 - **Missão**: Prover soluções de TIC para a transformação digital do governo e melhoria da vida do cidadão
 - **Visão**: Ser reconhecida como provedora de TIC estratégica para a administração pública estadual

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..auth_utils import simple_auth
+from ...core.simple_auth import get_current_user
 from ..database import get_db
 from ..logging_config import get_pipeline_configs_logger
 from ..models import PromptConfig
@@ -19,6 +19,7 @@ from ..schemas.prompt import (
 )
 
 logger = get_pipeline_configs_logger()
+
 
 router = APIRouter(prefix="/prompts", tags=["Prompts"])
 
@@ -36,8 +37,7 @@ async def list_prompts(
     active_only: bool = Query(True, description="Apenas prompts ativos"),
     db: AsyncSession = Depends(get_db),
 ):
-    """Lista prompts com paginação."""
-    user_info = simple_auth(request)
+    current_user: dict = Depends(get_current_user)
 
     try:
         query = select(PromptConfig)
@@ -68,9 +68,9 @@ async def list_prompts(
                 "version": prompt.version,
                 "is_active": prompt.is_active,
                 "is_default": prompt.is_default,
-                "metadata_json": json.loads(prompt.metadata_json)
-                if prompt.metadata_json
-                else None,
+                "metadata_json": (
+                    json.loads(prompt.metadata_json) if prompt.metadata_json else None
+                ),
                 "created_at": prompt.created_at,
                 "updated_at": prompt.updated_at,
                 "created_by": prompt.created_by,
@@ -80,7 +80,7 @@ async def list_prompts(
 
         logger.info(
             f"📋 Prompts listados: {len(prompt_responses)} de {total} "
-            f"para usuário: {user_info.get('preferred_username')}"
+            f"para usuário: {current_user.get('preferred_username')}"
         )
 
         return PromptConfigListResponse(
@@ -109,8 +109,7 @@ async def get_prompt(
     prompt_type: str,
     db: AsyncSession = Depends(get_db),
 ):
-    """Obtém um prompt específico."""
-    user_info = simple_auth(request)
+    current_user: dict = Depends(get_current_user)
 
     try:
         result = await db.execute(
@@ -133,9 +132,9 @@ async def get_prompt(
             "version": prompt.version,
             "is_active": prompt.is_active,
             "is_default": prompt.is_default,
-            "metadata_json": json.loads(prompt.metadata_json)
-            if prompt.metadata_json
-            else None,
+            "metadata_json": (
+                json.loads(prompt.metadata_json) if prompt.metadata_json else None
+            ),
             "created_at": prompt.created_at,
             "updated_at": prompt.updated_at,
             "created_by": prompt.created_by,
@@ -144,7 +143,7 @@ async def get_prompt(
 
         logger.info(
             f"📋 Prompt obtido: {prompt_type} "
-            f"para usuário: {user_info.get('preferred_username')}"
+            f"para usuário: {current_user.get('preferred_username')}"
         )
 
         return PromptConfigResponse(**prompt_dict)
@@ -171,8 +170,7 @@ async def create_prompt(
     prompt_data: PromptConfigCreate,
     db: AsyncSession = Depends(get_db),
 ):
-    """Cria um novo prompt."""
-    user_info = simple_auth(request)
+    current_user: dict = Depends(get_current_user)
 
     try:
         existing_result = await db.execute(
@@ -197,10 +195,12 @@ async def create_prompt(
             version=prompt_data.version,
             is_active=prompt_data.is_active,
             is_default=prompt_data.is_default,
-            metadata_json=json.dumps(prompt_data.metadata_json)
-            if prompt_data.metadata_json
-            else None,
-            created_by=user_info.get("preferred_username"),
+            metadata_json=(
+                json.dumps(prompt_data.metadata_json)
+                if prompt_data.metadata_json
+                else None
+            ),
+            created_by=current_user.get("preferred_username"),
         )
 
         db.add(new_prompt)
@@ -216,9 +216,11 @@ async def create_prompt(
             "version": new_prompt.version,
             "is_active": new_prompt.is_active,
             "is_default": new_prompt.is_default,
-            "metadata_json": json.loads(new_prompt.metadata_json)
-            if new_prompt.metadata_json
-            else None,
+            "metadata_json": (
+                json.loads(new_prompt.metadata_json)
+                if new_prompt.metadata_json
+                else None
+            ),
             "created_at": new_prompt.created_at,
             "updated_at": new_prompt.updated_at,
             "created_by": new_prompt.created_by,
@@ -227,7 +229,7 @@ async def create_prompt(
 
         logger.info(
             f"✅ Prompt criado: {prompt_data.prompt_type} "
-            f"por usuário: {user_info.get('preferred_username')}"
+            f"por usuário: {current_user.get('preferred_username')}"
         )
 
         return PromptConfigResponse(**prompt_dict)
@@ -255,8 +257,7 @@ async def update_prompt(
     prompt_data: PromptConfigUpdate,
     db: AsyncSession = Depends(get_db),
 ):
-    """Atualiza um prompt existente."""
-    user_info = simple_auth(request)
+    current_user: dict = Depends(get_current_user)
 
     try:
         result = await db.execute(
@@ -286,7 +287,7 @@ async def update_prompt(
         if prompt_data.metadata_json is not None:
             update_data["metadata_json"] = json.dumps(prompt_data.metadata_json)
 
-        update_data["updated_by"] = user_info.get("preferred_username")
+        update_data["updated_by"] = current_user.get("preferred_username")
 
         if prompt_data.is_default:
             await db.execute(
@@ -316,9 +317,11 @@ async def update_prompt(
             "version": updated_prompt.version,
             "is_active": updated_prompt.is_active,
             "is_default": updated_prompt.is_default,
-            "metadata_json": json.loads(updated_prompt.metadata_json)
-            if updated_prompt.metadata_json
-            else None,
+            "metadata_json": (
+                json.loads(updated_prompt.metadata_json)
+                if updated_prompt.metadata_json
+                else None
+            ),
             "created_at": updated_prompt.created_at,
             "updated_at": updated_prompt.updated_at,
             "created_by": updated_prompt.created_by,
@@ -327,7 +330,7 @@ async def update_prompt(
 
         logger.info(
             f"✅ Prompt atualizado: {prompt_type} "
-            f"por usuário: {user_info.get('preferred_username')}"
+            f"por usuário: {current_user.get('preferred_username')}"
         )
 
         return PromptConfigResponse(**prompt_dict)
@@ -354,8 +357,7 @@ async def delete_prompt(
     prompt_type: str,
     db: AsyncSession = Depends(get_db),
 ):
-    """Remove um prompt (soft delete)."""
-    user_info = simple_auth(request)
+    current_user: dict = Depends(get_current_user)
 
     try:
         result = await db.execute(
@@ -372,13 +374,13 @@ async def delete_prompt(
         await db.execute(
             update(PromptConfig)
             .where(PromptConfig.prompt_type == prompt_type)
-            .values(is_active=False, updated_by=user_info.get("preferred_username"))
+            .values(is_active=False, updated_by=current_user.get("preferred_username"))
         )
         await db.commit()
 
         logger.info(
             f"🗑️ Prompt removido: {prompt_type} "
-            f"por usuário: {user_info.get('preferred_username')}"
+            f"por usuário: {current_user.get('preferred_username')}"
         )
 
         return PromptConfigSyncResponse(
@@ -408,8 +410,7 @@ async def activate_prompt(
     prompt_type: str,
     db: AsyncSession = Depends(get_db),
 ):
-    """Ativa um prompt como padrão."""
-    user_info = simple_auth(request)
+    current_user: dict = Depends(get_current_user)
 
     try:
         result = await db.execute(
@@ -431,14 +432,14 @@ async def activate_prompt(
             .values(
                 is_default=True,
                 is_active=True,
-                updated_by=user_info.get("preferred_username"),
+                updated_by=current_user.get("preferred_username"),
             )
         )
         await db.commit()
 
         logger.info(
             f"✅ Prompt ativado: {prompt_type} "
-            f"por usuário: {user_info.get('preferred_username')}"
+            f"por usuário: {current_user.get('preferred_username')}"
         )
 
         return PromptConfigSyncResponse(
@@ -469,8 +470,7 @@ async def test_prompt(
     test_data: PromptConfigTestRequest,
     db: AsyncSession = Depends(get_db),
 ):
-    """Testa um prompt."""
-    user_info = simple_auth(request)
+    current_user: dict = Depends(get_current_user)
 
     try:
         result = await db.execute(
@@ -499,7 +499,7 @@ async def test_prompt(
 
         logger.info(
             f"🧪 Prompt testado: {prompt_type} "
-            f"por usuário: {user_info.get('preferred_username')}"
+            f"por usuário: {current_user.get('preferred_username')}"
         )
 
         return PromptConfigTestResponse(
@@ -530,8 +530,7 @@ async def sync_prompts(
     request: Request,
     db: AsyncSession = Depends(get_db),
 ):
-    """Sincroniza prompts com o sistema de IA."""
-    user_info = simple_auth(request)
+    current_user: dict = Depends(get_current_user)
 
     try:
         result = await db.execute(
@@ -547,7 +546,7 @@ async def sync_prompts(
 
         logger.info(
             f"🔄 Prompts sincronizados "
-            f"por usuário: {user_info.get('preferred_username')}"
+            f"por usuário: {current_user.get('preferred_username')}"
         )
 
         return PromptConfigSyncResponse(

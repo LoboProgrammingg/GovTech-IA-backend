@@ -53,83 +53,104 @@ PROCESSOR_MAP = {
 def discover_markdown_files() -> list[str]:
     docs_path = os.path.join(DOCUMENTATION_DIR)
     files = [
-        os.path.join(docs_path, f)
-        for f in os.listdir(docs_path)
-        if f.endswith(".md")
+        os.path.join(docs_path, f) for f in os.listdir(docs_path) if f.endswith(".md")
     ]
     return files
 
 
 def create_vectorstore_with_retry(chunks, collection_name):
-    """Cria vectorstore com retry e rate limiting para lidar com quota limits."""
     for attempt in range(MAX_RETRIES):
         try:
-            logger.info(f"🗄️ Tentativa {attempt + 1} de criar vectorstore: {collection_name}")
-            
+            logger.info(
+                f"🗄️ Tentativa {attempt + 1} de criar vectorstore: {collection_name}"
+            )
+
             if attempt > 0:
-                delay = RETRY_DELAY_BASE * (2 ** attempt) + random.uniform(5, 15)
-                logger.info(f"⏳ Aguardando {delay:.2f}s antes da tentativa {attempt + 1}")
+                delay = RETRY_DELAY_BASE * (2**attempt) + random.uniform(5, 15)
+                logger.info(
+                    f"⏳ Aguardando {delay:.2f}s antes da tentativa {attempt + 1}"
+                )
                 time.sleep(delay)
             else:
                 time.sleep(RATE_LIMIT_DELAY)
-            
+
             result = create_vectorstore(chunks, collection_name)
             if result == "skipped":
                 return "skipped"
             logger.info(f"✅ Vectorstore criado com sucesso: {collection_name}")
             return "created"
-            
+
         except Exception as e:
             error_msg = str(e)
-            logger.error(f"❌ Erro na tentativa {attempt + 1} para {collection_name}: {e}")
-            
+            logger.error(
+                f"❌ Erro na tentativa {attempt + 1} para {collection_name}: {e}"
+            )
+
             if "429" in error_msg or "quota" in error_msg.lower():
                 if attempt < MAX_RETRIES - 1:
-                    logger.warning(f"⏳ Quota excedida, aguardando antes da próxima tentativa")
+                    logger.warning(
+                        "⏳ Quota excedida, aguardando antes da próxima tentativa"
+                    )
                     continue
                 else:
-                    logger.error(f"❌ Quota excedida após {MAX_RETRIES} tentativas para {collection_name}")
+                    logger.error(
+                        f"❌ Quota excedida após {MAX_RETRIES} tentativas para {collection_name}"
+                    )
                     return "failed"
             else:
-                logger.error(f"❌ Erro não relacionado à quota, não tentando novamente: {e}")
+                logger.error(
+                    f"❌ Erro não relacionado à quota, não tentando novamente: {e}"
+                )
                 return "failed"
-    
+
     return "failed"
 
 
 def force_recreate_vectorstore_with_retry(chunks, collection_name):
-    """Força a recriação de vectorstore com retry e rate limiting."""
     for attempt in range(MAX_RETRIES):
         try:
-            logger.info(f"🗄️ Tentativa {attempt + 1} de recriar vectorstore: {collection_name}")
-            
+            logger.info(
+                f"🗄️ Tentativa {attempt + 1} de recriar vectorstore: {collection_name}"
+            )
+
             if attempt > 0:
-                delay = RETRY_DELAY_BASE * (2 ** attempt) + random.uniform(5, 15)
-                logger.info(f"⏳ Aguardando {delay:.2f}s antes da tentativa {attempt + 1}")
+                delay = RETRY_DELAY_BASE * (2**attempt) + random.uniform(5, 15)
+                logger.info(
+                    f"⏳ Aguardando {delay:.2f}s antes da tentativa {attempt + 1}"
+                )
                 time.sleep(delay)
             else:
                 time.sleep(RATE_LIMIT_DELAY)
-            
+
             from .vectorstore_handler import force_create_vectorstore
+
             force_create_vectorstore(chunks, collection_name)
             logger.info(f"✅ Vectorstore recriado com sucesso: {collection_name}")
             return "created"
-            
+
         except Exception as e:
             error_msg = str(e)
-            logger.error(f"❌ Erro na tentativa {attempt + 1} para {collection_name}: {e}")
-            
+            logger.error(
+                f"❌ Erro na tentativa {attempt + 1} para {collection_name}: {e}"
+            )
+
             if "429" in error_msg or "quota" in error_msg.lower():
                 if attempt < MAX_RETRIES - 1:
-                    logger.warning(f"⏳ Quota excedida, aguardando antes da próxima tentativa")
+                    logger.warning(
+                        "⏳ Quota excedida, aguardando antes da próxima tentativa"
+                    )
                     continue
                 else:
-                    logger.error(f"❌ Quota excedida após {MAX_RETRIES} tentativas para {collection_name}")
+                    logger.error(
+                        f"❌ Quota excedida após {MAX_RETRIES} tentativas para {collection_name}"
+                    )
                     return "failed"
             else:
-                logger.error(f"❌ Erro não relacionado à quota, não tentando novamente: {e}")
+                logger.error(
+                    f"❌ Erro não relacionado à quota, não tentando novamente: {e}"
+                )
                 return "failed"
-    
+
     return "failed"
 
 
@@ -149,7 +170,7 @@ def process_and_ingest_documents():
     logger.info(f"📚 Encontrados {len(markdown_files)} documentos para processar")
 
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=100)
-    
+
     successful_creations = 0
     failed_creations = 0
     existing_collections = 0
@@ -183,10 +204,14 @@ def process_and_ingest_documents():
             result = create_vectorstore_with_retry(chunks, collection_name)
             if result == "created":
                 successful_creations += 1
-                logger.info(f"✅ Collection para '{collection_name}' criado com sucesso")
+                logger.info(
+                    f"✅ Collection para '{collection_name}' criado com sucesso"
+                )
             elif result == "skipped":
                 existing_collections += 1
-                logger.info(f"🔄 Collection para '{collection_name}' já existia, pulado")
+                logger.info(
+                    f"🔄 Collection para '{collection_name}' já existia, pulado"
+                )
             elif result == "failed":
                 failed_creations += 1
                 logger.error(f"❌ Falha ao criar collection para '{collection_name}'")
@@ -200,7 +225,7 @@ def process_and_ingest_documents():
         f"📊 Resumo: {successful_creations} criados, "
         f"{existing_collections} já existiam, {failed_creations} falhas"
     )
-    
+
     return {
         "status": "success",
         "message": (
@@ -230,7 +255,7 @@ def process_and_ingest_documents_force():
     logger.info(f"📚 Encontrados {len(markdown_files)} documentos para processar")
 
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=100)
-    
+
     successful_creations = 0
     failed_creations = 0
 
@@ -263,7 +288,9 @@ def process_and_ingest_documents_force():
             result = force_recreate_vectorstore_with_retry(chunks, collection_name)
             if result == "created":
                 successful_creations += 1
-                logger.info(f"✅ Collection para '{collection_name}' recriado com sucesso")
+                logger.info(
+                    f"✅ Collection para '{collection_name}' recriado com sucesso"
+                )
             elif result == "failed":
                 failed_creations += 1
                 logger.error(f"❌ Falha ao recriar collection para '{collection_name}'")
@@ -273,8 +300,10 @@ def process_and_ingest_documents_force():
             logger.error(f"❌ Erro ao processar o arquivo '{file_path}': {e}")
 
     logger.info("🎉 Processo de reindexação forçada para PostgreSQL concluído!")
-    logger.info(f"📊 Resumo: {successful_creations} recriados, {failed_creations} falhas")
-    
+    logger.info(
+        f"📊 Resumo: {successful_creations} recriados, {failed_creations} falhas"
+    )
+
     return {
         "status": "success",
         "message": f"Processo de recriação concluído. {successful_creations} vectorstores recriados, {failed_creations} falhas.",

@@ -6,6 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPBearer
 from sqlalchemy import text
+from fastapi.openapi.utils import get_openapi
+
 
 from ..core.config import settings
 from .database import get_db_session
@@ -23,6 +25,7 @@ from .routers import (
 )
 
 logger = get_main_logger()
+
 
 security = HTTPBearer(auto_error=False)
 
@@ -70,9 +73,12 @@ def create_app() -> FastAPI:
         redoc_url="/redoc",
     )
 
-    cors_origins = getattr(settings, "cors_allowed_origins", "*")
-    if isinstance(cors_origins, str):
-        cors_origins = [cors_origins] if cors_origins != "*" else ["*"]
+    cors_origins = settings.cors_allowed_origins.split(",") if settings.cors_allowed_origins else [
+        "https://govtech-ia.mti.mt.gov.br",
+        "https://govtech-ia-hmg.apps.mti-ocp.infovia-mt",
+    ]
+
+    cors_origins = [origin.strip() for origin in cors_origins if origin.strip()]
 
     app.add_middleware(
         CORSMiddleware,
@@ -98,8 +104,6 @@ def create_app() -> FastAPI:
         if app.openapi_schema:
             return app.openapi_schema
 
-        from fastapi.openapi.utils import get_openapi
-
         openapi_schema = get_openapi(
             title=app.title,
             version=app.version,
@@ -117,9 +121,7 @@ def create_app() -> FastAPI:
         }
 
         for path in openapi_schema["paths"]:
-            if not path.startswith("/api/v1/auth") and not path.startswith(
-                "/api/v1/health"
-            ):
+            if not path.startswith("/api/v1/auth"):
                 for method in openapi_schema["paths"][path]:
                     if method.lower() in ["get", "post", "put", "delete", "patch"]:
                         if "security" not in openapi_schema["paths"][path][method]:
@@ -151,14 +153,14 @@ def create_app() -> FastAPI:
 
         token = auth_header.split()[1]
 
-        # Importar funções de validação híbrida
-        from .auth_utils import verify_jwt_token as verify_simple_jwt
+        from ..core.simple_auth import verify_jwt_token as verify_simple_jwt
         from .routers.auth import validate_keycloak_token
 
-        # Tentar validar como JWT interno primeiro
         jwt_payload = verify_simple_jwt(token)
         if jwt_payload:
-            logger.info(f"✅ Token JWT interno válido para usuário: {jwt_payload.get('username')}")
+            logger.info(
+                f"✅ Token JWT interno válido para usuário: {jwt_payload.get('username')}"
+            )
             return {
                 "status": "success",
                 "message": "Autenticação JWT interna funcionando!",
@@ -167,11 +169,12 @@ def create_app() -> FastAPI:
                 "token_preview": token[:20] + "...",
             }
 
-        # Se não for JWT interno, tentar validar como token do Keycloak
         try:
             keycloak_user_info = await validate_keycloak_token(token)
             if keycloak_user_info:
-                logger.info(f"✅ Token do Keycloak válido para usuário: {keycloak_user_info.get('preferred_username')}")
+                logger.info(
+                    f"✅ Token do Keycloak válido para usuário: {keycloak_user_info.get('preferred_username')}"
+                )
                 return {
                     "status": "success",
                     "message": "Autenticação Keycloak funcionando!",
@@ -182,13 +185,66 @@ def create_app() -> FastAPI:
         except Exception as e:
             logger.error(f"❌ Erro ao validar token do Keycloak: {e}")
 
-        # Se chegou aqui, o token é inválido
         logger.error("❌ Token inválido (nem JWT nem Keycloak)")
         return {
             "status": "error",
             "message": "Token inválido (nem JWT interno nem Keycloak)",
             "token_preview": token[:20] + "...",
         }
+
+    @app.get("/api/v1/test-keycloak", tags=["Test"])
+    async def test_keycloak_auth(request: Request):
+        auth_header = request.headers.get("Authorization")
+        if not auth_header:
+            return {
+                "status": "error",
+                "message": "Header Authorization não encontrado",
+                "headers_received": dict(request.headers),
+            }
+
+        if not auth_header.startswith("Bearer "):
+            return {
+                "status": "error",
+                "message": "Formato inválido. Use: Bearer SEU_TOKEN",
+                "auth_header": auth_header,
+            }
+
+        token = auth_header.split()[1]
+
+        from .routers.auth import validate_keycloak_token
+
+        try:
+            keycloak_user_info = await validate_keycloak_token(token)
+            if keycloak_user_info:
+                logger.info(
+                    f"✅ Token do Keycloak válido para usuário: {keycloak_user_info.get('preferred_username')}"
+                )
+                return {
+                    "status": "success",
+                    "message": "Autenticação Keycloak funcionando!",
+                    "token_type": "Keycloak",
+                    "user": keycloak_user_info,
+                    "token_preview": token[:20] + "...",
+                    "keycloak_url": settings.keycloak_url,
+                    "keycloak_realm": settings.keycloak_realm,
+                }
+            else:
+                return {
+                    "status": "error",
+                    "message": "Token do Keycloak inválido",
+                    "token_preview": token[:20] + "...",
+                    "keycloak_url": settings.keycloak_url,
+                    "keycloak_realm": settings.keycloak_realm,
+                }
+        except Exception as e:
+            logger.error(f"❌ Erro ao validar token do Keycloak: {e}")
+            return {
+                "status": "error",
+                "message": f"Erro ao validar token do Keycloak: {str(e)}",
+                "token_preview": token[:20] + "...",
+                "keycloak_url": settings.keycloak_url,
+                "keycloak_realm": settings.keycloak_realm,
+            }
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(
