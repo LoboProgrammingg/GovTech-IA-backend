@@ -248,3 +248,4 @@ logs/
 
 .env
 
+.ruff_cache

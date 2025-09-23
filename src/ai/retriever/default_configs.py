@@ -91,7 +91,7 @@ DEFAULT_RETRIEVER_CONFIGS = {
         get_padroes_vectorstore,
         dict(
             search_type="mmr",
-            k=6,
+            k=3,
             fetch_k=11,
             rerank_top_n=2,
             use_reranker=True,
