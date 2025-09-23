@@ -1,25 +1,20 @@
 import os
-
 from fastapi import APIRouter, Body, Depends, HTTPException, status
-
-from ...core.config import settings
+from ...core.config import get_settings
 from ...core.simple_auth import get_current_user
 from ..logging_config import get_documents_logger
 from ..schemas.document import Document, DocumentListResponse
 
 logger = get_documents_logger()
+settings = get_settings()
 
 router = APIRouter(
     prefix="/documents",
     tags=["Documents"],
 )
 
-DOCUMENTATION_PATH = (
-    settings.documentation_path
-    if hasattr(settings, "documentation_path")
-    else "./docs/"
-)
-
+# Usar variável do .env para documentação path
+DOCUMENTATION_PATH = getattr(settings, 'documentation_path', './docs/')
 
 @router.get(
     "/",
@@ -43,7 +38,6 @@ def list_documents(user=Depends(get_current_user)):
         raise HTTPException(
             status_code=404, detail="Diretório de documentação não encontrado."
         )
-
 
 @router.get(
     "/{file_name}",
@@ -71,7 +65,6 @@ def get_document(file_name: str, user=Depends(get_current_user)):
     except Exception as e:
         logger.error(f"❌ Erro ao ler documento {file_name}: {e}")
         raise HTTPException(status_code=500, detail=f"Erro ao ler documento: {e}")
-
 
 @router.post(
     "/",
@@ -103,7 +96,6 @@ def create_document(doc: Document, user=Depends(get_current_user)):
         logger.error(f"❌ Erro ao criar documento {doc.file_name}: {e}")
         raise HTTPException(status_code=500, detail=f"Erro ao criar documento: {e}")
 
-
 @router.put(
     "/{file_name}",
     response_model=Document,
@@ -133,7 +125,6 @@ def update_document(
         logger.error(f"❌ Erro ao atualizar documento {file_name}: {e}")
         raise HTTPException(status_code=500, detail=f"Erro ao atualizar documento: {e}")
 
-
 @router.delete(
     "/{file_name}",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -156,4 +147,4 @@ def delete_document(file_name: str, user=Depends(get_current_user)):
         return None
     except Exception as e:
         logger.error(f"❌ Erro ao excluir documento {file_name}: {e}")
-        raise HTTPException(status_code=500, detail=f"Erro ao excluir documento: {e}")
+        raise HTTPException(status_code=500, detail=f"Erro ao excluir documento: {e}") 

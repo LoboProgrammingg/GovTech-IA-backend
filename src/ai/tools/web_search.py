@@ -427,7 +427,7 @@ class WebSearchTool:
             logger.info(f"Iniciando busca Serper - Query original: {query[:100]}...")
             logger.info(f"Query processada: {processed_query}")
 
-            url = "https://google.serper.dev/search"
+            url = os.getenv("SERPER_API_URL", "https://google.serper.dev/search")
 
             payload = {
                 "q": processed_query,
@@ -531,7 +531,7 @@ class WebSearchTool:
             logger.info(f"Busca DuckDuckGo - Query original: {query[:100]}...")
             logger.info(f"Query processada: {processed_query}")
 
-            url = "https://api.duckduckgo.com/"
+            url = os.getenv("DUCKDUCKGO_API_URL", "https://api.duckduckgo.com/")
             params = {
                 "q": processed_query,
                 "format": "json",

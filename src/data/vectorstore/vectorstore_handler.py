@@ -38,9 +38,16 @@ def get_connection_string() -> str:
         database_url = database_url.replace("postgresql+asyncpg://", "postgresql://")
 
     if os.path.exists("/.dockerenv"):
-        database_url = database_url.replace("localhost:5433", "db:5432")
+    if os.path.exists("/.dockerenv"):
+        # Em container Docker, usar db:5432
+        if "localhost:5433" in database_url:
+            database_url = database_url.replace("localhost:5433", "db:5432")
+        elif "127.0.0.1:5433" in database_url:
+            database_url = database_url.replace("127.0.0.1:5433", "db:5432")
     else:
-        database_url = database_url.replace("db:5432", "localhost:5433")
+        # Em desenvolvimento local, usar localhost:5433
+        if "db:5432" in database_url:
+            database_url = database_url.replace("db:5432", "localhost:5433")
 
     if "?" not in database_url:
         database_url += "?application_name=langchain_pgvector"

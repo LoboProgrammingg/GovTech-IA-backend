@@ -4,42 +4,39 @@ from langchain_core.runnables import RunnableParallel
 from langchain_core.runnables.history import RunnableWithMessageHistory
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-# =============================================================================
-# CONFIGURAÇÃO DIRETA DO LANGSMITH - SEM DEPENDÊNCIA DO .ENV
-# =============================================================================
 def setup_langsmith():
-    """Configura o LangSmith globalmente para todo o pipeline."""
     
-    # Configurações diretas do LangSmith
-    LANGSMITH_TRACING = "true"
-    LANGSMITH_PROJECT = "govtech-ia-project"
-    LANGSMITH_API_KEY = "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"
-    LANGSMITH_ENDPOINT = "https://api.smith.langchain.com"
+    from ...core.config import get_settings
+    
+    settings = get_settings()
+    
+    langsmith_tracing = getattr(settings, "langsmith_tracing", None)
+    langsmith_project = getattr(settings, "langsmith_project", "govtech-ia-project")
+    langsmith_api_key = getattr(settings, "langsmith_api_key", "")
+    langsmith_endpoint = getattr(settings, "langsmith_endpoint", "https://api.smith.langchain.com")
 
-    print("�� Configurando LangSmith DIRETAMENTE...")
-    print(f"   LANGSMITH_TRACING: {LANGSMITH_TRACING}")
-    print(f"   LANGSMITH_PROJECT: {LANGSMITH_PROJECT}")
-    print(f"   LANGSMITH_API_KEY: {LANGSMITH_API_KEY[:15]}...")
-    print(f"   LANGSMITH_ENDPOINT: {LANGSMITH_ENDPOINT}")
+    print("🔍 Configurando LangSmith usando variáveis de ambiente...")
+    print(f"   LANGSMITH_TRACING: {langsmith_tracing}")
+    print(f"   LANGSMITH_PROJECT: {langsmith_project}")
+    print(f"   LANGSMITH_API_KEY: {langsmith_api_key[:15] if langsmith_api_key else "N/A"}...")
+    print(f"   LANGSMITH_ENDPOINT: {langsmith_endpoint}")
 
-    if LANGSMITH_TRACING == "true" and LANGSMITH_API_KEY:
+    if langsmith_tracing == "true" and langsmith_api_key:
         print("✅ LangSmith tracing ATIVADO!")
-        print(f"�� Projeto: {LANGSMITH_PROJECT}")
-        print(f"🔑 API Key: {LANGSMITH_API_KEY[:15]}...")
-        print(f"🌐 Endpoint: {LANGSMITH_ENDPOINT}")
+        print(f"🎯 Projeto: {langsmith_project}")
+        print(f"🔑 API Key: {langsmith_api_key[:15]}...")
+        print(f"🌐 Endpoint: {langsmith_endpoint}")
 
-        # Configurar variáveis do LangChain
         os.environ["LANGCHAIN_TRACING_V2"] = "true"
-        os.environ["LANGCHAIN_ENDPOINT"] = LANGSMITH_ENDPOINT
-        os.environ["LANGCHAIN_API_KEY"] = LANGSMITH_API_KEY
-        os.environ["LANGCHAIN_PROJECT"] = LANGSMITH_PROJECT
+        os.environ["LANGCHAIN_ENDPOINT"] = langsmith_endpoint
+        os.environ["LANGCHAIN_API_KEY"] = langsmith_api_key
+        os.environ["LANGCHAIN_PROJECT"] = langsmith_project
         
         return True
     else:
         print("⚠️ LangSmith tracing NÃO ESTÁ ATIVO")
         return False
 
-# Configurar LangSmith ao importar o módulo
 LANGSMITH_ENABLED = setup_langsmith()
 
 from ..logging_config import get_pipeline_logger
@@ -63,9 +60,7 @@ logger = get_pipeline_logger()
 def create_pipeline_with_separated_vectorstores(
     use_web_search: bool = False, use_reflection: bool = False
 ):
-    """Cria um pipeline de RAG que consulta todos os vectorstores em paralelo."""
 
-    # Verificar se LangSmith está ativo
     if LANGSMITH_ENABLED:
         logger.info("�� LangSmith tracing está ativo para este pipeline")
     else:
@@ -138,7 +133,6 @@ def create_pipeline_with_separated_vectorstores(
 
 
 async def get_session_history(session_id: str) -> list:
-    """Função para obter histórico da sessão do banco de dados."""
     try:
         history = await database_memory_handler.get_conversation_history(
             session_id, limit=20
@@ -152,9 +146,7 @@ async def get_session_history(session_id: str) -> list:
 def create_enhanced_memory_pipeline(
     use_web_search: bool = False, use_reflection: bool = False
 ):
-    """Cria um pipeline RAG com memória otimizada baseada em PostgreSQL."""
 
-    # Verificar se LangSmith está ativo
     if LANGSMITH_ENABLED:
         logger.info("�� LangSmith tracing está ativo para este pipeline")
     else:
@@ -167,7 +159,6 @@ def create_enhanced_memory_pipeline(
     }
 
     async def enhanced_pipeline_with_memory(inputs):
-        """Pipeline com memória otimizada baseada em PostgreSQL."""
         session_id = inputs.get("session_id", "default")
         question = inputs.get("pergunta", "")
 

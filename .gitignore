@@ -248,4 +248,9 @@ logs/
 
 .env
 
-.ruff_cache
+init-db.sql
+
+init-keycloak.sh
+
+# BACKUPS
+IA-MARKDOWN-backend/src/ai/pipeline/stream.py.backup
