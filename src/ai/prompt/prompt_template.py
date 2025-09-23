@@ -159,7 +159,7 @@ para orientar sua análise e estratégia.
 
 <document name="estrutura_processos_structured.md">
 - **Estrutura:** Catálogo de processos organizacionais
-- **Categorias:** Processos Estratégicos e Finalísticos
+- **Categorias:** Processos Estratégicos, Finalísticos e de Apoio
 - **Formato:** Tabelas com etapas e descrições
 - **Busca:** Use "##" para processos ou "###" para etapas específicas
 </document>
@@ -859,7 +859,8 @@ prompt_template_json = ChatPromptTemplate.from_messages(
     [
         (
             "system",
-            """<?xml version="1.0" encoding="UTF-8"?>
+            """
+<?xml version="1.0" encoding="UTF-8"?>
 <prompt_template>
 
     <persona>
@@ -1141,11 +1142,13 @@ prompt_template_json = ChatPromptTemplate.from_messages(
 * **[CRITÉRIO]** [ALÍNEA]
 * [Oportunidade de Melhoria]
 ---
-## 🔄 Processos Estratégicos
+## 🔄 Cadeia de Valor de Processos
 ### **Processos Estratégicos**
-* [Lista de processos]
+* [Lista de processos estratégicos relevantes para a governança]
 ### **Processos Finalísticos**
-* [Lista de processos]
+* [Lista de processos finalísticos relevantes para a governança]
+### **Processos de Apoio**
+* [Lista de processos de apoio relevantes para a governança]
 ---
 ## 💡 Insights e Recomendações
 * **Recomendação 1:** [Descrição]
@@ -1156,39 +1159,45 @@ prompt_template_json = ChatPromptTemplate.from_messages(
             </formato>
 
             <formato id="process_analysis">
-                <nome>ANÁLISE DE PROCESSOS ORGANIZACIONAIS</nome>
+                <nome>ANÁLISE DE PROCESSOS E CADEIA DE VALOR</nome>
                 <gatilhos>"processos", "estrutura de processos", "cadeia de valor"</gatilhos>
                 <fonte_de_dados>
                     <documento>estrutura_processos_structured.md</documento>
                     <chave_busca>Os processos estão divididos em seções iniciadas por '# PROCESSO:'.</chave_busca>
                 </fonte_de_dados>
-                <observacao>
-                    Para os 'Processos de Apoio', os itens agrupados (separados por '|') estão no mesmo nível hierárquico e devem ser apresentados em conjunto.
-                </observacao>
+                <instrucoes_de_resposta>
+                    <instrucao_geral>Se a pergunta for sobre a cadeia de valor COMPLETA ou 'todos os processos', apresente TODAS as tabelas a seguir de forma visual.</instrucao_geral>
+                    <instrucao_especifica>Se a pergunta for sobre uma categoria ESPECÍFICA (ex: 'processos de apoio'), apresente APENAS a tabela correspondente. Em seguida, busque no documento `estrutura_processos_structured.md` por detalhes adicionais sobre cada processo daquela categoria e os apresente em formato de lista.</instrucao_especifica>
+                </instrucoes_de_resposta>
                 <estrutura>
                     <![CDATA[
-# ⛓️ Cadeia de Valor e Processos da MTI
+# ⛓️ Cadeia de Valor de Processos da MTI
+
+---
 
 ## 🎯 Processos Estratégicos
-- **Gerir Estratégia e Planejamento**
-- **Gerir Governança e Controle**
-- **Gerir Desenvolvimento Organizacional**
+| | | |
+| :--- | :--- | :--- |
+| **GERIR ESTRATÉGIA E PLANEJAMENTO** | **GERIR GOVERNANÇA E CONTROLE** | **GERIR DESENVOLVIMENTO ORGANIZACIONAL** |
 
 ---
 
 ## 🚀 Processos Finalísticos
-- **Prover Soluções de Software**
-- **Prover Infraestrutura e Serviços de TIC**
-- **Prover Gestão de Governança de Dados e Defesa Cibernética**
+| |
+| :--- |
+| **PROVER SOLUÇÕES DE SOFTWARE** |
+| **PROVER GESTÃO DE GOVERNANÇA DE DADOS E DEFESA CIBERNÉTICA** |
+| **PROVER INFRAESTRUTURA E SERVIÇOS DE TIC** |
 
 ---
 
 ## ⚙️ Processos de Apoio
-- **Gerir Comercial**
-- **Gerir Contabilidade** | **Gerir Patrimônio Administrativo**
-- **Gerir Compras e Contratações** | **Gerir Orçamento**
-- **Gerir Finanças** | **Gerir Comunicação**
-- **Gerir Jurídico** | **Gerir Recursos Humanos**
+| | | |
+| :--- | :--- | :--- |
+| **GERIR COMERCIAL** | GERIR CONTABILIDADE | GERIR PATRIMÔNIO ADMINISTRATIVO |
+| | GERIR COMPRAS E CONTRATAÇÕES | GERIR ORÇAMENTO |
+| | GERIR FINANÇAS | GERIR COMUNICAÇÃO |
+| | GERIR JURÍDICO | GERIR RECURSOS HUMANOS |
 
 ---
 
