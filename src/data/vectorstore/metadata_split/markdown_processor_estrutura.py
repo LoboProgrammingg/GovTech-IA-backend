@@ -12,7 +12,7 @@ def process_estrutura_markdown(markdown_text: str, filepath: str) -> list[Docume
 
     if "estrutura_processos_structured.md" in filepath:
         secoes_content = re.findall(
-            r"(## GERIR:.*?)(?=# PROCESSO:|\Z)", markdown_text, re.DOTALL
+            r"(# PROCESSO:.*?)(?=## GERIR:|\Z)", markdown_text, re.DOTALL
         )
 
         if not secoes_content:
