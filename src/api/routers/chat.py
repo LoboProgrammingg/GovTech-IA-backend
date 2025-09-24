@@ -3,18 +3,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from ...core.config import get_settings
 from ...ai.pipeline.stream import get_response_stream
 from ...api.schemas.chat import ChatRequest, ChatResponse
-from ...core.simple_auth import get_current_user
+from ...core.security import get_current_user
 from ..logging_config import get_chat_logger
 from ...ai.retriever.retrievers import get_retriever_for_section
 from ...ai.retriever.section import Section
 
-
-# =============================================================================
-# CONFIGURAÇÃO DO LANGSMITH USANDO .ENV
-# =============================================================================
 settings = get_settings()
 
-# Configurar LangSmith usando variáveis do .env
 if hasattr(settings, 'langsmith_tracing') and settings.langsmith_tracing == "true":
     os.environ["LANGCHAIN_TRACING_V2"] = "true"
     os.environ["LANGCHAIN_ENDPOINT"] = getattr(settings, 'langsmith_endpoint', '')
@@ -68,19 +63,17 @@ async def test_chat_pipeline(request: ChatRequest):
     "/multi",
     response_model=ChatResponse,
     summary="Conversar com a IA utilizando todos os Vectorstores",
-    description="Envia uma pergunta para a IA, utilizando todos os vectorstores disponíveis. Protegido por JWT.",
-    dependencies=[Depends(get_current_user)],
+    description="Envia uma pergunta para a IA, utilizando todos os vectorstores disponíveis. Protegido por Keycloak.",
 )
 async def chat_with_all_vectorstores(
     request: ChatRequest,
     current_user: dict = Depends(get_current_user),
 ):
     logger.info(
-        f"💬 Chat com todos os vectorstores solicitado - Usuário: {current_user.get('email', 'N/A')}"
+        f"💬 Chat com todos os vectorstores solicitado - Usuário: {current_user.get('preferred_username', 'N/A')}"
     )
 
     try:
-
         logger.info("🔍 Verificando configuração dos retrievers...")
         for section in Section:
             retriever = get_retriever_for_section(section)

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 
-from ...core.simple_auth import get_current_user
+from ...core.security import get_current_user
 from ...data.vectorstore.ingestion import (
     process_and_ingest_documents,
     process_and_ingest_documents_force,

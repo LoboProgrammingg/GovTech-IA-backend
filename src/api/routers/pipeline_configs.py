@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -7,7 +7,7 @@ from ...ai.pipeline.config_manager import (
     reset_to_defaults,
     update_configuration,
 )
-from ...core.simple_auth import get_current_user
+from ...core.security import get_current_user
 from ..database import get_db
 from ..logging_config import get_pipeline_configs_logger
 from ..models import PipelineConfig
@@ -35,13 +35,12 @@ router = APIRouter(
     description="Retorna todas as configurações do pipeline armazenadas no banco de dados.",
     response_model=PipelineConfigListResponse,
 )
-async def list_pipeline_configs(request: Request, db: AsyncSession = Depends(get_db)):
-    current_user: dict = Depends(get_current_user)
-
+async def list_pipeline_configs(
+    db: AsyncSession = Depends(get_db), current_user: dict = Depends(get_current_user)
+):
     try:
         logger.info(
-            f"📋 Listando configurações do pipeline para usuário: "
-            f"{current_user.get('preferred_username')}"
+            f"📋 Listando configurações do pipeline para usuário: {current_user.get('preferred_username')}"
         )
 
         result = await db.execute(
@@ -72,14 +71,13 @@ async def list_pipeline_configs(request: Request, db: AsyncSession = Depends(get
     response_model=PipelineConfigSingleResponse,
 )
 async def get_pipeline_config(
-    pipeline_type: str, request: Request, db: AsyncSession = Depends(get_db)
+    pipeline_type: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
-    current_user: dict = Depends(get_current_user)
-
     try:
         logger.info(
-            f"�� Buscando configuração do pipeline: {pipeline_type} "
-            f"para usuário: {current_user.get('preferred_username')}"
+            f"ℹ️ Buscando configuração do pipeline: {pipeline_type} para usuário: {current_user.get('preferred_username')}"
         )
 
         result = await db.execute(
@@ -123,16 +121,14 @@ async def get_pipeline_config(
 )
 async def create_pipeline_config(
     config_data: PipelineConfigCreate,
-    request: Request,
     db: AsyncSession = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
-    current_user: dict = Depends(get_current_user)
     username = current_user.get("preferred_username", "unknown")
 
     try:
         logger.info(
-            f"➕ Criando configuração do pipeline: {config_data.pipeline_type} "
-            f"para usuário: {username}"
+            f"➕ Criando configuração do pipeline: {config_data.pipeline_type} para usuário: {username}"
         )
 
         existing_result = await db.execute(
@@ -199,16 +195,14 @@ async def create_pipeline_config(
 async def update_pipeline_config(
     pipeline_type: str,
     config_update: PipelineConfigUpdate,
-    request: Request,
     db: AsyncSession = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
-    current_user: dict = Depends(get_current_user)
     username = current_user.get("preferred_username", "unknown")
 
     try:
         logger.info(
-            f"�� Atualizando configuração do pipeline: {pipeline_type} "
-            f"para usuário: {username}"
+            f"🔄 Atualizando configuração do pipeline: {pipeline_type} para usuário: {username}"
         )
 
         result = await db.execute(
@@ -308,16 +302,15 @@ async def update_pipeline_config(
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def deactivate_pipeline_config(
-    pipeline_type: str, request: Request, db: AsyncSession = Depends(get_db)
+    pipeline_type: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
-    """Desativa uma configuração do pipeline."""
-    current_user: dict = Depends(get_current_user)
     username = current_user.get("preferred_username", "unknown")
 
     try:
         logger.info(
-            f"🗑️ Desativando configuração do pipeline: {pipeline_type} "
-            f"para usuário: {username}"
+            f"🗑️ Desativando configuração do pipeline: {pipeline_type} para usuário: {username}"
         )
 
         result = await db.execute(
@@ -360,13 +353,12 @@ async def deactivate_pipeline_config(
     description="Sincroniza as configurações do banco de dados com o config_manager.",
     response_model=PipelineConfigSyncResponse,
 )
-async def sync_pipeline_configs(request: Request, db: AsyncSession = Depends(get_db)):
-    current_user: dict = Depends(get_current_user)
-
+async def sync_pipeline_configs(
+    db: AsyncSession = Depends(get_db), current_user: dict = Depends(get_current_user)
+):
     try:
         logger.info(
-            f"🔄 Sincronizando configurações do pipeline "
-            f"para usuário: {current_user.get('preferred_username')}"
+            f"🔄 Sincronizando configurações do pipeline para usuário: {current_user.get('preferred_username')}"
         )
 
         result = await db.execute(
@@ -407,13 +399,13 @@ async def sync_pipeline_configs(request: Request, db: AsyncSession = Depends(get
     description="Reseta todas as configurações para os valores padrão.",
     response_model=PipelineConfigSyncResponse,
 )
-async def reset_pipeline_configs(request: Request, db: AsyncSession = Depends(get_db)):
-    current_user: dict = Depends(get_current_user)
-
+async def reset_pipeline_configs(
+    db: AsyncSession = Depends(get_db), current_user: dict = Depends(get_current_user)
+):
+    username = current_user.get("preferred_username", "unknown")
     try:
         logger.info(
-            f"🔄 Resetando configurações do pipeline "
-            f"para usuário: {current_user.get('preferred_username')}"
+            f"🔄 Resetando configurações do pipeline para usuário: {username}"
         )
 
         reset_to_defaults()
@@ -442,7 +434,7 @@ async def reset_pipeline_configs(request: Request, db: AsyncSession = Depends(ge
                         max_output_tokens=config.get("max_output_tokens", 65536),
                         thinking_budget=config.get("thinking_budget", 2000),
                         is_active=True,
-                        updated_by=current_user.get("preferred_username"),
+                        updated_by=username,
                     )
                 )
                 logger.info(f"✅ Configuração atualizada: {pipeline_type}")
@@ -453,7 +445,7 @@ async def reset_pipeline_configs(request: Request, db: AsyncSession = Depends(ge
                     temperature=int(config.get("temperature", 0.2) * 100),
                     max_output_tokens=config.get("max_output_tokens", 65536),
                     thinking_budget=config.get("thinking_budget", 2000),
-                    created_by=current_user.get("preferred_username"),
+                    created_by=username,
                 )
                 db.add(new_config)
                 logger.info(f"✅ Configuração criada: {pipeline_type}")

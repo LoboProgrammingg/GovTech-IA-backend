@@ -1,17 +1,19 @@
 from contextlib import asynccontextmanager
+import os
+from dotenv import load_dotenv
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.security import HTTPBearer
 from sqlalchemy import text
 from fastapi.openapi.utils import get_openapi
-
 
 from ..core.config import settings
 from .database import get_db_session
 from .logging_config import get_main_logger
+
+# Importe os routers da aplicação
 from .routers import (
     chat,
     configs,
@@ -19,21 +21,19 @@ from .routers import (
     health,
     pipeline_configs,
     prompts,
-    simple_auth,
     system,
     tools,
 )
 
 logger = get_main_logger()
 
-
-security = HTTPBearer(auto_error=False)
+# Carrega as variáveis de ambiente do arquivo .env no início
+load_dotenv()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("🚀 Iniciando aplicação IA-MARKDOWN API...")
-
     try:
         async with get_db_session() as session:
             await session.execute(text("SELECT 1"))
@@ -41,7 +41,6 @@ async def lifespan(app: FastAPI):
 
         try:
             from src.ai.pipeline.config_manager import initialize_configs
-
             await initialize_configs()
             logger.info("✅ Configurações do pipeline inicializadas automaticamente")
         except Exception as e:
@@ -51,7 +50,6 @@ async def lifespan(app: FastAPI):
         logger.error(f"❌ Erro ao conectar com banco de dados: {e}")
 
     yield
-
     logger.info("🛑 Encerrando aplicação IA-MARKDOWN API...")
 
 
@@ -61,7 +59,7 @@ def create_app() -> FastAPI:
         description=getattr(
             settings,
             "app_description",
-            "API para o sistema IA-MARKDOWN com autenticação JWT simples.",
+            "API para o sistema IA-MARKDOWN com autenticação via Keycloak.",
         ),
         version=getattr(settings, "app_version", "1.0.0"),
         contact={
@@ -73,31 +71,34 @@ def create_app() -> FastAPI:
         redoc_url="/redoc",
     )
 
-    # =================== INÍCIO DA ALTERAÇÃO PARA TESTE DE CORS ===================
-    # A lógica original que lia das variáveis de ambiente foi removida para este teste.
-    # Estamos definindo a lista de origens permitidas diretamente aqui.
+    # Lógica de CORS lendo diretamente do .env
+    cors_origins = []
+    allowed_origins_env = os.getenv("CORS_ALLOWED_ORIGINS")
+
+    if allowed_origins_env:
+        # Pega as origens da variável de ambiente e remove espaços em branco
+        cors_origins = [origin.strip() for origin in allowed_origins_env.split(",")]
+        logger.info(f"✅ Origens de CORS carregadas diretamente do .env: {cors_origins}")
     
-    logger.info("⚠️ USANDO CONFIGURAÇÃO DE CORS HARD CODED PARA TESTE ⚠️")
-    
-    cors_origins_hardcoded = [
-        "https://govtech-ia.mti.mt.gov.br",
-        "https://govtech-ia-hmg.apps.mti-ocp.infovia-mt",
-        # Se precisar testar de sua máquina local, descomente e ajuste a linha abaixo:
-        # "http://localhost:5173", 
-    ]
+    if not cors_origins:
+        # Se a variável de ambiente estiver vazia ou não definida, usa fallbacks e avisa
+        logger.warning("⚠️ Variável 'CORS_ALLOWED_ORIGINS' não encontrada no .env. Usando fallbacks de desenvolvimento.")
+        cors_origins = [
+            "https://govtech-ia.mti.mt.gov.br",
+            "https://govtech-ia-hmg.apps.mti-ocp.infovia-mt",
+            "http://localhost:3000",
+            "http://localhost:5173",
+        ]
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=cors_origins_hardcoded,
+        allow_origins=cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    
-    logger.info(f"✅ CORS configurado para permitir as seguintes origens: {cors_origins_hardcoded}")
-    # ==================== FIM DA ALTERAÇÃO PARA TESTE DE CORS ====================
 
-    app.include_router(simple_auth.router, prefix="/api/v1")
+    # Registra todos os routers da aplicação
     app.include_router(chat.router, prefix="/api/v1")
     app.include_router(documents.router, prefix="/api/v1")
     app.include_router(health.router, prefix="/api/v1")
@@ -106,8 +107,7 @@ def create_app() -> FastAPI:
     app.include_router(configs.router, prefix="/api/v1")
     app.include_router(pipeline_configs.router, prefix="/api/v1")
     app.include_router(prompts.router, prefix="/api/v1")
-
-    logger.info("✅ Todos os routers registrados com sucesso")
+    logger.info("✅ Todos os routers da aplicação foram registrados.")
 
     def custom_openapi():
         if app.openapi_schema:
@@ -125,152 +125,39 @@ def create_app() -> FastAPI:
                 "type": "http",
                 "scheme": "bearer",
                 "bearerFormat": "JWT",
-                "description": "Digite: Bearer SEU_TOKEN_AQUI",
+                "description": "Digite: Bearer SEU_TOKEN_DO_KEYCLOAK_AQUI",
             }
         }
-
-        for path in openapi_schema["paths"]:
-            if not path.startswith("/api/v1/auth"):
-                for method in openapi_schema["paths"][path]:
-                    if method.lower() in ["get", "post", "put", "delete", "patch"]:
-                        if "security" not in openapi_schema["paths"][path][method]:
-                            openapi_schema["paths"][path][method]["security"] = [
-                                {"BearerAuth": []}
-                            ]
+        
+        # Aplica o cadeado de segurança em todos os endpoints, exceto os de healthcheck
+        protected_paths = [r.path for r in app.routes if hasattr(r, "tags") and "Health" not in r.tags]
+        
+        for path, methods in openapi_schema["paths"].items():
+            if path in protected_paths:
+                for method in methods:
+                    methods[method]["security"] = [{"BearerAuth": []}]
 
         app.openapi_schema = openapi_schema
         return app.openapi_schema
 
     app.openapi = custom_openapi
 
-    @app.get("/api/v1/test-auth", tags=["Test"])
-    async def test_auth(request: Request):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header:
-            return {
-                "status": "error",
-                "message": "Header Authorization não encontrado",
-                "headers_received": dict(request.headers),
-            }
-
-        if not auth_header.startswith("Bearer "):
-            return {
-                "status": "error",
-                "message": "Formato inválido. Use: Bearer SEU_TOKEN",
-                "auth_header": auth_header,
-            }
-
-        token = auth_header.split()[1]
-
-        from ..core.simple_auth import verify_jwt_token as verify_simple_jwt
-        from .routers.auth import validate_keycloak_token
-
-        jwt_payload = verify_simple_jwt(token)
-        if jwt_payload:
-            logger.info(
-                f"✅ Token JWT interno válido para usuário: {jwt_payload.get('username')}"
-            )
-            return {
-                "status": "success",
-                "message": "Autenticação JWT interna funcionando!",
-                "token_type": "JWT interno",
-                "user": jwt_payload,
-                "token_preview": token[:20] + "...",
-            }
-
-        try:
-            keycloak_user_info = await validate_keycloak_token(token)
-            if keycloak_user_info:
-                logger.info(
-                    f"✅ Token do Keycloak válido para usuário: {keycloak_user_info.get('preferred_username')}"
-                )
-                return {
-                    "status": "success",
-                    "message": "Autenticação Keycloak funcionando!",
-                    "token_type": "Keycloak",
-                    "user": keycloak_user_info,
-                    "token_preview": token[:20] + "...",
-                }
-        except Exception as e:
-            logger.error(f"❌ Erro ao validar token do Keycloak: {e}")
-
-        logger.error("❌ Token inválido (nem JWT nem Keycloak)")
-        return {
-            "status": "error",
-            "message": "Token inválido (nem JWT interno nem Keycloak)",
-            "token_preview": token[:20] + "...",
-        }
-
-    @app.get("/api/v1/test-keycloak", tags=["Test"])
-    async def test_keycloak_auth(request: Request):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header:
-            return {
-                "status": "error",
-                "message": "Header Authorization não encontrado",
-                "headers_received": dict(request.headers),
-            }
-
-        if not auth_header.startswith("Bearer "):
-            return {
-                "status": "error",
-                "message": "Formato inválido. Use: Bearer SEU_TOKEN",
-                "auth_header": auth_header,
-            }
-
-        token = auth_header.split()[1]
-
-        from .routers.auth import validate_keycloak_token
-
-        try:
-            keycloak_user_info = await validate_keycloak_token(token)
-            if keycloak_user_info:
-                logger.info(
-                    f"✅ Token do Keycloak válido para usuário: {keycloak_user_info.get('preferred_username')}"
-                )
-                return {
-                    "status": "success",
-                    "message": "Autenticação Keycloak funcionando!",
-                    "token_type": "Keycloak",
-                    "user": keycloak_user_info,
-                    "token_preview": token[:20] + "...",
-                    "keycloak_url": settings.keycloak_url,
-                    "keycloak_realm": settings.keycloak_realm,
-                }
-            else:
-                return {
-                    "status": "error",
-                    "message": "Token do Keycloak inválido",
-                    "token_preview": token[:20] + "...",
-                    "keycloak_url": settings.keycloak_url,
-                    "keycloak_realm": settings.keycloak_realm,
-                }
-        except Exception as e:
-            logger.error(f"❌ Erro ao validar token do Keycloak: {e}")
-            return {
-                "status": "error",
-                "message": f"Erro ao validar token do Keycloak: {str(e)}",
-                "token_preview": token[:20] + "...",
-                "keycloak_url": settings.keycloak_url,
-                "keycloak_realm": settings.keycloak_realm,
-            }
-
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(
         request: Request, exc: RequestValidationError
     ):
-        logger.error(f"❌ Erro de validação: {exc}")
+        logger.error(f"❌ Erro de validação: {exc.errors()}")
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            content={"detail": "Erro de validação dos dados", "errors": exc.errors()},
+            content={"detail": "Erro de validação dos dados.", "errors": exc.errors()},
         )
 
     @app.exception_handler(Exception)
     async def general_exception_handler(request: Request, exc: Exception):
-        logger.error(f"❌ Erro não tratado: {exc}")
+        logger.error(f"❌ Erro não tratado: {exc}", exc_info=True)
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content={"detail": "Erro interno do servidor", "message": str(exc)},
+            content={"detail": "Ocorreu um erro interno no servidor."},
         )
 
     return app
@@ -278,3 +165,4 @@ def create_app() -> FastAPI:
 
 app = create_app()
 logger.info("🚀 Aplicação IA-MARKDOWN API pronta para uso!")
+

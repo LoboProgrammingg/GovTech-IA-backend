@@ -1,9 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import HTTPBearer
-
 from ...ai.retriever.default_configs import DEFAULT_RETRIEVER_CONFIGS
 from ...ai.retriever.section import Section
-from ...core.simple_auth import get_current_user
+from ...core.security import get_current_user
 from ..logging_config import get_configs_logger
 from ..schemas.configs import (
     ConfigResponse,
@@ -15,15 +13,10 @@ from ..schemas.configs import (
 
 logger = get_configs_logger()
 
-
 router = APIRouter(
     prefix="/configs",
     tags=["Configurations"],
 )
-
-
-security = HTTPBearer(auto_error=False)
-
 
 @router.get(
     "/retrievers",
@@ -34,7 +27,7 @@ security = HTTPBearer(auto_error=False)
 async def list_retriever_configs(current_user: dict = Depends(get_current_user)):
     try:
         logger.info(
-            f"�� Listando configurações dos retrievers para usuário: {current_user.get('preferred_username')}"
+            f"📋 Listando configurações dos retrievers para usuário: {current_user.get('preferred_username')}"
         )
 
         configs_list = []
@@ -82,7 +75,7 @@ async def get_retriever_config(
 ):
     try:
         logger.info(
-            f"�� Buscando configuração do retriever: {section_name} para usuário: {current_user.get('preferred_username')}"
+            f"ℹ️ Buscando configuração do retriever: {section_name} para usuário: {current_user.get('preferred_username')}"
         )
 
         section = None
@@ -148,7 +141,7 @@ async def update_retriever_config(
 ):
     try:
         logger.info(
-            f"�� Atualizando configuração do retriever: {section_name} para usuário: {current_user.get('preferred_username')}"
+            f"🔄 Atualizando configuração do retriever: {section_name} para usuário: {current_user.get('preferred_username')}"
         )
 
         section = None

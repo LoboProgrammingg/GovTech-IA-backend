@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from ...ai.tools.config import ReflectionConfig, WebSearchConfig
 from ...ai.tools.reflection import create_reflection_tool
 from ...ai.tools.web_search import search_web_and_format
-from ...core.simple_auth import get_current_user
+from ...core.security import get_current_user
 from ..logging_config import get_tools_logger
 
 logger = get_tools_logger()
