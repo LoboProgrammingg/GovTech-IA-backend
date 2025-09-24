@@ -73,20 +73,29 @@ def create_app() -> FastAPI:
         redoc_url="/redoc",
     )
 
-    cors_origins = settings.cors_allowed_origins.split(",") if settings.cors_allowed_origins else [
+    # =================== INÍCIO DA ALTERAÇÃO PARA TESTE DE CORS ===================
+    # A lógica original que lia das variáveis de ambiente foi removida para este teste.
+    # Estamos definindo a lista de origens permitidas diretamente aqui.
+    
+    logger.info("⚠️ USANDO CONFIGURAÇÃO DE CORS HARD CODED PARA TESTE ⚠️")
+    
+    cors_origins_hardcoded = [
         "https://govtech-ia.mti.mt.gov.br",
         "https://govtech-ia-hmg.apps.mti-ocp.infovia-mt",
+        # Se precisar testar de sua máquina local, descomente e ajuste a linha abaixo:
+        # "http://localhost:5173", 
     ]
-
-    cors_origins = [origin.strip() for origin in cors_origins if origin.strip()]
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=cors_origins,
+        allow_origins=cors_origins_hardcoded,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    
+    logger.info(f"✅ CORS configurado para permitir as seguintes origens: {cors_origins_hardcoded}")
+    # ==================== FIM DA ALTERAÇÃO PARA TESTE DE CORS ====================
 
     app.include_router(simple_auth.router, prefix="/api/v1")
     app.include_router(chat.router, prefix="/api/v1")
