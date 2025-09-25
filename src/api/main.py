@@ -27,7 +27,6 @@ from .routers import (
 
 logger = get_main_logger()
 
-# Carrega as variáveis de ambiente do arquivo .env no início
 load_dotenv()
 
 

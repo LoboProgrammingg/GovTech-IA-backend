@@ -1,26 +1,37 @@
+import json
 import httpx
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import JWTError, jwt
-from jose.utils import base64url_decode
 
 from ..core.config import settings
 from ..core.logging_config import get_security_logger
 
 logger = get_security_logger()
 
-# Esquema de segurança reutilizável para extrair o 'Bearer Token' do header
 oauth2_scheme = HTTPBearer()
 
-# Cache para armazenar as chaves públicas do Keycloak e evitar chamadas de rede repetidas
 JWKS_CACHE = {}
 
+HMG_STATIC_JWKS_JSON = """
+{"keys":[{"kid":"9g3ewYSXLmIQYzek0bizyy8hMVE3osCbCOcPlW6dxBA","kty":"RSA","alg":"RS256","use":"sig","n":"scn9kcLWtfnubxu3r0SPB5DJED-RL6UviBu_xx5EeKy67cTlrxeULtdk57unyKFvWOZ_3c_9c9HHMCtOHR4gU4i7KGgG60FfGYOG0BYls9G79Jz5-CNx59bUUpM9W5rpbXFldvUrb9IE51prId6MtMjSKisxCJfKAYEkGrMPS7jIQ_BRhEOhPTSxZqmLXKz07UxqaWlXergVMOX2cn-DE6sturAapibogZVvFf_KDMm0qAllITfVVRT0mVBW5OEL_aiMyt-30kUSY37aR-Gf5ojSFaQwCbJtLxAmo1SHTvrbnue_xJiGTmX-Zrpxyr3Mx_nbpREtrhNZKTDUYqjdDw","e":"AQAB","x5c":["MIICnzCCAYcCBgFpWdQaEjANBgkqhkiG9w0BAQsFADATMREwDwYDVQQDDAhtdC1yZWFsbTAeFw0xOTAzMDcyMDIyNDZaFw0yOTAzMDcyMDI0MjZaMBMxETAPBgNVBAMMCG10LXJlYWxtMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAscn9kcLWtfnubxu3r0SPB5DJED+RL6UviBu/xx5EeKy67cTlrxeULtdk57unyKFvWOZ/3c/9c9HHMCtOHR4gU4i7KGgG60FfGYOG0BYls9G79Jz5+CNx59bUUpM9W5rpbXFldvUrb9IE51prId6MtMjSKisxCJfKAYEkGrMPS7jIQ/BRhEOhPTSxZqmLXKz07UxqaWlXergVMOX2cn+DE6sturAapibogZVvFf/KDMm0qAllITfVVRT0mVBW5OEL/aiMyt+30kUSY37aR+Gf5ojSFaQwCbJtLxAmo1SHTvrbnue/xJiGTmX+Zrpxyr3Mx/nbpREtrhNZKTDUYqjdDwIDAQABMA0GCSqGSIb3DQEBCwUAA4IBAQCEmi/R14BanvBfW8QxlJ7SfKXEyGhFc9aoCcJM5KjSnqVaSd0d7Dpd6ZxfoGybnDp1FvofGAM3Xx5/URPHxZ471Sv2vn1R+mEkjn8DDyaOGkx6Yt6Qb2nH0pKp2L2v673yJafOpiNeODJ/TclMC+kRNj0nGoJuTBzwfND0h8JGh++dZeGKBGvFEHp+FW5VLqbQdNjaTfOMYzV5nX5ndCNF9jWYgdSHUh5tbS6dqxLCetXXVgLkaR8WFwn4oepasfnKGV9bI9pHTdqa02M/s0wcmi7fNFAZer+VkQbTPy/h2gVYFiqjZIqettbJPFn2KsHoniQWHfBhYu2ePvto5fEV"],"x5t":"pvWHQYd7FbIhYQxpWhl-A1hIjBE","x5t#S256":"ZaUeIkg4u2qvmsiQA5jOVofa58pWyoKm6qypKrLVy8k"}]}
+"""
 
-async def get_jwks():
-    """
-    Busca as chaves públicas (JWKS) do Keycloak.
-    Usa um cache simples para melhorar a performance.
-    """
+
+async def get_jwks() -> dict:
+    if settings.environment and settings.environment.lower() in ["staging", "homolog", "hmg"]:
+        logger.info("Usando chaves JWKS estáticas hardcoded (modo HMG).")
+        try:
+            if "keys" not in JWKS_CACHE:
+                JWKS_CACHE.update(json.loads(HMG_STATIC_JWKS_JSON))
+            return JWKS_CACHE
+        except json.JSONDecodeError:
+            logger.error("Falha ao decodificar HMG_STATIC_JWKS_JSON. Não é um JSON válido.")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Configuração de chaves de segurança estáticas inválida no código.",
+            )
+
     if "keys" in JWKS_CACHE:
         return JWKS_CACHE
 
@@ -30,17 +41,15 @@ async def get_jwks():
             ".well-known/openid-configuration"
         )
         async with httpx.AsyncClient() as client:
-            # 1. Descobre o endpoint JWKS
             oidc_response = await client.get(oidc_discovery_url)
             oidc_response.raise_for_status()
             jwks_uri = oidc_response.json()["jwks_uri"]
 
-            # 2. Busca as chaves públicas
             jwks_response = await client.get(jwks_uri)
             jwks_response.raise_for_status()
             
             JWKS_CACHE.update(jwks_response.json())
-            logger.info("✅ Chaves públicas do Keycloak carregadas e cacheadas com sucesso.")
+            logger.info("✅ Chaves públicas do Keycloak carregadas via rede e cacheadas com sucesso.")
             return JWKS_CACHE
     except httpx.RequestError as e:
         logger.error(f"❌ Erro de rede ao buscar chaves do Keycloak: {e}")
@@ -57,11 +66,7 @@ async def get_jwks():
 
 
 async def validate_keycloak_token(token: str) -> dict:
-    """
-    Valida um token JWT do Keycloak usando as chaves públicas do realm (algoritmo RS256).
-    """
     try:
-        # Pega o cabeçalho do token sem verificar a assinatura para encontrar o 'kid' (Key ID)
         unverified_header = jwt.get_unverified_header(token)
         kid = unverified_header.get("kid")
         if not kid:
@@ -69,7 +74,6 @@ async def validate_keycloak_token(token: str) -> dict:
 
         jwks = await get_jwks()
         
-        # Encontra a chave pública correta no JWKS usando o 'kid'
         rsa_key = {}
         for key in jwks["keys"]:
             if key["kid"] == kid:
@@ -85,14 +89,12 @@ async def validate_keycloak_token(token: str) -> dict:
         if not rsa_key:
             raise JWTError(f"Chave pública com kid '{kid}' não encontrada no JWKS.")
 
-        # Decodifica e valida o token (assinatura, expiração, emissor, etc.)
         payload = jwt.decode(
             token,
             rsa_key,
             algorithms=["RS256"],
             issuer=f"{settings.keycloak_url}/realms/{settings.keycloak_realm}",
-            # A audiência (audience) pode ser adicionada para uma camada extra de segurança
-            # audience=settings.keycloak_client_id 
+            audience=settings.keycloak_audience,
         )
         return payload
 
@@ -108,10 +110,6 @@ async def validate_keycloak_token(token: str) -> dict:
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme),
 ) -> dict:
-    """
-    Dependência de segurança do FastAPI para proteger endpoints.
-    Extrai o token, valida com o Keycloak e retorna as informações do usuário.
-    """
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -122,3 +120,4 @@ async def get_current_user(
     token = credentials.credentials
     user_info = await validate_keycloak_token(token)
     return user_info
+
