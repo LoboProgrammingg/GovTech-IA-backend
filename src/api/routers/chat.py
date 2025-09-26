@@ -1,40 +1,45 @@
 import os
+
+from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, HTTPException, status
-from ...core.config import get_settings
+
 from ...ai.pipeline.stream import get_response_stream
-from ...api.schemas.chat import ChatRequest, ChatResponse
-from ...core.security import get_current_user
-from ..logging_config import get_chat_logger
 from ...ai.retriever.retrievers import get_retriever_for_section
 from ...ai.retriever.section import Section
+from ...core.security import get_current_user
+from ..logging_config import get_chat_logger
+from ..schemas.chat import ChatRequest, ChatResponse
 
-settings = get_settings()
-
-if hasattr(settings, 'langsmith_tracing') and settings.langsmith_tracing == "true":
-    os.environ["LANGCHAIN_TRACING_V2"] = "true"
-    os.environ["LANGCHAIN_ENDPOINT"] = getattr(settings, 'langsmith_endpoint', '')
-    os.environ["LANGCHAIN_API_KEY"] = getattr(settings, 'langsmith_api_key', '')
-    os.environ["LANGCHAIN_PROJECT"] = getattr(settings, 'langsmith_project', '')
-    
-    print("🔍 LangSmith configurado no chat router")
-    print(f"   Projeto: {getattr(settings, 'langsmith_project', 'N/A')}")
-else:
-    print("⚠️ LangSmith não configurado - verificar variáveis do .env")
+load_dotenv()
 
 logger = get_chat_logger()
-
 router = APIRouter(prefix="/chat", tags=["Chat"])
+
+langsmith_tracing = os.getenv("LANGSMITH_TRACING")
+langsmith_endpoint = os.getenv("LANGSMITH_ENDPOINT")
+langsmith_api_key = os.getenv("LANGSMITH_API_KEY")
+langsmith_project = os.getenv("LANGSMITH_PROJECT")
+
+if langsmith_tracing and langsmith_tracing.lower() == "true":
+    os.environ["LANGCHAIN_TRACING_V2"] = "true"
+    if langsmith_endpoint:
+        os.environ["LANGCHAIN_ENDPOINT"] = langsmith_endpoint
+    if langsmith_api_key:
+        os.environ["LANGCHAIN_API_KEY"] = langsmith_api_key
+    if langsmith_project:
+        os.environ["LANGCHAIN_PROJECT"] = langsmith_project
+    logger.info(f"✅ Tracing com LangSmith ATIVO para o projeto: {langsmith_project}")
+else:
+    logger.info("⚠️ Tracing com LangSmith INATIVO.")
 
 
 @router.post(
     "/test",
     response_model=ChatResponse,
     summary="Teste do pipeline sem autenticação",
-    description="Endpoint de teste temporário para testar o pipeline sem autenticação.",
 )
 async def test_chat_pipeline(request: ChatRequest):
     logger.info("🧪 Teste do pipeline de chat solicitado")
-
     try:
         response_content = await get_response_stream(
             question=request.pergunta,
@@ -42,9 +47,7 @@ async def test_chat_pipeline(request: ChatRequest):
             use_web_search=request.use_web_search,
             use_reflection=request.use_reflection,
         )
-
         logger.info("✅ Teste do pipeline concluído com sucesso")
-
         return ChatResponse(
             resposta=response_content,
             session_id=request.session_id,
@@ -63,16 +66,14 @@ async def test_chat_pipeline(request: ChatRequest):
     "/multi",
     response_model=ChatResponse,
     summary="Conversar com a IA utilizando todos os Vectorstores",
-    description="Envia uma pergunta para a IA, utilizando todos os vectorstores disponíveis. Protegido por Keycloak.",
 )
 async def chat_with_all_vectorstores(
     request: ChatRequest,
     current_user: dict = Depends(get_current_user),
 ):
     logger.info(
-        f"💬 Chat com todos os vectorstores solicitado - Usuário: {current_user.get('preferred_username', 'N/A')}"
+        f"💬 Chat solicitado por: {current_user.get('preferred_username', 'N/A')}"
     )
-
     try:
         logger.info("🔍 Verificando configuração dos retrievers...")
         for section in Section:
@@ -88,9 +89,7 @@ async def chat_with_all_vectorstores(
             use_web_search=request.use_web_search,
             use_reflection=request.use_reflection,
         )
-
         logger.info("✅ Chat concluído com sucesso")
-
         return ChatResponse(
             resposta=response_content,
             session_id=request.session_id,

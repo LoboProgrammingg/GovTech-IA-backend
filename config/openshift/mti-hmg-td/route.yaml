@@ -19,3 +19,8 @@ spec:
     termination: edge
     insecureEdgeTerminationPolicy: Redirect
   wildcardPolicy: None
+status:
+  ingress:
+    - host: back-govtech-ia-hmg.apps.mti-ocp.infovia-mt
+      routerName: router
+      wildcardPolicy: None

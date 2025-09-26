@@ -13,24 +13,19 @@ def filter_irrelevant_messages(history: ChatMessageHistory):
         content = message.get("content", "").strip()
         role = message.get("role", "")
 
-        # Preserva todas as mensagens do sistema (resumos, contexto)
         if role == "system":
             filtered_messages.append(message)
             continue
 
-        # Filtra mensagens muito curtas (exceto se contiverem entidades importantes)
         if len(content) < 10:
-            # Verifica se contém entidades importantes
             if _contains_important_entities(content):
                 filtered_messages.append(message)
             else:
                 continue
 
-        # Filtra respostas muito genéricas
         if _is_generic_response(content):
             continue
 
-        # Mantém mensagens com conteúdo substancial
         filtered_messages.append(message)
 
     history.messages = filtered_messages
@@ -40,7 +35,6 @@ def _contains_important_entities(content: str) -> bool:
     """Verifica se o conteúdo contém entidades importantes."""
     content_upper = content.upper()
 
-    # Unidades importantes da MTI
     important_units = [
         "UGGOV",
         "UGPRO",
@@ -66,7 +60,6 @@ def _contains_important_entities(content: str) -> bool:
         "UGACO",
     ]
 
-    # Diretorias importantes da MTI
     important_directorates = [
         "GADP",
         "DTIC",
@@ -77,7 +70,6 @@ def _contains_important_entities(content: str) -> bool:
         "DEPARTAMENTO",
     ]
 
-    # Palavras-chave importantes da MTI
     important_keywords = [
         "RISCO",
         "INICIATIVA",
@@ -98,17 +90,14 @@ def _contains_important_entities(content: str) -> bool:
         "IESGO",
     ]
 
-    # Verifica unidades
     for unit in important_units:
         if unit in content_upper:
             return True
 
-    # Verifica diretorias
     for directorate in important_directorates:
         if directorate in content_upper:
             return True
 
-    # Verifica palavras-chave
     for keyword in important_keywords:
         if keyword in content_upper:
             return True
@@ -120,7 +109,6 @@ def _is_generic_response(content: str) -> bool:
     """Verifica se é uma resposta muito genérica."""
     content_lower = content.lower()
 
-    # Respostas genéricas que devem ser filtradas
     generic_responses = [
         "ok",
         "entendi",
@@ -143,12 +131,10 @@ def _is_generic_response(content: str) -> bool:
         "depende",
     ]
 
-    # Verifica se é apenas uma resposta genérica
     content_clean = content_lower.strip()
     if content_clean in generic_responses:
         return True
 
-    # Verifica se contém apenas respostas genéricas
     words = content_clean.split()
     if len(words) <= 2:
         if all(word in generic_responses for word in words):
@@ -168,12 +154,10 @@ def filter_duplicate_messages(history: ChatMessageHistory):
     for message in history.messages:
         content = message.get("content", "").strip()
 
-        # Preserva mensagens do sistema
         if message.get("role") == "system":
             filtered_messages.append(message)
             continue
 
-        # Verifica se é duplicata da anterior
         if content != last_content:
             filtered_messages.append(message)
             last_content = content
@@ -191,12 +175,10 @@ def filter_noise_messages(history: ChatMessageHistory):
         content = message.get("content", "")
         role = message.get("role", "")
 
-        # Preserva mensagens do sistema
         if role == "system":
             filtered_messages.append(message)
             continue
 
-        # Verifica se tem muito ruído
         if _has_too_much_noise(content):
             continue
 
@@ -210,23 +192,19 @@ def _has_too_much_noise(content: str) -> bool:
     if not content:
         return True
 
-    # Conta caracteres especiais
     special_chars = sum(1 for c in content if not c.isalnum() and not c.isspace())
     total_chars = len(content)
 
-    # Se mais de 50% são caracteres especiais, é ruído
     if total_chars > 0 and (special_chars / total_chars) > 0.5:
         return True
 
-    # Verifica se tem muitas quebras de linha consecutivas
     if "\n\n\n" in content:
         return True
 
-    # Verifica se tem muitas repetições
     words = content.split()
     if len(words) > 10:
         unique_words = set(words)
-        if len(unique_words) / len(words) < 0.3:  # Muitas repetições
+        if len(unique_words) / len(words) < 0.3:
             return True
 
     return False

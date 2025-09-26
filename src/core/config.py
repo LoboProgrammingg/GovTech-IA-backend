@@ -36,26 +36,20 @@ class Settings(BaseSettings):
     database_url: str = Field(..., env="DATABASE_URL")
 
     gemini_api_key: Optional[str] = Field(None, env="GEMINI_API_KEY")
-    openai_api_key: Optional[str] = Field(None, env="OPENAI_API_KEY")
-    vertexai_project: Optional[str] = Field(None, env="VERTEXAI_PROJECT")
-    vertexai_location: Optional[str] = Field(None, env="VERTEXAI_LOCATION")
-    vertexai_credentials: Optional[str] = Field(None, env="VERTEXAI_CREDENTIALS")
 
-    # Usar variáveis de ambiente para Keycloak
     keycloak_url: str = Field("https://hml.login.mt.gov.br/auth", env="KEYCLOAK_URL")
     keycloak_realm: str = Field("mt-realm", env="KEYCLOAK_REALM")
     keycloak_client_id: str = Field("sistema-mti-govtech-ia", env="KEYCLOAK_CLIENT_ID")
     keycloak_client_secret: Optional[str] = Field(None, env="KEYCLOAK_CLIENT_SECRET")
 
-    # Usar variáveis de ambiente para CORS
     cors_allowed_origins: str = Field(
-        "https://govtech-ia.mti.mt.gov.br,https://govtech-ia-hmg.apps.mti-ocp.infovia-mt", env="CORS_ALLOWED_ORIGINS"
+        "https://govtech-ia.mti.mt.gov.br,https://govtech-ia-hmg.apps.mti-ocp.infovia-mt",
+        env="CORS_ALLOWED_ORIGINS",
     )
 
     log_level: str = Field("INFO", env="LOG_LEVEL")
     log_format: str = Field("json", env="LOG_FORMAT")
 
-    # Configurações do LangSmith
     langsmith_tracing: Optional[str] = Field(None, env="LANGSMITH_TRACING")
     langsmith_endpoint: Optional[str] = Field(None, env="LANGSMITH_ENDPOINT")
     langsmith_api_key: Optional[str] = Field(None, env="LANGSMITH_API_KEY")
@@ -63,13 +57,10 @@ class Settings(BaseSettings):
 
     serper_api_key: Optional[str] = Field(None, env="SERPER_API_KEY")
 
-    # URLs de APIs de busca
-    serper_api_url: Optional[str] = Field(None, env="SERPER_API_URL")
     duckduckgo_api_url: Optional[str] = Field(None, env="DUCKDUCKGO_API_URL")
 
     vite_api_url: Optional[str] = Field(None, env="VITE_API_URL")
 
-    # Configurações de AI
     reflection_enabled: Optional[str] = Field(None, env="REFLECTION_ENABLED")
     reflection_thinking_steps: Optional[str] = Field(
         None, env="REFLECTION_THINKING_STEPS"
@@ -79,14 +70,9 @@ class Settings(BaseSettings):
     web_search_provider: Optional[str] = Field(None, env="WEB_SEARCH_PROVIDER")
     web_search_timeout: Optional[str] = Field(None, env="WEB_SEARCH_TIMEOUT")
 
-    # Configurações opcionais
     metrics_enabled: Optional[str] = Field(None, env="METRICS_ENABLED")
     health_check_enabled: Optional[str] = Field(None, env="HEALTH_CHECK_ENABLED")
     logging_level: Optional[str] = Field(None, env="LOGGING_LEVEL")
-
-    cache_enabled: Optional[str] = Field(None, env="CACHE_ENABLED")
-    cache_ttl: Optional[str] = Field(None, env="CACHE_TTL")
-    cache_max_size: Optional[str] = Field(None, env="CACHE_MAX_SIZE")
 
     @field_validator("environment")
     @classmethod

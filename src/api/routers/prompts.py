@@ -1,10 +1,10 @@
 import json
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...core.simple_auth import get_current_user
+from ...core.security import get_current_user
 from ..database import get_db
 from ..logging_config import get_pipeline_configs_logger
 from ..models import PromptConfig
@@ -31,14 +31,12 @@ router = APIRouter(prefix="/prompts", tags=["Prompts"])
     response_model=PromptConfigListResponse,
 )
 async def list_prompts(
-    request: Request,
     page: int = Query(1, ge=1, description="Número da página"),
     size: int = Query(10, ge=1, le=100, description="Tamanho da página"),
     active_only: bool = Query(True, description="Apenas prompts ativos"),
     db: AsyncSession = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
-    current_user: dict = Depends(get_current_user)
-
     try:
         query = select(PromptConfig)
 
@@ -105,12 +103,10 @@ async def list_prompts(
     response_model=PromptConfigResponse,
 )
 async def get_prompt(
-    request: Request,
     prompt_type: str,
     db: AsyncSession = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
-    current_user: dict = Depends(get_current_user)
-
     try:
         result = await db.execute(
             select(PromptConfig).where(PromptConfig.prompt_type == prompt_type)
@@ -166,12 +162,10 @@ async def get_prompt(
     status_code=status.HTTP_201_CREATED,
 )
 async def create_prompt(
-    request: Request,
     prompt_data: PromptConfigCreate,
     db: AsyncSession = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
-    current_user: dict = Depends(get_current_user)
-
     try:
         existing_result = await db.execute(
             select(PromptConfig).where(
@@ -252,13 +246,11 @@ async def create_prompt(
     response_model=PromptConfigResponse,
 )
 async def update_prompt(
-    request: Request,
     prompt_type: str,
     prompt_data: PromptConfigUpdate,
     db: AsyncSession = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
-    current_user: dict = Depends(get_current_user)
-
     try:
         result = await db.execute(
             select(PromptConfig).where(PromptConfig.prompt_type == prompt_type)
@@ -353,12 +345,10 @@ async def update_prompt(
     response_model=PromptConfigSyncResponse,
 )
 async def delete_prompt(
-    request: Request,
     prompt_type: str,
     db: AsyncSession = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
-    current_user: dict = Depends(get_current_user)
-
     try:
         result = await db.execute(
             select(PromptConfig).where(PromptConfig.prompt_type == prompt_type)
@@ -406,12 +396,10 @@ async def delete_prompt(
     response_model=PromptConfigSyncResponse,
 )
 async def activate_prompt(
-    request: Request,
     prompt_type: str,
     db: AsyncSession = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
-    current_user: dict = Depends(get_current_user)
-
     try:
         result = await db.execute(
             select(PromptConfig).where(PromptConfig.prompt_type == prompt_type)
@@ -465,13 +453,11 @@ async def activate_prompt(
     response_model=PromptConfigTestResponse,
 )
 async def test_prompt(
-    request: Request,
     prompt_type: str,
     test_data: PromptConfigTestRequest,
     db: AsyncSession = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
-    current_user: dict = Depends(get_current_user)
-
     try:
         result = await db.execute(
             select(PromptConfig).where(PromptConfig.prompt_type == prompt_type)
@@ -527,11 +513,9 @@ async def test_prompt(
     response_model=PromptConfigSyncResponse,
 )
 async def sync_prompts(
-    request: Request,
     db: AsyncSession = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
-    current_user: dict = Depends(get_current_user)
-
     try:
         result = await db.execute(
             select(PromptConfig).where(PromptConfig.is_default == True)

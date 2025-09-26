@@ -5,10 +5,6 @@ from fastapi import APIRouter, Header, HTTPException, status
 from pydantic import BaseModel, Field
 
 from ...core.config import get_settings
-from ...core.simple_auth import (
-    create_api_token,
-    verify_jwt_token,
-)
 from ..logging_config import get_auth_logger
 
 logger = get_auth_logger()
