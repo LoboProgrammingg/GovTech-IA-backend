@@ -13,24 +13,19 @@ def filter_irrelevant_messages(history: ChatMessageHistory):
         content = message.get("content", "").strip()
         role = message.get("role", "")
 
-        
         if role == "system":
             filtered_messages.append(message)
             continue
 
-        
         if len(content) < 10:
-            
             if _contains_important_entities(content):
                 filtered_messages.append(message)
             else:
                 continue
 
-        
         if _is_generic_response(content):
             continue
 
-        
         filtered_messages.append(message)
 
     history.messages = filtered_messages
@@ -40,7 +35,6 @@ def _contains_important_entities(content: str) -> bool:
     """Verifica se o conteúdo contém entidades importantes."""
     content_upper = content.upper()
 
-    
     important_units = [
         "UGGOV",
         "UGPRO",
@@ -66,7 +60,6 @@ def _contains_important_entities(content: str) -> bool:
         "UGACO",
     ]
 
-    
     important_directorates = [
         "GADP",
         "DTIC",
@@ -77,7 +70,6 @@ def _contains_important_entities(content: str) -> bool:
         "DEPARTAMENTO",
     ]
 
-    
     important_keywords = [
         "RISCO",
         "INICIATIVA",
@@ -98,17 +90,14 @@ def _contains_important_entities(content: str) -> bool:
         "IESGO",
     ]
 
-    
     for unit in important_units:
         if unit in content_upper:
             return True
 
-    
     for directorate in important_directorates:
         if directorate in content_upper:
             return True
 
-    
     for keyword in important_keywords:
         if keyword in content_upper:
             return True
@@ -120,7 +109,6 @@ def _is_generic_response(content: str) -> bool:
     """Verifica se é uma resposta muito genérica."""
     content_lower = content.lower()
 
-    
     generic_responses = [
         "ok",
         "entendi",
@@ -143,12 +131,10 @@ def _is_generic_response(content: str) -> bool:
         "depende",
     ]
 
-    
     content_clean = content_lower.strip()
     if content_clean in generic_responses:
         return True
 
-    
     words = content_clean.split()
     if len(words) <= 2:
         if all(word in generic_responses for word in words):
@@ -168,12 +154,10 @@ def filter_duplicate_messages(history: ChatMessageHistory):
     for message in history.messages:
         content = message.get("content", "").strip()
 
-        
         if message.get("role") == "system":
             filtered_messages.append(message)
             continue
 
-        
         if content != last_content:
             filtered_messages.append(message)
             last_content = content
@@ -191,12 +175,10 @@ def filter_noise_messages(history: ChatMessageHistory):
         content = message.get("content", "")
         role = message.get("role", "")
 
-        
         if role == "system":
             filtered_messages.append(message)
             continue
 
-        
         if _has_too_much_noise(content):
             continue
 
@@ -210,23 +192,19 @@ def _has_too_much_noise(content: str) -> bool:
     if not content:
         return True
 
-    
     special_chars = sum(1 for c in content if not c.isalnum() and not c.isspace())
     total_chars = len(content)
 
-    
     if total_chars > 0 and (special_chars / total_chars) > 0.5:
         return True
 
-    
     if "\n\n\n" in content:
         return True
 
-    
     words = content.split()
     if len(words) > 10:
         unique_words = set(words)
-        if len(unique_words) / len(words) < 0.3:  
+        if len(unique_words) / len(words) < 0.3:
             return True
 
     return False

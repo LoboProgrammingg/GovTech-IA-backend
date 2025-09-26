@@ -77,7 +77,9 @@ async def get_document(file_name: str, current_user: dict = Depends(get_current_
     summary="Criar um novo documento",
     description="Cria um novo documento markdown. Protegido.",
 )
-async def create_document(doc: Document, current_user: dict = Depends(get_current_user)):
+async def create_document(
+    doc: Document, current_user: dict = Depends(get_current_user)
+):
     logger.info(
         f"📝 Criação de documento solicitada: {doc.file_name} por: {current_user.get('preferred_username', 'N/A')}"
     )
@@ -130,9 +132,7 @@ async def update_document(
         return {"file_name": file_name, "content": content}
     except Exception as e:
         logger.error(f"❌ Erro ao atualizar documento {file_name}: {e}")
-        raise HTTPException(
-            status_code=500, detail=f"Erro ao atualizar documento: {e}"
-        )
+        raise HTTPException(status_code=500, detail=f"Erro ao atualizar documento: {e}")
 
 
 @router.delete(
@@ -159,6 +159,4 @@ async def delete_document(
         return None
     except Exception as e:
         logger.error(f"❌ Erro ao excluir documento {file_name}: {e}")
-        raise HTTPException(
-            status_code=500, detail=f"Erro ao excluir documento: {e}"
-        )
+        raise HTTPException(status_code=500, detail=f"Erro ao excluir documento: {e}")
