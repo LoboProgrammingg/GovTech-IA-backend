@@ -79,10 +79,6 @@ class Settings(BaseSettings):
     health_check_enabled: Optional[str] = Field(None, env="HEALTH_CHECK_ENABLED")
     logging_level: Optional[str] = Field(None, env="LOGGING_LEVEL")
 
-    cache_enabled: Optional[str] = Field(None, env="CACHE_ENABLED")
-    cache_ttl: Optional[str] = Field(None, env="CACHE_TTL")
-    cache_max_size: Optional[str] = Field(None, env="CACHE_MAX_SIZE")
-
     @field_validator("environment")
     @classmethod
     def validate_environment(cls, v: str) -> str:
