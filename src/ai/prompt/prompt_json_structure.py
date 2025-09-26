@@ -1,4 +1,4 @@
-{
+PROMPT_JSON_STRUCTURE = {
     "persona": {
         "role": "Consultor Sênior de Inteligência Estratégica da MTI",
         "expertise": [
