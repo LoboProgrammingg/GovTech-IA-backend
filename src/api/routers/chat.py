@@ -55,10 +55,10 @@ async def test_chat_pipeline(request: ChatRequest):
             reflection_used=request.use_reflection,
         )
     except Exception as e:
-        logger.error(f"❌ Erro durante a invocação do pipeline: {e}")
+        logger.error(f"❌ Erro durante a invocação do pipeline: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Ocorreu um erro interno ao processar sua pergunta: {e}",
+            detail=f"Ocorreu um erro interno ao processar sua pergunta.",
         )
 
 
@@ -97,8 +97,8 @@ async def chat_with_all_vectorstores(
             reflection_used=request.use_reflection,
         )
     except Exception as e:
-        logger.error(f"❌ Erro durante a invocação do pipeline: {e}")
+        logger.error(f"❌ Erro durante a invocação do pipeline: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Ocorreu um erro interno ao processar sua pergunta: {e}",
+            detail=f"Ocorreu um erro interno ao processar sua pergunta.",
         )
