@@ -110,9 +110,7 @@ class ReflectionResult(BaseModel):
 
 class ReflectionTool(BaseTool):
     name: str = "reflection_tool"
-    description: str = (
-        "Ferramenta avançada de reflexão para análise profunda de perguntas sobre dados da MTI"
-    )
+    description: str = "Ferramenta avançada de reflexão para análise profunda de perguntas sobre dados da MTI"
     args_schema: type[ReflectionInput] = ReflectionInput
 
     def _run(self, question: str, context: str = "") -> Dict[str, Any]:

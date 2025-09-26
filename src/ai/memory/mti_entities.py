@@ -49,14 +49,12 @@ MTI_RISK_CATEGORIES = [
     "CONFORMIDADE - INTEGRIDADE",
 ]
 
-# Tipos de Iniciativas da MTI
 MTI_INITIATIVE_TYPES = [
-    "IMGG_",  # Iniciativas IMGG
-    "iESGo_",  # Iniciativas iESGo
-    "Risco Estratégico_",  # Iniciativas de Risco Estratégico
+    "IMGG_",
+    "iESGo_",
+    "Risco Estratégico_",
 ]
 
-# Sistemas e Plataformas da MTI
 MTI_SYSTEMS = [
     "ServiceNow",
     "Portal PMO",
@@ -66,9 +64,8 @@ MTI_SYSTEMS = [
     "Sistema de Indicadores",
 ]
 
-# Processos da MTI
 MTI_PROCESSES = [
-    "PMP",  # Processo Mapeado
+    "PMP",
     "Processo Crítico",
     "Processo Finalístico",
     "Gestão de Projetos",
@@ -76,7 +73,6 @@ MTI_PROCESSES = [
     "Gestão de Indicadores",
 ]
 
-# Objetivos Estratégicos da MTI
 MTI_STRATEGIC_OBJECTIVES = [
     "Objetivo 1: Elevar o nível de satisfação do cliente e de imagem institucional",
     "Objetivo 2: Elevar o faturamento",
@@ -85,7 +81,6 @@ MTI_STRATEGIC_OBJECTIVES = [
     "Objetivo 5: Garantir adequação à Proteção de Dados",
 ]
 
-# Perspectivas do Planejamento Estratégico
 MTI_PERSPECTIVES = [
     "Cliente",
     "Processos Internos",
@@ -93,7 +88,6 @@ MTI_PERSPECTIVES = [
     "Financeira",
 ]
 
-# Mapeamento de Unidades por Diretoria
 UNIT_DIRECTORATE_MAPPING = {
     "UGGOV": "GADP",
     "UGPRO": "GADP",
@@ -119,7 +113,6 @@ UNIT_DIRECTORATE_MAPPING = {
     "UGACO": "DAFI",
 }
 
-# Palavras-chave importantes para contexto
 MTI_KEYWORDS = [
     "MTI",
     "Empresa Mato-grossense de Tecnologia da Informação",

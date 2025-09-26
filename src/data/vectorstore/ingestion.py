@@ -204,14 +204,10 @@ def process_and_ingest_documents():
             result = create_vectorstore_with_retry(chunks, collection_name)
             if result == "created":
                 successful_creations += 1
-                logger.info(
-                    f"✅ Collection para '{collection_name}' criado com sucesso"
-                )
+                logger.info(f"✅ Collection para '{collection_name}' criado com sucesso")
             elif result == "skipped":
                 existing_collections += 1
-                logger.info(
-                    f"🔄 Collection para '{collection_name}' já existia, pulado"
-                )
+                logger.info(f"🔄 Collection para '{collection_name}' já existia, pulado")
             elif result == "failed":
                 failed_creations += 1
                 logger.error(f"❌ Falha ao criar collection para '{collection_name}'")

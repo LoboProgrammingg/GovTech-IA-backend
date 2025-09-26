@@ -151,7 +151,9 @@ def force_create_vectorstore(chunks: List[Document], collection_name: str) -> st
 
 def collection_exists(collection_name: str) -> bool:
     if not embeddings:
-        logger.warning("⚠️ Modelo de embedding não carregado, impossível verificar a coleção.")
+        logger.warning(
+            "⚠️ Modelo de embedding não carregado, impossível verificar a coleção."
+        )
         return False
     try:
         connection_string = get_connection_string()
@@ -172,7 +174,9 @@ def load_vectorstore(collection_name: str) -> PGVector | None:
         raise RuntimeError("O modelo de embedding não foi carregado.")
 
     if not collection_exists(collection_name):
-        logger.warning(f"⚠️ Vectorstore '{collection_name}' não encontrado ou inacessível.")
+        logger.warning(
+            f"⚠️ Vectorstore '{collection_name}' não encontrado ou inacessível."
+        )
         return None
 
     try:
@@ -191,41 +195,54 @@ def load_vectorstore(collection_name: str) -> PGVector | None:
 def get_iniciativas_vectorstore():
     return load_vectorstore(get_collection_name("iniciativas"))
 
+
 def get_regimento_vectorstore():
     return load_vectorstore(get_collection_name("regimento_interno"))
+
 
 def get_indicadores_vectorstore():
     return load_vectorstore(get_collection_name("indicadores"))
 
+
 def get_oms_vectorstore():
     return load_vectorstore(get_collection_name("oms_unidade"))
+
 
 def get_riscos_vectorstore():
     return load_vectorstore(get_collection_name("riscos"))
 
+
 def get_pta_vectorstore():
     return load_vectorstore(get_collection_name("pta_descricao"))
+
 
 def get_padroes_vectorstore():
     return load_vectorstore(get_collection_name("padroes"))
 
+
 def get_colaborador_vectorstore():
     return load_vectorstore(get_collection_name("colaborador_unidade"))
+
 
 def get_estatuto_vectorstore():
     return load_vectorstore(get_collection_name("estatuto_social"))
 
+
 def get_iesgo_vectorstore():
     return load_vectorstore(get_collection_name("iesgo"))
+
 
 def get_imgg_vectorstore():
     return load_vectorstore(get_collection_name("imgg"))
 
+
 def get_estrutura_processos_vectorstore():
     return load_vectorstore(get_collection_name("estrutura_processos"))
 
+
 def get_diagnostico_iesgo_vectorstore():
     return load_vectorstore(get_collection_name("diagnostico_iesgo"))
+
 
 def get_diagnostico_imgg_vectorstore():
     return load_vectorstore(get_collection_name("diagnostico_imgg"))

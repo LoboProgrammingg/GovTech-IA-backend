@@ -17,7 +17,6 @@ Base = declarative_base()
 
 
 class PipelineConfig(Base):
-
     __tablename__ = "pipeline_configs"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -34,7 +33,6 @@ class PipelineConfig(Base):
 
 
 class PromptConfig(Base):
-
     __tablename__ = "prompt_configs"
     id = Column(Integer, primary_key=True, index=True)
     prompt_type = Column(String(100), nullable=False, index=True, unique=True)
@@ -52,7 +50,6 @@ class PromptConfig(Base):
 
 
 class ConversationSession(Base):
-
     __tablename__ = "conversation_sessions"
 
     session_id = Column(String(255), primary_key=True, index=True)
@@ -77,7 +74,6 @@ class ConversationSession(Base):
 
 
 class ConversationMessage(Base):
-
     __tablename__ = "conversation_messages"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -98,7 +94,6 @@ class ConversationMessage(Base):
 
 
 class ConversationSummary(Base):
-
     __tablename__ = "conversation_summaries"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -119,7 +114,6 @@ class ConversationSummary(Base):
 
 
 class ConversationEntity(Base):
-
     __tablename__ = "conversation_entities"
 
     id = Column(Integer, primary_key=True, index=True)

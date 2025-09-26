@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+
 from ...ai.retriever.default_configs import DEFAULT_RETRIEVER_CONFIGS
 from ...ai.retriever.section import Section
 from ...core.security import get_current_user
@@ -17,6 +18,7 @@ router = APIRouter(
     prefix="/configs",
     tags=["Configurations"],
 )
+
 
 @router.get(
     "/retrievers",

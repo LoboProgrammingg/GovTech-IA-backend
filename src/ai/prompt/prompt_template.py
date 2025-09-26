@@ -853,7 +853,7 @@ prompt_template_with_memory = ChatPromptTemplate.from_messages(
 
 # ------------------------------- |
 # PROMPT QUE ESTÁ SENDO UTILIZADO |
-# ------------------------------- | 
+# ------------------------------- |
 
 prompt_template_json = ChatPromptTemplate.from_messages(
     [

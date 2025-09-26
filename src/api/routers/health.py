@@ -1,4 +1,5 @@
 from fastapi import APIRouter
+
 from ...core.config import get_settings
 from ..logging_config import get_router_logger
 from ..utils.responses import success_response
@@ -8,7 +9,8 @@ settings = get_settings()
 
 router = APIRouter()
 
-SERVICE_NAME = getattr(settings, 'app_name', 'ia-markdown-api')
+SERVICE_NAME = getattr(settings, "app_name", "ia-markdown-api")
+
 
 @router.get(
     "/",
@@ -25,6 +27,7 @@ def healthcheck():
         },
     )
 
+
 @router.get(
     "/ready",
     summary="Readiness check",
@@ -39,6 +42,7 @@ def readiness_check():
             "service": SERVICE_NAME,
         },
     )
+
 
 @router.get(
     "/live",

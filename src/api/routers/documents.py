@@ -1,7 +1,9 @@
 import os
+
 from fastapi import APIRouter, Body, Depends, HTTPException, status
+
 from ...core.config import get_settings
-from ...core.simple_auth import get_current_user
+from ...core.security import get_current_user
 from ..logging_config import get_documents_logger
 from ..schemas.document import Document, DocumentListResponse
 
@@ -13,18 +15,18 @@ router = APIRouter(
     tags=["Documents"],
 )
 
-# Usar variável do .env para documentação path
-DOCUMENTATION_PATH = getattr(settings, 'documentation_path', './docs/')
+DOCUMENTATION_PATH = getattr(settings, "documentation_path", "./docs/")
+
 
 @router.get(
     "/",
     response_model=DocumentListResponse,
     summary="Listar todos os documentos",
-    description="Lista todos os documentos markdown disponíveis. Protegido por JWT.",
+    description="Lista todos os documentos markdown disponíveis. Protegido.",
 )
-def list_documents(user=Depends(get_current_user)):
+async def list_documents(current_user: dict = Depends(get_current_user)):
     logger.info(
-        f"📋 Listagem de documentos solicitada - Usuário: {user.get('email', 'N/A')}"
+        f"📋 Listagem de documentos solicitada por: {current_user.get('preferred_username', 'N/A')}"
     )
     try:
         files = [f for f in os.listdir(DOCUMENTATION_PATH) if f.endswith(".md")]
@@ -39,15 +41,16 @@ def list_documents(user=Depends(get_current_user)):
             status_code=404, detail="Diretório de documentação não encontrado."
         )
 
+
 @router.get(
     "/{file_name}",
     response_model=Document,
     summary="Obter um documento específico",
-    description="Obtém o conteúdo de um documento markdown pelo nome do arquivo. Protegido por JWT.",
+    description="Obtém o conteúdo de um documento markdown. Protegido.",
 )
-def get_document(file_name: str, user=Depends(get_current_user)):
+async def get_document(file_name: str, current_user: dict = Depends(get_current_user)):
     logger.info(
-        f"📄 Documento solicitado: {file_name} - Usuário: {user.get('email', 'N/A')}"
+        f"📄 Documento solicitado: {file_name} por: {current_user.get('preferred_username', 'N/A')}"
     )
     file_path = os.path.join(DOCUMENTATION_PATH, file_name)
 
@@ -66,16 +69,19 @@ def get_document(file_name: str, user=Depends(get_current_user)):
         logger.error(f"❌ Erro ao ler documento {file_name}: {e}")
         raise HTTPException(status_code=500, detail=f"Erro ao ler documento: {e}")
 
+
 @router.post(
     "/",
     response_model=Document,
     status_code=status.HTTP_201_CREATED,
     summary="Criar um novo documento",
-    description="Cria um novo documento markdown. Protegido por JWT.",
+    description="Cria um novo documento markdown. Protegido.",
 )
-def create_document(doc: Document, user=Depends(get_current_user)):
+async def create_document(
+    doc: Document, current_user: dict = Depends(get_current_user)
+):
     logger.info(
-        f"📝 Criação de documento solicitada: {doc.file_name} - Usuário: {user.get('email', 'N/A')}"
+        f"📝 Criação de documento solicitada: {doc.file_name} por: {current_user.get('preferred_username', 'N/A')}"
     )
     file_path = os.path.join(DOCUMENTATION_PATH, doc.file_name)
 
@@ -96,17 +102,20 @@ def create_document(doc: Document, user=Depends(get_current_user)):
         logger.error(f"❌ Erro ao criar documento {doc.file_name}: {e}")
         raise HTTPException(status_code=500, detail=f"Erro ao criar documento: {e}")
 
+
 @router.put(
     "/{file_name}",
     response_model=Document,
     summary="Atualizar um documento existente",
-    description="Atualiza o conteúdo de um documento markdown existente. Protegido por JWT.",
+    description="Atualiza o conteúdo de um documento markdown existente. Protegido.",
 )
-def update_document(
-    file_name: str, content: str = Body(..., embed=True), user=Depends(get_current_user)
+async def update_document(
+    file_name: str,
+    content: str = Body(..., embed=True),
+    current_user: dict = Depends(get_current_user),
 ):
     logger.info(
-        f"📝 Atualização de documento solicitada: {file_name} - Usuário: {user.get('email', 'N/A')}"
+        f"📝 Atualização de documento solicitada: {file_name} por: {current_user.get('preferred_username', 'N/A')}"
     )
     file_path = os.path.join(DOCUMENTATION_PATH, file_name)
 
@@ -125,15 +134,18 @@ def update_document(
         logger.error(f"❌ Erro ao atualizar documento {file_name}: {e}")
         raise HTTPException(status_code=500, detail=f"Erro ao atualizar documento: {e}")
 
+
 @router.delete(
     "/{file_name}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Deletar um documento",
-    description="Remove um documento markdown pelo nome do arquivo. Protegido por JWT.",
+    description="Remove um documento markdown pelo nome do arquivo. Protegido.",
 )
-def delete_document(file_name: str, user=Depends(get_current_user)):
+async def delete_document(
+    file_name: str, current_user: dict = Depends(get_current_user)
+):
     logger.info(
-        f"🗑️ Exclusão de documento solicitada: {file_name} - Usuário: {user.get('email', 'N/A')}"
+        f"🗑️ Exclusão de documento solicitada: {file_name} por: {current_user.get('preferred_username', 'N/A')}"
     )
     file_path = os.path.join(DOCUMENTATION_PATH, file_name)
 
@@ -147,4 +159,4 @@ def delete_document(file_name: str, user=Depends(get_current_user)):
         return None
     except Exception as e:
         logger.error(f"❌ Erro ao excluir documento {file_name}: {e}")
-        raise HTTPException(status_code=500, detail=f"Erro ao excluir documento: {e}") 
+        raise HTTPException(status_code=500, detail=f"Erro ao excluir documento: {e}")
