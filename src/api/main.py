@@ -1,19 +1,17 @@
-from contextlib import asynccontextmanager
 import os
-from dotenv import load_dotenv
+from contextlib import asynccontextmanager
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from fastapi.openapi.utils import get_openapi
 
 from ..core.config import settings
 from .database import get_db_session
 from .logging_config import get_main_logger
-
-# Importe os routers da aplicação
 from .routers import (
     chat,
     configs,
@@ -40,6 +38,7 @@ async def lifespan(app: FastAPI):
 
         try:
             from src.ai.pipeline.config_manager import initialize_configs
+
             await initialize_configs()
             logger.info("✅ Configurações do pipeline inicializadas automaticamente")
         except Exception as e:
@@ -70,18 +69,17 @@ def create_app() -> FastAPI:
         redoc_url="/redoc",
     )
 
-    # Lógica de CORS lendo diretamente do .env
     cors_origins = []
     allowed_origins_env = os.getenv("CORS_ALLOWED_ORIGINS")
 
     if allowed_origins_env:
-        # Pega as origens da variável de ambiente e remove espaços em branco
         cors_origins = [origin.strip() for origin in allowed_origins_env.split(",")]
         logger.info(f"✅ Origens de CORS carregadas diretamente do .env: {cors_origins}")
-    
+
     if not cors_origins:
-        # Se a variável de ambiente estiver vazia ou não definida, usa fallbacks e avisa
-        logger.warning("⚠️ Variável 'CORS_ALLOWED_ORIGINS' não encontrada no .env. Usando fallbacks de desenvolvimento.")
+        logger.warning(
+            "⚠️ Variável 'CORS_ALLOWED_ORIGINS' não encontrada no .env. Usando fallbacks de desenvolvimento."
+        )
         cors_origins = [
             "https://govtech-ia.mti.mt.gov.br",
             "https://govtech-ia-hmg.apps.mti-ocp.infovia-mt",
@@ -97,7 +95,6 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    # Registra todos os routers da aplicação
     app.include_router(chat.router, prefix="/api/v1")
     app.include_router(documents.router, prefix="/api/v1")
     app.include_router(health.router, prefix="/api/v1")
@@ -127,10 +124,11 @@ def create_app() -> FastAPI:
                 "description": "Digite: Bearer SEU_TOKEN_DO_KEYCLOAK_AQUI",
             }
         }
-        
-        # Aplica o cadeado de segurança em todos os endpoints, exceto os de healthcheck
-        protected_paths = [r.path for r in app.routes if hasattr(r, "tags") and "Health" not in r.tags]
-        
+
+        protected_paths = [
+            r.path for r in app.routes if hasattr(r, "tags") and "Health" not in r.tags
+        ]
+
         for path, methods in openapi_schema["paths"].items():
             if path in protected_paths:
                 for method in methods:
@@ -164,4 +162,3 @@ def create_app() -> FastAPI:
 
 app = create_app()
 logger.info("🚀 Aplicação IA-MARKDOWN API pronta para uso!")
-

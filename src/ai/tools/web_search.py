@@ -89,7 +89,6 @@ class WebSearchResult:
 
 
 class WebSearchTool:
-
     def __init__(self, api_key: Optional[str] = None):
         self.config = WebSearchConfig.get_config()
         self.api_key = api_key or self.config["serper_api_key"]

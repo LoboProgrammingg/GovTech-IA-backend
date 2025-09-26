@@ -1,7 +1,8 @@
 import json
+
 import httpx
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 
 from ..core.config import settings
@@ -17,15 +18,22 @@ HMG_STATIC_JWKS_JSON = """
 {"keys":[{"kid":"9g3ewYSXLmIQYzek0bizyy8hMVE3osCbCOcPlW6dxBA","kty":"RSA","alg":"RS256","use":"sig","n":"scn9kcLWtfnubxu3r0SPB5DJED-RL6UviBu_xx5EeKy67cTlrxeULtdk57unyKFvWOZ_3c_9c9HHMCtOHR4gU4i7KGgG60FfGYOG0BYls9G79Jz5-CNx59bUUpM9W5rpbXFldvUrb9IE51prId6MtMjSKisxCJfKAYEkGrMPS7jIQ_BRhEOhPTSxZqmLXKz07UxqaWlXergVMOX2cn-DE6sturAapibogZVvFf_KDMm0qAllITfVVRT0mVBW5OEL_aiMyt-30kUSY37aR-Gf5ojSFaQwCbJtLxAmo1SHTvrbnue_xJiGTmX-Zrpxyr3Mx_nbpREtrhNZKTDUYqjdDw","e":"AQAB","x5c":["MIICnzCCAYcCBgFpWdQaEjANBgkqhkiG9w0BAQsFADATMREwDwYDVQQDDAhtdC1yZWFsbTAeFw0xOTAzMDcyMDIyNDZaFw0yOTAzMDcyMDI0MjZaMBMxETAPBgNVBAMMCG10LXJlYWxtMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAscn9kcLWtfnubxu3r0SPB5DJED+RL6UviBu/xx5EeKy67cTlrxeULtdk57unyKFvWOZ/3c/9c9HHMCtOHR4gU4i7KGgG60FfGYOG0BYls9G79Jz5+CNx59bUUpM9W5rpbXFldvUrb9IE51prId6MtMjSKisxCJfKAYEkGrMPS7jIQ/BRhEOhPTSxZqmLXKz07UxqaWlXergVMOX2cn+DE6sturAapibogZVvFf/KDMm0qAllITfVVRT0mVBW5OEL/aiMyt+30kUSY37aR+Gf5ojSFaQwCbJtLxAmo1SHTvrbnue/xJiGTmX+Zrpxyr3Mx/nbpREtrhNZKTDUYqjdDwIDAQABMA0GCSqGSIb3DQEBCwUAA4IBAQCEmi/R14BanvBfW8QxlJ7SfKXEyGhFc9aoCcJM5KjSnqVaSd0d7Dpd6ZxfoGybnDp1FvofGAM3Xx5/URPHxZ471Sv2vn1R+mEkjn8DDyaOGkx6Yt6Qb2nH0pKp2L2v673yJafOpiNeODJ/TclMC+kRNj0nGoJuTBzwfND0h8JGh++dZeGKBGvFEHp+FW5VLqbQdNjaTfOMYzV5nX5ndCNF9jWYgdSHUh5tbS6dqxLCetXXVgLkaR8WFwn4oepasfnKGV9bI9pHTdqa02M/s0wcmi7fNFAZer+VkQbTPy/h2gVYFiqjZIqettbJPFn2KsHoniQWHfBhYu2ePvto5fEV"],"x5t":"pvWHQYd7FbIhYQxpWhl-A1hIjBE","x5t#S256":"ZaUeIkg4u2qvmsiQA5jOVofa58pWyoKm6qypKrLVy8k"}]}
 """
 
+
 async def get_jwks() -> dict:
-    if settings.environment and settings.environment.lower() in ["staging", "homolog", "hmg"]:
+    if settings.environment and settings.environment.lower() in [
+        "staging",
+        "homolog",
+        "hmg",
+    ]:
         logger.info("Usando chaves JWKS estáticas hardcoded (modo HMG).")
         try:
             if "keys" not in JWKS_CACHE:
                 JWKS_CACHE.update(json.loads(HMG_STATIC_JWKS_JSON))
             return JWKS_CACHE
         except json.JSONDecodeError:
-            logger.error("Falha ao decodificar HMG_STATIC_JWKS_JSON. Não é um JSON válido.")
+            logger.error(
+                "Falha ao decodificar HMG_STATIC_JWKS_JSON. Não é um JSON válido."
+            )
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Configuração de chaves de segurança estáticas inválida no código.",
@@ -46,9 +54,11 @@ async def get_jwks() -> dict:
 
             jwks_response = await client.get(jwks_uri)
             jwks_response.raise_for_status()
-            
+
             JWKS_CACHE.update(jwks_response.json())
-            logger.info("✅ Chaves públicas do Keycloak carregadas via rede e cacheadas com sucesso.")
+            logger.info(
+                "✅ Chaves públicas do Keycloak carregadas via rede e cacheadas com sucesso."
+            )
             return JWKS_CACHE
     except httpx.RequestError as e:
         logger.error(f"❌ Erro de rede ao buscar chaves do Keycloak: {e}")
@@ -72,7 +82,7 @@ async def validate_keycloak_token(token: str) -> dict:
             raise JWTError("Cabeçalho 'kid' não encontrado no token.")
 
         jwks = await get_jwks()
-        
+
         rsa_key = {}
         for key in jwks["keys"]:
             if key["kid"] == kid:
@@ -84,7 +94,7 @@ async def validate_keycloak_token(token: str) -> dict:
                     "e": key["e"],
                 }
                 break
-        
+
         if not rsa_key:
             raise JWTError(f"Chave pública com kid '{kid}' não encontrada no JWKS.")
 
@@ -115,8 +125,7 @@ async def get_current_user(
             detail="Header de autorização não fornecido",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    
+
     token = credentials.credentials
     user_info = await validate_keycloak_token(token)
     return user_info
-

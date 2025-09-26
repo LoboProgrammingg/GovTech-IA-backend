@@ -72,7 +72,6 @@ def simple_auth(request: Request, require_admin: bool = True):
 
 
 def simple_auth_dependency(require_admin: bool = True):
-
     def dependency(request: Request):
         return simple_auth(request, require_admin)
 

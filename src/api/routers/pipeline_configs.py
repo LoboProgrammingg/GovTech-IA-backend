@@ -404,9 +404,7 @@ async def reset_pipeline_configs(
 ):
     username = current_user.get("preferred_username", "unknown")
     try:
-        logger.info(
-            f"🔄 Resetando configurações do pipeline para usuário: {username}"
-        )
+        logger.info(f"🔄 Resetando configurações do pipeline para usuário: {username}")
 
         reset_to_defaults()
 

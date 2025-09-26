@@ -34,8 +34,6 @@ def process_estatuto_markdown(markdown_text: str, filepath: str) -> list[Documen
                 )
             )
     else:
-        raise ValueError(
-            "❌ O arquivo fornecido não é 'estatuto_social_structured.md'."
-        )
+        raise ValueError("❌ O arquivo fornecido não é 'estatuto_social_structured.md'.")
 
     return documents

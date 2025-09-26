@@ -177,7 +177,6 @@ async def get_current_user(request: Request) -> Dict[str, Any]:
 
 
 def require_roles(*roles):
-
     async def dependency(user=Depends(get_current_user)):
         user_roles = user.get("roles", [])
 

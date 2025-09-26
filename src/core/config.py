@@ -49,7 +49,8 @@ class Settings(BaseSettings):
 
     # Usar variáveis de ambiente para CORS
     cors_allowed_origins: str = Field(
-        "https://govtech-ia.mti.mt.gov.br,https://govtech-ia-hmg.apps.mti-ocp.infovia-mt", env="CORS_ALLOWED_ORIGINS"
+        "https://govtech-ia.mti.mt.gov.br,https://govtech-ia-hmg.apps.mti-ocp.infovia-mt",
+        env="CORS_ALLOWED_ORIGINS",
     )
 
     log_level: str = Field("INFO", env="LOG_LEVEL")

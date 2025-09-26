@@ -1,21 +1,23 @@
 import os
+
 from fastapi import APIRouter, Depends, HTTPException, status
-from ...core.config import get_settings
+
 from ...ai.pipeline.stream import get_response_stream
-from ...api.schemas.chat import ChatRequest, ChatResponse
-from ...core.security import get_current_user
-from ..logging_config import get_chat_logger
 from ...ai.retriever.retrievers import get_retriever_for_section
 from ...ai.retriever.section import Section
+from ...api.schemas.chat import ChatRequest, ChatResponse
+from ...core.config import get_settings
+from ...core.security import get_current_user
+from ..logging_config import get_chat_logger
 
 settings = get_settings()
 
-if hasattr(settings, 'langsmith_tracing') and settings.langsmith_tracing == "true":
+if hasattr(settings, "langsmith_tracing") and settings.langsmith_tracing == "true":
     os.environ["LANGCHAIN_TRACING_V2"] = "true"
-    os.environ["LANGCHAIN_ENDPOINT"] = getattr(settings, 'langsmith_endpoint', '')
-    os.environ["LANGCHAIN_API_KEY"] = getattr(settings, 'langsmith_api_key', '')
-    os.environ["LANGCHAIN_PROJECT"] = getattr(settings, 'langsmith_project', '')
-    
+    os.environ["LANGCHAIN_ENDPOINT"] = getattr(settings, "langsmith_endpoint", "")
+    os.environ["LANGCHAIN_API_KEY"] = getattr(settings, "langsmith_api_key", "")
+    os.environ["LANGCHAIN_PROJECT"] = getattr(settings, "langsmith_project", "")
+
     print("🔍 LangSmith configurado no chat router")
     print(f"   Projeto: {getattr(settings, 'langsmith_project', 'N/A')}")
 else:
