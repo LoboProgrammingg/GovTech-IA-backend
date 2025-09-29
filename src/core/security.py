@@ -7,9 +7,7 @@ from ..core.config import settings
 from ..core.logging_config import get_security_logger
 
 logger = get_security_logger()
-
 oauth2_scheme = HTTPBearer()
-
 JWKS_CACHE = {}
 
 
@@ -38,25 +36,19 @@ async def get_jwks() -> dict:
                 f"✅ Chaves públicas do Keycloak do ambiente '{settings.environment}' carregadas com sucesso."
             )
             return JWKS_CACHE
-    except httpx.RequestError as e:
-        logger.error(f"❌ ERRO DE REDE ao buscar chaves do Keycloak: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="CRÍTICO: Não foi possível conectar ao servidor de autenticação. Verifique a conectividade de rede do backend.",
-        )
     except Exception as e:
-        logger.error(f"❌ Erro inesperado ao processar chaves do Keycloak: {e}", exc_info=True)
+        logger.error(f"❌ Erro inesperado ao buscar chaves do Keycloak: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Erro ao processar as chaves de autenticação.",
+            detail="Falha crítica ao obter chaves de autenticação do provedor.",
         )
 
 
 async def validate_keycloak_token(token: str) -> dict:
-    logger.info("Executando v3.0 (final) da validação com workaround AZP.")
+    logger.info("Executando v6.0 (Solução Definitiva) da validação.")
     
     if not token or token.count('.') != 2:
-        logger.error("O token recebido é inválido, vazio ou não tem o formato JWT (header.payload.signature).")
+        logger.error("Token recebido é inválido, vazio ou não tem o formato JWT.")
         raise JWTError("Formato de token inválido.")
 
     try:
@@ -72,49 +64,38 @@ async def validate_keycloak_token(token: str) -> dict:
         rsa_key = {}
         for key in jwks.get("keys", []):
             if key.get("kid") == kid:
-                rsa_key = {
-                    "kty": key.get("kty"), "kid": key.get("kid"),
-                    "use": key.get("use"), "n": key.get("n"), "e": key.get("e"),
-                }
+                rsa_key = { "kty": key["kty"], "kid": key["kid"], "use": key["use"], "n": key["n"], "e": key["e"] }
                 logger.info(f"Chave RSA com kid '{kid}' encontrada no JWKS.")
                 break
 
         if not rsa_key:
-            logger.warning(f"Chave com kid '{kid}' não encontrada. Forçando atualização do cache JWKS.")
-            JWKS_CACHE.clear()
-            jwks = await get_jwks()
-            for key in jwks.get("keys", []):
-                if key.get("kid") == kid:
-                    rsa_key = {
-                        "kty": key.get("kty"), "kid": key.get("kid"),
-                        "use": key.get("use"), "n": key.get("n"), "e": key.get("e"),
-                    }
-                    logger.info(f"Chave RSA com kid '{kid}' encontrada após atualização do cache.")
-                    break
-            
-            if not rsa_key:
-                logger.error(f"Chave pública com kid '{kid}' não encontrada no JWKS mesmo após atualização do cache.")
-                raise JWTError(f"Chave pública com kid '{kid}' não encontrada no JWKS.")
+            logger.error(f"Chave pública com kid '{kid}' não encontrada no JWKS.")
+            raise JWTError(f"Chave pública com kid '{kid}' não encontrada no JWKS.")
         
-        # DECODIFICA O TOKEN SEM VALIDAR O 'AUDIENCE'
+        # --- INÍCIO DA SOLUÇÃO DEFINITIVA ---
+        # ETAPA 1: Decodifica o token passando 'audience="account"' para satisfazer
+        # a validação da biblioteca e evitar o erro "Invalid audience".
         payload = jwt.decode(
             token,
             rsa_key,
             algorithms=["RS256"],
             issuer=f"{settings.keycloak_url}/realms/{settings.keycloak_realm}",
-            # O parâmetro 'audience' foi removido para evitar o erro
+            audience="account", 
         )
-        logger.info("Token decodificado. Validando manualmente a parte autorizada (azp).")
+        logger.info("Token decodificado com sucesso. Validando a segurança da aplicação (azp).")
 
-        # VALIDAÇÃO MANUAL DO 'AZP'
+        # ETAPA 2: Realiza a validação de segurança REAL e necessária,
+        # verificando se o token foi emitido para a nossa aplicação (o campo 'azp').
         authorized_party = payload.get("azp")
-        expected_audience = settings.keycloak_audience
+        expected_azp = settings.keycloak_audience
 
-        if authorized_party != expected_audience:
-            logger.error(f"❌ Falha na validação do 'azp'. Esperado: '{expected_audience}', Recebido no token: '{authorized_party}'.")
-            raise JWTError(f"Parte autorizada (azp) inválida. O token não foi emitido para esta aplicação.")
+        if authorized_party != expected_azp:
+            logger.error(f"❌ FALHA DE SEGURANÇA: O token não pertence a esta aplicação. Esperado: '{expected_azp}', Recebido: '{authorized_party}'.")
+            raise JWTError(f"Parte autorizada (azp) inválida.")
         
-        logger.info(f"✅ Validação da parte autorizada (azp) bem-sucedida para '{authorized_party}'.")
+        # --- FIM DA SOLUÇÃO DEFINITIVA ---
+        
+        logger.info(f"✅ Validação de segurança (azp) bem-sucedida para '{authorized_party}'.")
         logger.info(f"✅ Token validado com sucesso para o usuário: {payload.get('preferred_username', 'N/A')}")
         return payload
 
@@ -138,7 +119,7 @@ async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme),
 ) -> dict:
     logger.info("Tentando obter usuário atual a partir do token.")
-    if credentials is None:
+    if not credentials:
         logger.warning("Header de autorização não fornecido na requisição.")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -150,3 +131,4 @@ async def get_current_user(
     user_info = await validate_keycloak_token(token)
     logger.info(f"Usuário '{user_info.get('preferred_username', 'N/A')}' autenticado com sucesso.")
     return user_info
+
