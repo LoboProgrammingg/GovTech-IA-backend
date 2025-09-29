@@ -25,9 +25,6 @@ build-docker-hmg:
     ENTITY_NAME: "back-govtech-ia"
   environment:
     name: homolog
-  before_script:
-    - docker login -u unused --password-stdin default-route-openshift-image-registry.apps.mti-ocp.infovia-mt:443
-    - echo $OPENSHIFT_SA_TOKEN
   after_script:
     - env
   only:
