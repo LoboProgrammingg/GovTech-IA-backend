@@ -132,3 +132,4 @@ async def get_current_user(
     logger.info(f"Usuário '{user_info.get('preferred_username', 'N/A')}' autenticado com sucesso.")
     return user_info
 
+# Comentário para teste
