@@ -53,14 +53,12 @@ async def get_jwks() -> dict:
 
 
 async def validate_keycloak_token(token: str) -> dict:
-    logger.info("Executando v2.1 da validação com log do token recebido.")
+    logger.info("Executando v3.0 (final) da validação com workaround AZP.")
     
-    logger.info(f"Token recebido para validação: '{token}'")
     if not token or token.count('.') != 2:
         logger.error("O token recebido é inválido, vazio ou não tem o formato JWT (header.payload.signature).")
         raise JWTError("Formato de token inválido.")
 
-    logger.info("Iniciando validação do token Keycloak.")
     try:
         unverified_header = jwt.get_unverified_header(token)
         kid = unverified_header.get("kid")
@@ -69,25 +67,14 @@ async def validate_keycloak_token(token: str) -> dict:
             raise JWTError("Cabeçalho 'kid' (Key ID) não encontrado no token.")
         
         logger.info(f"Token com kid '{kid}' recebido para validação.")
-
         jwks = await get_jwks()
 
-        if "keys" not in jwks or not isinstance(jwks["keys"], list):
-            logger.error(f"❌ Resposta JWKS inválida ou mal formatada recebida do Keycloak: {jwks}")
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Resposta do servidor de autenticação é inválida.",
-            )
-
         rsa_key = {}
-        for key in jwks["keys"]:
+        for key in jwks.get("keys", []):
             if key.get("kid") == kid:
                 rsa_key = {
-                    "kty": key.get("kty"),
-                    "kid": key.get("kid"),
-                    "use": key.get("use"),
-                    "n": key.get("n"),
-                    "e": key.get("e"),
+                    "kty": key.get("kty"), "kid": key.get("kid"),
+                    "use": key.get("use"), "n": key.get("n"), "e": key.get("e"),
                 }
                 logger.info(f"Chave RSA com kid '{kid}' encontrada no JWKS.")
                 break
@@ -98,22 +85,28 @@ async def validate_keycloak_token(token: str) -> dict:
             jwks = await get_jwks()
             for key in jwks.get("keys", []):
                 if key.get("kid") == kid:
-                    rsa_key = {"kty": key.get("kty"), "kid": key.get("kid"), "use": key.get("use"), "n": key.get("n"), "e": key.get("e")}
+                    rsa_key = {
+                        "kty": key.get("kty"), "kid": key.get("kid"),
+                        "use": key.get("use"), "n": key.get("n"), "e": key.get("e"),
+                    }
                     logger.info(f"Chave RSA com kid '{kid}' encontrada após atualização do cache.")
                     break
             
             if not rsa_key:
                 logger.error(f"Chave pública com kid '{kid}' não encontrada no JWKS mesmo após atualização do cache.")
-                raise JWTError(f"Chave pública com kid '{kid}' não encontrada no JWKS mesmo após atualização do cache.")
+                raise JWTError(f"Chave pública com kid '{kid}' não encontrada no JWKS.")
         
+        # DECODIFICA O TOKEN SEM VALIDAR O 'AUDIENCE'
         payload = jwt.decode(
             token,
             rsa_key,
             algorithms=["RS256"],
             issuer=f"{settings.keycloak_url}/realms/{settings.keycloak_realm}",
+            # O parâmetro 'audience' foi removido para evitar o erro
         )
         logger.info("Token decodificado. Validando manualmente a parte autorizada (azp).")
 
+        # VALIDAÇÃO MANUAL DO 'AZP'
         authorized_party = payload.get("azp")
         expected_audience = settings.keycloak_audience
 
@@ -122,7 +115,6 @@ async def validate_keycloak_token(token: str) -> dict:
             raise JWTError(f"Parte autorizada (azp) inválida. O token não foi emitido para esta aplicação.")
         
         logger.info(f"✅ Validação da parte autorizada (azp) bem-sucedida para '{authorized_party}'.")
-
         logger.info(f"✅ Token validado com sucesso para o usuário: {payload.get('preferred_username', 'N/A')}")
         return payload
 
@@ -158,4 +150,3 @@ async def get_current_user(
     user_info = await validate_keycloak_token(token)
     logger.info(f"Usuário '{user_info.get('preferred_username', 'N/A')}' autenticado com sucesso.")
     return user_info
-
