@@ -53,7 +53,13 @@ async def get_jwks() -> dict:
 
 
 async def validate_keycloak_token(token: str) -> dict:
-    logger.info("Executando v2.0 da validação com workaround AZP.")
+    logger.info("Executando v2.1 da validação com log do token recebido.")
+    
+    logger.info(f"Token recebido para validação: '{token}'")
+    if not token or token.count('.') != 2:
+        logger.error("O token recebido é inválido, vazio ou não tem o formato JWT (header.payload.signature).")
+        raise JWTError("Formato de token inválido.")
+
     logger.info("Iniciando validação do token Keycloak.")
     try:
         unverified_header = jwt.get_unverified_header(token)
