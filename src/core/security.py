@@ -10,16 +10,12 @@ logger = get_security_logger()
 
 oauth2_scheme = HTTPBearer()
 
-# Cache em memória para as chaves públicas do Keycloak
 JWKS_CACHE = {}
 
 
 async def get_jwks() -> dict:
-    """
-    Busca e armazena em cache as chaves públicas (JWKS) do Keycloak.
-    A função é robusta contra erros de rede.
-    """
     if "keys" in JWKS_CACHE:
+        logger.info("Utilizando chaves JWKS do cache.")
         return JWKS_CACHE
 
     try:
@@ -57,19 +53,18 @@ async def get_jwks() -> dict:
 
 
 async def validate_keycloak_token(token: str) -> dict:
-    """
-    Valida um token JWT do Keycloak, tratando todos os erros esperados e inesperados.
-    Esta função é o núcleo da lógica de segurança.
-    """
+    logger.info("Iniciando validação do token Keycloak.")
     try:
         unverified_header = jwt.get_unverified_header(token)
         kid = unverified_header.get("kid")
         if not kid:
+            logger.error("Cabeçalho 'kid' (Key ID) não encontrado no token.")
             raise JWTError("Cabeçalho 'kid' (Key ID) não encontrado no token.")
+        
+        logger.info(f"Token com kid '{kid}' recebido para validação.")
 
         jwks = await get_jwks()
 
-        # >>>>> MELHORIA 1: Validação da estrutura do JWKS para evitar KeyErrors <<<<<
         if "keys" not in jwks or not isinstance(jwks["keys"], list):
             logger.error(f"❌ Resposta JWKS inválida ou mal formatada recebida do Keycloak: {jwks}")
             raise HTTPException(
@@ -87,32 +82,34 @@ async def validate_keycloak_token(token: str) -> dict:
                     "n": key.get("n"),
                     "e": key.get("e"),
                 }
+                logger.info(f"Chave RSA com kid '{kid}' encontrada no JWKS.")
                 break
 
-        # >>>>> MELHORIA 2: Lógica para auto-correção de cache de chaves (Key Rotation) <<<<<
         if not rsa_key:
             logger.warning(f"Chave com kid '{kid}' não encontrada. Forçando atualização do cache JWKS.")
             JWKS_CACHE.clear()
-            jwks = await get_jwks() # Busca as chaves novamente
+            jwks = await get_jwks()
             for key in jwks.get("keys", []):
                 if key.get("kid") == kid:
-                    rsa_key = { "kty": key.get("kty"), "kid": key.get("kid"), "use": key.get("use"), "n": key.get("n"), "e": key.get("e") }
+                    rsa_key = {"kty": key.get("kty"), "kid": key.get("kid"), "use": key.get("use"), "n": key.get("n"), "e": key.get("e")}
+                    logger.info(f"Chave RSA com kid '{kid}' encontrada após atualização do cache.")
                     break
             
             if not rsa_key:
+                logger.error(f"Chave pública com kid '{kid}' não encontrada no JWKS mesmo após atualização do cache.")
                 raise JWTError(f"Chave pública com kid '{kid}' não encontrada no JWKS mesmo após atualização do cache.")
-
+        
         payload = jwt.decode(
             token,
             rsa_key,
             algorithms=["RS256"],
             issuer=f"{settings.keycloak_url}/realms/{settings.keycloak_realm}",
-            audience=settings.keycloak_audience,
+            audience=settings.keycloak_audience, 
         )
+        logger.info(f"✅ Token validado com sucesso para o usuário: {payload.get('preferred_username', 'N/A')}")
         return payload
 
     except JWTError as e:
-        # Erros esperados de JWT (expirado, assinatura inválida, etc)
         logger.warning(f"⚠️ Falha na validação do token do Keycloak: {e}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -120,9 +117,7 @@ async def validate_keycloak_token(token: str) -> dict:
             headers={"WWW-Authenticate": "Bearer"},
         )
     
-    # >>>>> CORREÇÃO PRINCIPAL: Captura de qualquer outra exceção para eliminar o erro 500 <<<<<
     except Exception as e:
-        # Captura qualquer outra exceção inesperada (KeyError, TypeError, etc.)
         logger.error(f"❌ Erro não tratado durante a validação do token: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -133,11 +128,9 @@ async def validate_keycloak_token(token: str) -> dict:
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme),
 ) -> dict:
-    """
-    Dependência FastAPI para ser usada em rotas protegidas.
-    Extrai o token e retorna o payload do usuário validado.
-    """
+    logger.info("Tentando obter usuário atual a partir do token.")
     if credentials is None:
+        logger.warning("Header de autorização não fornecido na requisição.")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Header de autorização não fornecido.",
@@ -146,4 +139,6 @@ async def get_current_user(
 
     token = credentials.credentials
     user_info = await validate_keycloak_token(token)
+    logger.info(f"Usuário '{user_info.get('preferred_username', 'N/A')}' autenticado com sucesso.")
     return user_info
+

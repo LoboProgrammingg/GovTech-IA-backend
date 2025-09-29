@@ -34,21 +34,12 @@ async def lifespan(app: FastAPI):
     try:
         async with get_db_session() as session:
             await session.execute(text("SELECT 1"))
-        logger.info("✅ Conexão com banco de dados estabelecida")
-
-        try:
-            from src.ai.pipeline.config_manager import initialize_configs
-
-            await initialize_configs()
-            logger.info("✅ Configurações do pipeline inicializadas automaticamente")
-        except Exception as e:
-            logger.warning(f"⚠️ Erro ao inicializar configurações do pipeline: {e}")
-
     except Exception as e:
-        logger.error(f"❌ Erro ao conectar com banco de dados: {e}")
+        logger.error(f"❌ Falha na conexão inicial com o banco de dados: {e}", exc_info=True)
+        raise
 
     yield
-    logger.info("🛑 Encerrando aplicação IA-MARKDOWN API...")
+    logger.info("🛑 Encerrando aplicação IA-MARKDOWN API.")
 
 
 def create_app() -> FastAPI:
@@ -74,11 +65,10 @@ def create_app() -> FastAPI:
 
     if allowed_origins_env:
         cors_origins = [origin.strip() for origin in allowed_origins_env.split(",")]
-        logger.info(f"✅ Origens de CORS carregadas diretamente do .env: {cors_origins}")
-
-    if not cors_origins:
+        logger.info(f"Origens de CORS configuradas: {cors_origins}")
+    else:
         logger.warning(
-            "⚠️ Variável 'CORS_ALLOWED_ORIGINS' não encontrada no .env. Usando fallbacks de desenvolvimento."
+            "⚠️ Variável 'CORS_ALLOWED_ORIGINS' não definida. Utilizando fallbacks de desenvolvimento."
         )
         cors_origins = [
             "https://govtech-ia.mti.mt.gov.br",
@@ -103,7 +93,6 @@ def create_app() -> FastAPI:
     app.include_router(configs.router, prefix="/api/v1")
     app.include_router(pipeline_configs.router, prefix="/api/v1")
     app.include_router(prompts.router, prefix="/api/v1")
-    logger.info("✅ Todos os routers da aplicação foram registrados.")
 
     def custom_openapi():
         if app.openapi_schema:
@@ -143,7 +132,7 @@ def create_app() -> FastAPI:
     async def validation_exception_handler(
         request: Request, exc: RequestValidationError
     ):
-        logger.error(f"❌ Erro de validação: {exc.errors()}")
+        logger.error(f"❌ Erro de validação: {exc.errors()}", exc_info=True)
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content={"detail": "Erro de validação dos dados.", "errors": exc.errors()},
@@ -151,7 +140,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(Exception)
     async def general_exception_handler(request: Request, exc: Exception):
-        logger.error(f"❌ Erro não tratado: {exc}", exc_info=True)
+        logger.error(f"❌ Erro geral não tratado: {exc}", exc_info=True)
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={"detail": "Ocorreu um erro interno no servidor."},
@@ -161,4 +150,3 @@ def create_app() -> FastAPI:
 
 
 app = create_app()
-logger.info("🚀 Aplicação IA-MARKDOWN API pronta para uso!")

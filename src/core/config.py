@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     keycloak_realm: str = Field("mt-realm", env="KEYCLOAK_REALM")
     keycloak_client_id: str = Field("sistema-mti-govtech-ia", env="KEYCLOAK_CLIENT_ID")
     keycloak_client_secret: Optional[str] = Field(None, env="KEYCLOAK_CLIENT_SECRET")
+    keycloak_audience: str = Field(..., env="KEYCLOAK_AUDIENCE")
 
     cors_allowed_origins: str = Field(
         "https://govtech-ia.mti.mt.gov.br,https://govtech-ia-hmg.apps.mti-ocp.infovia-mt",
@@ -103,12 +104,15 @@ class Settings(BaseSettings):
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
+    logger.info("Iniciando o carregamento das configurações da aplicação.")
     try:
         settings = Settings()
+        logger.info(f"✅ Configurações carregadas com sucesso para o ambiente: '{settings.environment}'.")
         return settings
     except Exception as e:
-        logger.error(f"❌ Falha ao carregar configurações: {e}")
+        logger.critical(f"❌ Falha crítica ao carregar configurações: {e}", exc_info=True)
         raise
 
 
 settings = get_settings()
+
