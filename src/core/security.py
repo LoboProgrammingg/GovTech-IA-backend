@@ -53,6 +53,7 @@ async def get_jwks() -> dict:
 
 
 async def validate_keycloak_token(token: str) -> dict:
+    logger.info("Executando v2.0 da validação com workaround AZP.")
     logger.info("Iniciando validação do token Keycloak.")
     try:
         unverified_header = jwt.get_unverified_header(token)
@@ -99,8 +100,6 @@ async def validate_keycloak_token(token: str) -> dict:
                 logger.error(f"Chave pública com kid '{kid}' não encontrada no JWKS mesmo após atualização do cache.")
                 raise JWTError(f"Chave pública com kid '{kid}' não encontrada no JWKS mesmo após atualização do cache.")
         
-        
-        
         payload = jwt.decode(
             token,
             rsa_key,
@@ -109,7 +108,6 @@ async def validate_keycloak_token(token: str) -> dict:
         )
         logger.info("Token decodificado. Validando manualmente a parte autorizada (azp).")
 
-        
         authorized_party = payload.get("azp")
         expected_audience = settings.keycloak_audience
 
@@ -118,7 +116,6 @@ async def validate_keycloak_token(token: str) -> dict:
             raise JWTError(f"Parte autorizada (azp) inválida. O token não foi emitido para esta aplicação.")
         
         logger.info(f"✅ Validação da parte autorizada (azp) bem-sucedida para '{authorized_party}'.")
-        
 
         logger.info(f"✅ Token validado com sucesso para o usuário: {payload.get('preferred_username', 'N/A')}")
         return payload
