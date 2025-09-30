@@ -81,6 +81,8 @@ class WebSearchResult:
 
 
 class WebSearchTool:
+    """Ferramenta para realizar buscas na web de forma otimizada com a API Tavily."""
+
     def __init__(self):
         self.config = WebSearchConfig.get_config()
         self.api_key = os.getenv("TAVILY_API_KEY")
@@ -181,7 +183,6 @@ class WebSearchTool:
             logger.error(f"❌ Erro inesperado na busca Tavily: {e}")
             return []
 
-    # --- MÉTODO ASSÍNCRONO ADICIONADO PARA PERFORMANCE NA API ---
     async def async_search_with_tavily(
         self, query: str, num_results: int = 5
     ) -> List[WebSearchResult]:
@@ -251,7 +252,10 @@ class WebSearchTool:
             source_icon = "🔗"
             source_type = "Fonte"
             url_lower = result.url.lower()
-            if any(domain in url_lower for domain in ["gov.br", "tcu.gov.br"]):
+            if any(
+                domain in url_lower
+                for domain in ["gov.br", "tcu.gov.br", "mti.mt.gov.br"]
+            ):
                 source_icon = "🏛️"
                 source_type = "Fonte Oficial"
             elif any(
@@ -299,8 +303,34 @@ def search_web_and_format(query: str, num_results: int = None) -> str:
 
 
 def should_use_web_search(question: str) -> bool:
-    """Determina se a busca web deve ser acionada para uma dada pergunta."""
-    return WebSearchConfig.should_use_web_search(question)
+    """
+    Determina se a busca web deve ser acionada para uma dada pergunta.
+    A ativação agora é explícita para evitar buscas desnecessárias.
+    """
+    lower_question = question.lower()
+    search_keywords = [
+        "pesquise na web",
+        "busque na web",
+        "procure na web",
+        "pesquisa web",
+        "busca web",
+        "web search",
+        "pesquise sobre",
+        "busque por",
+        "encontre na internet",
+        "google",
+        "tavily",
+    ]
+    if any(keyword in lower_question for keyword in search_keywords):
+        logger.info("✅ Ativação da busca web por palavra-chave explícita.")
+        return True
+    if "http://" in lower_question or "https://" in lower_question:
+        logger.info("✅ Ativação da busca web pela presença de um link.")
+        return True
+    logger.info(
+        "ℹ️ Nenhuma palavra-chave de busca web ou link encontrado. Usando apenas contexto interno."
+    )
+    return False
 
 
 def enhance_context_with_web_search(
@@ -333,7 +363,6 @@ def enhance_context_with_web_search(
     return enhanced_context
 
 
-# --- FUNÇÃO ASSÍNCRONA ADICIONADA PARA PERFORMANCE NA API ---
 async def async_search_web_and_format(query: str, num_results: int = None) -> str:
     """Função de alto nível assíncrona que busca na web e formata o resultado."""
     tool = create_web_search_tool()
