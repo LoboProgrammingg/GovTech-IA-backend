@@ -37,7 +37,9 @@ async def get_jwks() -> dict:
             )
             return JWKS_CACHE
     except Exception as e:
-        logger.error(f"❌ Erro inesperado ao buscar chaves do Keycloak: {e}", exc_info=True)
+        logger.error(
+            f"❌ Erro inesperado ao buscar chaves do Keycloak: {e}", exc_info=True
+        )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Falha crítica ao obter chaves de autenticação do provedor.",
@@ -46,8 +48,8 @@ async def get_jwks() -> dict:
 
 async def validate_keycloak_token(token: str) -> dict:
     logger.info("Executando v6.0 (Solução Definitiva) da validação.")
-    
-    if not token or token.count('.') != 2:
+
+    if not token or token.count(".") != 2:
         logger.error("Token recebido é inválido, vazio ou não tem o formato JWT.")
         raise JWTError("Formato de token inválido.")
 
@@ -57,21 +59,27 @@ async def validate_keycloak_token(token: str) -> dict:
         if not kid:
             logger.error("Cabeçalho 'kid' (Key ID) não encontrado no token.")
             raise JWTError("Cabeçalho 'kid' (Key ID) não encontrado no token.")
-        
+
         logger.info(f"Token com kid '{kid}' recebido para validação.")
         jwks = await get_jwks()
 
         rsa_key = {}
         for key in jwks.get("keys", []):
             if key.get("kid") == kid:
-                rsa_key = { "kty": key["kty"], "kid": key["kid"], "use": key["use"], "n": key["n"], "e": key["e"] }
+                rsa_key = {
+                    "kty": key["kty"],
+                    "kid": key["kid"],
+                    "use": key["use"],
+                    "n": key["n"],
+                    "e": key["e"],
+                }
                 logger.info(f"Chave RSA com kid '{kid}' encontrada no JWKS.")
                 break
 
         if not rsa_key:
             logger.error(f"Chave pública com kid '{kid}' não encontrada no JWKS.")
             raise JWTError(f"Chave pública com kid '{kid}' não encontrada no JWKS.")
-        
+
         # --- INÍCIO DA SOLUÇÃO DEFINITIVA ---
         # ETAPA 1: Decodifica o token passando 'audience="account"' para satisfazer
         # a validação da biblioteca e evitar o erro "Invalid audience".
@@ -80,9 +88,11 @@ async def validate_keycloak_token(token: str) -> dict:
             rsa_key,
             algorithms=["RS256"],
             issuer=f"{settings.keycloak_url}/realms/{settings.keycloak_realm}",
-            audience="account", 
+            audience="account",
         )
-        logger.info("Token decodificado com sucesso. Validando a segurança da aplicação (azp).")
+        logger.info(
+            "Token decodificado com sucesso. Validando a segurança da aplicação (azp)."
+        )
 
         # ETAPA 2: Realiza a validação de segurança REAL e necessária,
         # verificando se o token foi emitido para a nossa aplicação (o campo 'azp').
@@ -90,13 +100,19 @@ async def validate_keycloak_token(token: str) -> dict:
         expected_azp = settings.keycloak_audience
 
         if authorized_party != expected_azp:
-            logger.error(f"❌ FALHA DE SEGURANÇA: O token não pertence a esta aplicação. Esperado: '{expected_azp}', Recebido: '{authorized_party}'.")
+            logger.error(
+                f"❌ FALHA DE SEGURANÇA: O token não pertence a esta aplicação. Esperado: '{expected_azp}', Recebido: '{authorized_party}'."
+            )
             raise JWTError(f"Parte autorizada (azp) inválida.")
-        
+
         # --- FIM DA SOLUÇÃO DEFINITIVA ---
-        
-        logger.info(f"✅ Validação de segurança (azp) bem-sucedida para '{authorized_party}'.")
-        logger.info(f"✅ Token validado com sucesso para o usuário: {payload.get('preferred_username', 'N/A')}")
+
+        logger.info(
+            f"✅ Validação de segurança (azp) bem-sucedida para '{authorized_party}'."
+        )
+        logger.info(
+            f"✅ Token validado com sucesso para o usuário: {payload.get('preferred_username', 'N/A')}"
+        )
         return payload
 
     except JWTError as e:
@@ -106,9 +122,11 @@ async def validate_keycloak_token(token: str) -> dict:
             detail=f"Token inválido ou expirado: {e}",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    
+
     except Exception as e:
-        logger.error(f"❌ Erro não tratado durante a validação do token: {e}", exc_info=True)
+        logger.error(
+            f"❌ Erro não tratado durante a validação do token: {e}", exc_info=True
+        )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Ocorreu um erro interno inesperado durante a validação da autenticação.",
@@ -129,7 +147,10 @@ async def get_current_user(
 
     token = credentials.credentials
     user_info = await validate_keycloak_token(token)
-    logger.info(f"Usuário '{user_info.get('preferred_username', 'N/A')}' autenticado com sucesso.")
+    logger.info(
+        f"Usuário '{user_info.get('preferred_username', 'N/A')}' autenticado com sucesso."
+    )
     return user_info
+
 
 # Comentário para teste

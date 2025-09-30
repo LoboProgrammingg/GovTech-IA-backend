@@ -39,7 +39,9 @@ else:
     summary="Teste do pipeline sem autenticação",
 )
 async def test_chat_pipeline(request: ChatRequest):
-    logger.info(f"🧪 Rota /test iniciada. SessionID: {request.session_id}, WebSearch: {request.use_web_search}, Reflection: {request.use_reflection}")
+    logger.info(
+        f"🧪 Rota /test iniciada. SessionID: {request.session_id}, WebSearch: {request.use_web_search}, Reflection: {request.use_reflection}"
+    )
     try:
         logger.info(f"Invocando pipeline para a pergunta: '{request.pergunta[:50]}...'")
         response_content = await get_response_stream(
@@ -48,7 +50,9 @@ async def test_chat_pipeline(request: ChatRequest):
             use_web_search=request.use_web_search,
             use_reflection=request.use_reflection,
         )
-        logger.info(f"✅ Pipeline executado com sucesso para a SessionID: {request.session_id}. Gerando resposta.")
+        logger.info(
+            f"✅ Pipeline executado com sucesso para a SessionID: {request.session_id}. Gerando resposta."
+        )
         return ChatResponse(
             resposta=response_content,
             session_id=request.session_id,
@@ -75,7 +79,7 @@ async def chat_with_all_vectorstores(
     request: ChatRequest,
     current_user: dict = Depends(get_current_user),
 ):
-    username = current_user.get('preferred_username', 'N/A')
+    username = current_user.get("preferred_username", "N/A")
     logger.info(
         f"💬 Rota /multi iniciada por '{username}'. SessionID: {request.session_id}, WebSearch: {request.use_web_search}, Reflection: {request.use_reflection}"
     )
@@ -88,14 +92,18 @@ async def chat_with_all_vectorstores(
             else:
                 logger.warning(f"⚠️ Retriever NÃO configurado para {section.value}")
 
-        logger.info(f"Invocando pipeline para o usuário '{username}' com a pergunta: '{request.pergunta[:50]}...'")
+        logger.info(
+            f"Invocando pipeline para o usuário '{username}' com a pergunta: '{request.pergunta[:50]}...'"
+        )
         response_content = await get_response_stream(
             question=request.pergunta,
             session_id=request.session_id,
             use_web_search=request.use_web_search,
             use_reflection=request.use_reflection,
         )
-        logger.info(f"✅ Pipeline executado com sucesso para o usuário '{username}' (SessionID: {request.session_id}). Gerando resposta.")
+        logger.info(
+            f"✅ Pipeline executado com sucesso para o usuário '{username}' (SessionID: {request.session_id}). Gerando resposta."
+        )
         return ChatResponse(
             resposta=response_content,
             session_id=request.session_id,

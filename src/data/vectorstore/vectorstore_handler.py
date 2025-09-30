@@ -48,9 +48,13 @@ logger.info("🔧 Carregando modelo de embedding do Gemini...")
 try:
     GEMINI_API_KEY = validate_env_variable("GEMINI_API_KEY")
     embeddings = GoogleGenerativeAIEmbeddings(
-        model="models/embedding-001", google_api_key=GEMINI_API_KEY
+        model="gemini-embedding-001",
+        google_api_key=GEMINI_API_KEY,
+        task_type="retrieval_document",
     )
-    logger.info("✅ Modelo de embedding do Gemini carregado com sucesso")
+    logger.info(
+        "✅ Modelo de embedding do Gemini (otimizado para RAG) carregado com sucesso"
+    )
 except Exception as e:
     logger.critical(f"❌ Falha crítica ao carregar o modelo de embedding do Gemini: {e}")
     embeddings = None
