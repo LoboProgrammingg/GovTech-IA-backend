@@ -11,10 +11,10 @@ python = "^3.10"
 fastapi = "^0.104.0"
 uvicorn = {extras = ["standard"], version = "^0.24.0"}
 google-genai = "^0.3.0"
-langchain = "^0.0.350"
-langchain-community = "^0.0.10"
-langchain-core = "^0.1.0"
-langchain-google-genai = "^0.0.5"
+langchain = "^0.3.27"
+langchain-community = "^0.3.30"
+langchain-core = "^0.3.76"
+langchain-google-genai = "^2.1.12"
 google-auth = "^2.23.0"
 google-api-core = "^2.11.0"
 pydantic = {extras = ["email"], version = "^2.5.0"}
@@ -41,6 +41,7 @@ websockets = "^13.0"
 pgvector = "^0.4.1"
 asyncpg = "^0.30.0"
 tavily-python = "^0.7.12"
+langchain-cohere = "^0.4.6"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^7.4.0"
