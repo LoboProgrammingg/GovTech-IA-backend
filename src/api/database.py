@@ -15,17 +15,15 @@ settings = get_settings()
 def get_database_url() -> str:
     """Ajusta a URL do banco de dados para o ambiente Docker se necessário."""
     database_url = settings.database_url
-
-    # Se estiver rodando dentro do container Docker, ajustar para usar 'db:5432'
-    # Se estiver rodando dentro do container Docker, ajustar para usar "db:5432"
+    
     if os.path.exists("/.dockerenv"):
-        # Em container Docker, usar db:5432
+        
         if "localhost:5433" in database_url:
             database_url = database_url.replace("localhost:5433", "db:5432")
         elif "127.0.0.1:5433" in database_url:
             database_url = database_url.replace("127.0.0.1:5433", "db:5432")
     else:
-        # Em desenvolvimento local, usar localhost:5433
+        
         if "db:5432" in database_url:
             database_url = database_url.replace("db:5432", "localhost:5433")
     return database_url
@@ -42,7 +40,7 @@ engine = create_async_engine(
 )
 logger.info("✅ Engine do banco de dados configurado com sucesso")
 
-# Usando async_sessionmaker ao invés de sessionmaker para AsyncSession
+
 SessionLocal = async_sessionmaker(
     engine,
     class_=AsyncSession,

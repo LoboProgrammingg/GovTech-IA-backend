@@ -39,15 +39,16 @@ else:
     summary="Teste do pipeline sem autenticação",
 )
 async def test_chat_pipeline(request: ChatRequest):
-    logger.info("🧪 Teste do pipeline de chat solicitado")
+    logger.info(f"🧪 Rota /test iniciada. SessionID: {request.session_id}, WebSearch: {request.use_web_search}, Reflection: {request.use_reflection}")
     try:
+        logger.info(f"Invocando pipeline para a pergunta: '{request.pergunta[:50]}...'")
         response_content = await get_response_stream(
             question=request.pergunta,
             session_id=request.session_id,
             use_web_search=request.use_web_search,
             use_reflection=request.use_reflection,
         )
-        logger.info("✅ Teste do pipeline concluído com sucesso")
+        logger.info(f"✅ Pipeline executado com sucesso para a SessionID: {request.session_id}. Gerando resposta.")
         return ChatResponse(
             resposta=response_content,
             session_id=request.session_id,
@@ -55,10 +56,13 @@ async def test_chat_pipeline(request: ChatRequest):
             reflection_used=request.use_reflection,
         )
     except Exception as e:
-        logger.error(f"❌ Erro durante a invocação do pipeline: {e}")
+        logger.error(
+            f"❌ Erro na rota /test para SessionID '{request.session_id}'. Pergunta: '{request.pergunta[:50]}...'. Erro: {e}",
+            exc_info=True,
+        )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Ocorreu um erro interno ao processar sua pergunta: {e}",
+            detail=f"Ocorreu um erro interno ao processar sua pergunta.",
         )
 
 
@@ -71,8 +75,9 @@ async def chat_with_all_vectorstores(
     request: ChatRequest,
     current_user: dict = Depends(get_current_user),
 ):
+    username = current_user.get('preferred_username', 'N/A')
     logger.info(
-        f"💬 Chat solicitado por: {current_user.get('preferred_username', 'N/A')}"
+        f"💬 Rota /multi iniciada por '{username}'. SessionID: {request.session_id}, WebSearch: {request.use_web_search}, Reflection: {request.use_reflection}"
     )
     try:
         logger.info("🔍 Verificando configuração dos retrievers...")
@@ -81,15 +86,16 @@ async def chat_with_all_vectorstores(
             if retriever:
                 logger.info(f"✅ Retriever configurado para {section.value}")
             else:
-                logger.warning(f"❌ Retriever NÃO configurado para {section.value}")
+                logger.warning(f"⚠️ Retriever NÃO configurado para {section.value}")
 
+        logger.info(f"Invocando pipeline para o usuário '{username}' com a pergunta: '{request.pergunta[:50]}...'")
         response_content = await get_response_stream(
             question=request.pergunta,
             session_id=request.session_id,
             use_web_search=request.use_web_search,
             use_reflection=request.use_reflection,
         )
-        logger.info("✅ Chat concluído com sucesso")
+        logger.info(f"✅ Pipeline executado com sucesso para o usuário '{username}' (SessionID: {request.session_id}). Gerando resposta.")
         return ChatResponse(
             resposta=response_content,
             session_id=request.session_id,
@@ -97,8 +103,11 @@ async def chat_with_all_vectorstores(
             reflection_used=request.use_reflection,
         )
     except Exception as e:
-        logger.error(f"❌ Erro durante a invocação do pipeline: {e}")
+        logger.error(
+            f"❌ Erro na rota /multi para o usuário '{username}' (SessionID: {request.session_id}). Pergunta: '{request.pergunta[:50]}...'. Erro: {e}",
+            exc_info=True,
+        )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Ocorreu um erro interno ao processar sua pergunta: {e}",
+            detail=f"Ocorreu um erro interno ao processar sua pergunta.",
         )
