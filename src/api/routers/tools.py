@@ -1,3 +1,4 @@
+import os  # <-- Importação adicionada
 from datetime import datetime
 from typing import Any, Dict, List
 
@@ -9,6 +10,9 @@ from ...ai.tools.reflection import create_reflection_tool
 from ...ai.tools.web_search import async_search_web_and_format
 from ...core.security import get_current_user
 from ..logging_config import get_tools_logger
+from dotenv import load_dotenv
+
+load_dotenv()
 
 logger = get_tools_logger()
 
@@ -85,7 +89,9 @@ async def get_web_search_config(current_user: dict = Depends(get_current_user)):
         num_results=config["num_results"],
         timeout=config["timeout"],
         keywords=config["keywords"],
-        has_api_key=bool(config.get("tavily_api_key")),
+        # --- ALTERADO AQUI ---
+        # Verifica diretamente a variável de ambiente.
+        has_api_key=bool(os.getenv("TAVILY_API_KEY")),
     )
 
     logger.info(
@@ -207,7 +213,7 @@ async def get_tools_status(current_user: dict = Depends(get_current_user)):
         "web_search": {
             "enabled": WebSearchConfig.is_web_search_enabled(),
             "provider": "tavily",
-            "has_api_key": bool(web_search_config.get("tavily_api_key")),
+            "has_api_key": bool(os.getenv("TAVILY_API_KEY")),
             "keywords_count": len(web_search_config["keywords"]),
         },
         "reflection": {
