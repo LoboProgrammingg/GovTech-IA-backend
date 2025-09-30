@@ -25,6 +25,8 @@ build-docker-hmg:
       alias: docker
       command: ["--insecure-registry=image-registry.openshift-image-registry.svc:5000"]
   variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
     OPENSHIFT_NAMESPACE: "mti-hmg-td"
     ENTITY_NAME: "back-govtech-ia"
   environment:
@@ -44,6 +46,8 @@ build-docker-production:
     - name: registry-gitlab.mti.mt.gov.br/docker-images/docker:dind
       alias: docker
   variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
     TARGET_NAMESPACE: "mti-prod-td"
     ENTITY_NAME: "ia-markdown-api"
   environment:
