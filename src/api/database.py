@@ -15,15 +15,13 @@ settings = get_settings()
 def get_database_url() -> str:
     """Ajusta a URL do banco de dados para o ambiente Docker se necessário."""
     database_url = settings.database_url
-    
+
     if os.path.exists("/.dockerenv"):
-        
         if "localhost:5433" in database_url:
             database_url = database_url.replace("localhost:5433", "db:5432")
         elif "127.0.0.1:5433" in database_url:
             database_url = database_url.replace("127.0.0.1:5433", "db:5432")
     else:
-        
         if "db:5432" in database_url:
             database_url = database_url.replace("db:5432", "localhost:5433")
     return database_url

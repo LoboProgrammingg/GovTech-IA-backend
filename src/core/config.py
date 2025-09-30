@@ -79,7 +79,6 @@ class Settings(BaseSettings):
     cache_ttl: Optional[str] = Field(None, env="CACHE_TTL")
     cache_max_size: Optional[str] = Field(None, env="CACHE_MAX_SIZE")
 
-
     @field_validator("environment")
     @classmethod
     def validate_environment(cls, v: str) -> str:
@@ -107,12 +106,15 @@ def get_settings() -> Settings:
     logger.info("Iniciando o carregamento das configurações da aplicação.")
     try:
         settings = Settings()
-        logger.info(f"✅ Configurações carregadas com sucesso para o ambiente: '{settings.environment}'.")
+        logger.info(
+            f"✅ Configurações carregadas com sucesso para o ambiente: '{settings.environment}'."
+        )
         return settings
     except Exception as e:
-        logger.critical(f"❌ Falha crítica ao carregar configurações: {e}", exc_info=True)
+        logger.critical(
+            f"❌ Falha crítica ao carregar configurações: {e}", exc_info=True
+        )
         raise
 
 
 settings = get_settings()
-

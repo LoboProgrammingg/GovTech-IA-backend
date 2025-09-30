@@ -1,17 +1,17 @@
 import hashlib
+import os
 import re
 import time
 from dataclasses import dataclass
 from typing import List, Optional
-import os
 
 import requests
 from bs4 import BeautifulSoup
+from dotenv import load_dotenv
 
 from ..logging_config import get_tools_logger
 from .config import WebSearchConfig
 
-from dotenv import load_dotenv
 load_dotenv()
 
 logger = get_tools_logger()

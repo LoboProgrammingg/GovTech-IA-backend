@@ -35,7 +35,9 @@ async def lifespan(app: FastAPI):
         async with get_db_session() as session:
             await session.execute(text("SELECT 1"))
     except Exception as e:
-        logger.error(f"❌ Falha na conexão inicial com o banco de dados: {e}", exc_info=True)
+        logger.error(
+            f"❌ Falha na conexão inicial com o banco de dados: {e}", exc_info=True
+        )
         raise
 
     yield
