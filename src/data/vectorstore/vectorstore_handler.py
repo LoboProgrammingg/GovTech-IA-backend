@@ -48,7 +48,7 @@ logger.info("🔧 Carregando modelo de embedding do Gemini...")
 try:
     GEMINI_API_KEY = validate_env_variable("GEMINI_API_KEY")
     embeddings = GoogleGenerativeAIEmbeddings(
-        model="gemini-embedding-001",
+        model="models/gemini-embedding-001",
         google_api_key=GEMINI_API_KEY,
         task_type="retrieval_document",
     )
