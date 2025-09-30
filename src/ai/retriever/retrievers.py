@@ -62,20 +62,21 @@ def create_retriever(
             )
             return base_retriever
 
-        # --- ALTERAÇÃO APLICADA AQUI ---
-        # Usa a chave hardcoded como um valor padrão se a variável de ambiente não existir.
-        cohere_api_key = os.getenv(
-            "COHERE_API_KEY", "amGaKiz0fk4n3otleCw0LdzLir1DEtVLw3xtsjPF"
-        )
+        # --- CORREÇÃO APLICADA AQUI ---
+        cohere_api_key = os.getenv("COHERE_API_KEY")
 
         if not cohere_api_key:
-            # Este bloco agora só será atingido se a chave hardcoded também for removida.
             logger.warning(
                 "⚠️ COHERE_API_KEY não encontrada. Reranker desativado, usando retriever base."
             )
             return base_retriever
 
-        compressor = CohereRerank(cohere_api_key=cohere_api_key, top_n=rerank_top_n)
+        # Adiciona o parâmetro 'model' obrigatório
+        compressor = CohereRerank(
+            cohere_api_key=cohere_api_key,
+            model="rerank-multilingual-v3.0",  # <-- CORREÇÃO
+            top_n=rerank_top_n,
+        )
 
         compression_retriever = ContextualCompressionRetriever(
             base_compressor=compressor, base_retriever=base_retriever
@@ -88,7 +89,7 @@ def create_retriever(
 
     except Exception as e:
         logger.error(
-            f"❌ Erro ao criar retriever para {vectorstore_getter}: {e}", exc_info=True
+            f"❌ Erro ao criar retriever para {vectorstore_getter.__name__}: {e}", exc_info=True
         )
         return create_empty_retriever()
 
