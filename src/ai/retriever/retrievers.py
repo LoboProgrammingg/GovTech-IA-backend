@@ -92,8 +92,7 @@ def create_retriever(
 
     except Exception as e:
         logger.error(
-            f"❌ Erro ao criar retriever para {vectorstore_getter.__name__}: {e}",
-            exc_info=True,
+            f"❌ Erro ao criar retriever para {vectorstore_getter.__name__}: {e}", exc_info=True
         )
         return create_empty_retriever()
 

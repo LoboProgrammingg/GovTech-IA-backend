@@ -2,7 +2,6 @@ import os  # <-- Importação adicionada
 from datetime import datetime
 from typing import Any, Dict, List
 
-from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
@@ -11,6 +10,7 @@ from ...ai.tools.reflection import create_reflection_tool
 from ...ai.tools.web_search import async_search_web_and_format
 from ...core.security import get_current_user
 from ..logging_config import get_tools_logger
+from dotenv import load_dotenv
 
 load_dotenv()
 

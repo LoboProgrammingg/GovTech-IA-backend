@@ -28,29 +28,17 @@ router = APIRouter(
     response_model=ConfigsListResponse,
 )
 async def list_retriever_configs(current_user: dict = Depends(get_current_user)):
-    """Retorna uma lista com as configurações atuais para cada seção do retriever."""
     try:
         logger.info(
             f"📋 Listando configurações dos retrievers para: {current_user.get('preferred_username')}"
         )
 
-        # Busca as configurações do config_manager (que é um dicionário)
-        current_configs_dict = config_manager.get_configurations()
-
-        # --- CORREÇÃO APLICADA AQUI ---
-        # Transforma o dicionário em uma lista de dicionários, como o Pydantic espera.
-        configs_list = []
-        for section_name, config in current_configs_dict.items():
-            config_item = config.copy()  # Copia para não modificar o original
-            config_item[
-                "section"
-            ] = section_name  # Adiciona o nome da seção ao item da lista
-            configs_list.append(config_item)
+        current_configs = config_manager.get_configurations()
 
         return {
             "status": "success",
-            "message": f"Configurações de {len(configs_list)} retrievers encontradas",
-            "data": configs_list,  # Agora estamos enviando uma LISTA, resolvendo o erro
+            "message": f"Configurações de {len(current_configs)} retrievers encontradas",
+            "data": current_configs,
         }
 
     except Exception as e:
@@ -70,7 +58,6 @@ async def list_retriever_configs(current_user: dict = Depends(get_current_user))
 async def get_retriever_config(
     section_name: str, current_user: dict = Depends(get_current_user)
 ):
-    """Retorna a configuração atual para uma seção específica do retriever."""
     try:
         try:
             section_enum = Section[section_name.upper()]
@@ -113,7 +100,6 @@ async def update_retriever_config(
     config_update: RetrieverConfigUpdate,
     current_user: dict = Depends(get_current_user),
 ):
-    """Atualiza a configuração para uma seção. Apenas os campos fornecidos serão alterados."""
     try:
         logger.info(
             f"🔄 Atualizando config de '{section_name}' por: {current_user.get('preferred_username')}"
@@ -165,7 +151,7 @@ async def list_available_sections(current_user: dict = Depends(get_current_user)
     """Retorna todas as seções disponíveis para configuração."""
     sections = [
         {
-            "name": section.name,
+            "name": section.name,  # Usar .name para o PUT, .value para display
             "display_name": section.value.replace("_", " ").title(),
         }
         for section in Section
