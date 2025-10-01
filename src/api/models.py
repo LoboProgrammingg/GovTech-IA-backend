@@ -13,8 +13,6 @@ from sqlalchemy import (
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
 
-# A Base deve ser importada pelo Alembic e outros módulos,
-# então é bom que ela esteja aqui.
 Base = declarative_base()
 
 
@@ -133,14 +131,3 @@ class ConversationEntity(Base):
     context = Column(JSON, nullable=True)
 
     session = relationship("ConversationSession", back_populates="entities")
-
-class RetrieverConfiguration(Base):
-    """
-    Tabela para armazenar as configurações personalizadas do retriever,
-    permitindo que as alterações feitas via API sejam persistentes.
-    """
-    __tablename__ = "retriever_configurations"
-
-    section_name = Column(String, primary_key=True, index=True)
-    
-    config_data = Column(JSON, nullable=False)

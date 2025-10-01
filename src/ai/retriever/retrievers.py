@@ -6,7 +6,6 @@ from langchain.retrievers.contextual_compression import ContextualCompressionRet
 from langchain_cohere import CohereRerank
 
 from ..logging_config import get_retriever_logger
-# O config_manager não é mais necessário para a lógica de criação, apenas para limpar o cache.
 from . import config_manager
 from .default_configs import DEFAULT_RETRIEVER_CONFIGS
 from .section import Section
@@ -36,9 +35,9 @@ def create_empty_retriever():
 def create_retriever(
     vectorstore_getter,
     search_type="mmr",
-    k=20,
+    k=15,
     fetch_k=65,
-    rerank_top_n=8,
+    rerank_top_n=5,
     use_reranker=True,
 ):
     """
@@ -63,11 +62,14 @@ def create_retriever(
             )
             return base_retriever
 
+        # --- CORREÇÃO APLICADA AQUI ---
+        # Usa a chave hardcoded como um valor padrão se a variável de ambiente não existir.
         cohere_api_key = os.getenv(
-            "COHERE_API_KEY", ""
+            "COHERE_API_KEY", "amGaKiz0fk4n3otleCw0LdzLir1DEtVLw3xtsjPF"
         )
 
         if not cohere_api_key:
+            # Este bloco agora só será atingido se a chave hardcoded também for removida.
             logger.warning(
                 "⚠️ COHERE_API_KEY não encontrada. Reranker desativado, usando retriever base."
             )
@@ -110,20 +112,16 @@ def get_retriever_for_section(section: Section):
         )
         return create_empty_retriever()
 
-    # Pega a função e o dicionário de configuração padrão
     vectorstore_getter, default_config = DEFAULT_RETRIEVER_CONFIGS[section]
 
     try:
-        # --- AJUSTE APLICADO AQUI ---
-        # A lógica de buscar e mesclar a configuração do config_manager foi removida.
-        # Agora, a configuração final é sempre a configuração padrão do código.
-        final_config = default_config
-        
+        config_data = config_manager.get_configuration(section)
+        final_config = {**default_config, **(config_data or {})}
+
         retriever = create_retriever(vectorstore_getter, **final_config)
-        
         if retriever:
             logger.info(
-                f"✅ Retriever para {section.value} obtido com sucesso (usando config padrão do código)."
+                f"✅ Retriever para {section.value} obtido com sucesso (do cache ou recém-criado)."
             )
         return retriever
 
