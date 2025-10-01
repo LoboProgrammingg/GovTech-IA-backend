@@ -64,7 +64,7 @@ def create_retriever(
             return base_retriever
 
         cohere_api_key = os.getenv(
-            "COHERE_API_KEY", "amGaKiz0fk4n3otleCw0LdzLir1DEtVLw3xtsjPF"
+            "COHERE_API_KEY", ""
         )
 
         if not cohere_api_key:
