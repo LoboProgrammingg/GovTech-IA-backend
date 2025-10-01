@@ -1,8 +1,6 @@
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnableParallel
 from langchain_core.runnables.history import RunnableWithMessageHistory
-# Import necessário para as ferramentas nativas do Gemini
-from google.genai import types as genai_types
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from ..logging_config import get_pipeline_logger
@@ -11,10 +9,11 @@ from ..prompt.prompt_template import get_prompt_template
 from ..retriever.retrievers import get_retriever_for_section
 from ..retriever.section import Section
 from . import config_manager
-# LÓGICA ANTIGA DE WEB SEARCH REMOVIDA DOS IMPORTS
 from .utils import (
     combine_contexts,
     combine_contexts_with_reflection,
+    combine_contexts_with_web_search,
+    combine_contexts_with_web_search_and_reflection,
     safe_invoke,
     validate_env_variable,
 )
@@ -41,30 +40,35 @@ def create_pipeline_with_separated_vectorstores(
 
     content_preparation = RunnableParallel(content_preparation_steps)
 
-    # LÓGICA ANTIGA DE WEB SEARCH REMOVIDA DAQUI
-    if use_reflection:
+    if use_web_search and use_reflection:
+        logger.info("Criando pipeline COM web search E reflection")
+        combine_contexts_step = content_preparation | (
+            lambda x: combine_contexts_with_web_search_and_reflection(
+                x, use_web_search=True, use_reflection=True
+            )
+        )
+    elif use_web_search:
+        logger.info("Criando pipeline COM web search")
+        combine_contexts_step = content_preparation | (
+            lambda x: combine_contexts_with_web_search(x, use_web_search=True)
+        )
+    elif use_reflection:
         logger.info("Criando pipeline COM reflection")
         combine_contexts_step = content_preparation | (
             lambda x: combine_contexts_with_reflection(x, use_reflection=True)
         )
     else:
-        logger.info("Criando pipeline SEM reflection")
+        logger.info("Criando pipeline SEM web search e SEM reflection")
         combine_contexts_step = content_preparation | combine_contexts
 
-    # ADICIONADA A NOVA LÓGICA DE FERRAMENTAS NATIVAS
-    llm_tools = []
-    if use_web_search:
-        logger.info("🔎 Habilitando ferramentas nativas do Gemini (google_search, url_context).")
-        google_search_tool = genai_types.Tool(google_search=genai_types.GoogleSearch())
-        url_context_tool = genai_types.Tool(url_context=genai_types.UrlContext())
-        llm_tools = [google_search_tool, url_context_tool]
-
     gemini_api_key = validate_env_variable("GEMINI_API_KEY")
+    logger.debug(
+        f"Configuração do modelo: {config['model']}, temperatura: {config['temperature']}"
+    )
 
     core_rag_chain = (
         combine_contexts_step
         | get_prompt_template(use_json=True)
-        # PARÂMETRO 'tools' ADICIONADO AQUI
         | ChatGoogleGenerativeAI(
             model=config["model"],
             temperature=config["temperature"],
@@ -73,12 +77,11 @@ def create_pipeline_with_separated_vectorstores(
             convert_system_message_to_human=True,
             timeout=300,
             max_retries=5,
-            tools=llm_tools if llm_tools else None,
         )
         | StrOutputParser()
     )
 
-    logger.info("Pipeline RAG (com busca nativa opcional) criado com sucesso")
+    logger.info("Pipeline RAG criado com sucesso")
     return RunnableWithMessageHistory(
         core_rag_chain,
         get_session_history,
@@ -112,6 +115,7 @@ def create_enhanced_memory_pipeline(
         question = inputs.get("pergunta", "")
 
         await database_memory_handler.add_message(session_id, "user", question)
+
         memory = await database_memory_handler.build_memory_for_prompt(session_id)
 
         pipeline_inputs = {
@@ -123,8 +127,15 @@ def create_enhanced_memory_pipeline(
         for key, retriever in retriever_map.items():
             pipeline_inputs[key] = safe_invoke(retriever, question)
 
-        # LÓGICA ANTIGA DE WEB SEARCH REMOVIDA DAQUI
-        if use_reflection:
+        if use_web_search and use_reflection:
+            combined = combine_contexts_with_web_search_and_reflection(
+                pipeline_inputs, use_web_search=True, use_reflection=True
+            )
+        elif use_web_search:
+            combined = combine_contexts_with_web_search(
+                pipeline_inputs, use_web_search=True
+            )
+        elif use_reflection:
             combined = combine_contexts_with_reflection(
                 pipeline_inputs, use_reflection=True
             )
@@ -133,20 +144,11 @@ def create_enhanced_memory_pipeline(
 
         return combined
 
-    # ADICIONADA A NOVA LÓGICA DE FERRAMENTAS NATIVAS
-    llm_tools = []
-    if use_web_search:
-        logger.info("🔎 Habilitando ferramentas nativas do Gemini (google_search, url_context).")
-        google_search_tool = genai_types.Tool(google_search=genai_types.GoogleSearch())
-        url_context_tool = genai_types.Tool(url_context=genai_types.UrlContext())
-        llm_tools = [google_search_tool, url_context_tool]
-
     gemini_api_key = validate_env_variable("GEMINI_API_KEY")
 
     core_rag_chain = (
         enhanced_pipeline_with_memory
         | get_prompt_template(use_json=True)
-        # PARÂMETRO 'tools' ADICIONADO AQUI
         | ChatGoogleGenerativeAI(
             model=config["model"],
             temperature=config["temperature"],
@@ -155,10 +157,9 @@ def create_enhanced_memory_pipeline(
             convert_system_message_to_human=True,
             timeout=300,
             max_retries=5,
-            tools=llm_tools if llm_tools else None,
         )
         | StrOutputParser()
     )
 
-    logger.info("Pipeline RAG com memória PostgreSQL e busca nativa criado com sucesso")
+    logger.info("Pipeline RAG com memória PostgreSQL criado com sucesso")
     return core_rag_chain
