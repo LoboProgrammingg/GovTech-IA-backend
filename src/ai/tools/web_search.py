@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-# Adiciona `annotations` para type hints mais limpos
 from __future__ import annotations
 
 import asyncio
