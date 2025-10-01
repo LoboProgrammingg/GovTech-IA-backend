@@ -67,7 +67,7 @@
         "k": 6,
         "fetch_k": 20,
         "rerank_top_n": 2,
-        "use_reranker": true
+        "use_reranker": false
     },
     "ESTATUTO_SOCIAL": {
         "search_type": "mmr",
@@ -95,6 +95,6 @@
         "k": 6,
         "fetch_k": 25,
         "rerank_top_n": 2,
-        "use_reranker": false
+        "use_reranker": true
     }
 }
