@@ -11,9 +11,10 @@ import requests
 from bs4 import BeautifulSoup
 from cachetools import TTLCache
 from dotenv import load_dotenv
-from langchain_google_genai import ChatGoogleGenerativeAI
 from tavily import TavilyClient
 
+# ASSUMÇÃO: Ajuste este import para o caminho correto do seu modelo de chat Gemini
+from ...ai.llm.gemini_client import get_chat_model
 from ..logging_config import get_tools_logger
 from .config import WebSearchConfig
 
@@ -71,28 +72,26 @@ def process_user_links(question: str) -> str:
     return "\n\n".join(link_contents) if link_contents else ""
 
 
+# --- NOVA FUNÇÃO DE TRANSFORMAÇÃO DE QUERY ---
 def _transform_query_for_web_search(question: str) -> str:
-    """Usa um LLM para transformar a pergunta do usuário em uma query de busca otimizada."""
-    logger.info(f"Transformando a pergunta do usuário em uma query de busca: '{question}'")
+    """
+    Usa um LLM para transformar a pergunta do usuário em uma query de busca otimizada.
+    """
+    logger.info(f"Transformando a pergunta do usuário em uma query de busca: {question}")
     
     try:
-        # Instancia o modelo Gemini diretamente aqui
-        api_key = os.getenv("GEMINI_API_KEY")
-        if not api_key:
-            logger.warning("GEMINI_API_KEY não encontrada para transformar a query. Usando a pergunta original.")
-            return question
-
-        chat_model = ChatGoogleGenerativeAI(model="gemini-pro", google_api_key=api_key, convert_system_message_to_human=True)
+        chat_model = get_chat_model()
         
-        # Este é o prompt que você havia tentado adicionar, agora no lugar certo
         prompt = f"""
-        Sua tarefa é transformar a pergunta de um usuário em uma query curta e eficaz para um motor de busca na web.
+        Sua tarefa é transformar a pergunta de um usuário em uma query curta e eficaz para um motor de busca na web, como o Google.
         - Remova palavras de preenchimento e frases conversacionais (como "me fale sobre", "explique como").
-        - Expanda acrônimos conhecidos no contexto da MTI e governo: 'PTA' é 'Plano de Trabalho Anual', 'RAG' é 'Relatório Anual de Gestão', 'MTI' é 'Empresa Mato-grossense de Tecnologia da Informação', 'OMs' é 'Oportunidade de melhorias'.
+        - Expanda acrônimos conhecidos no contexto de tecnologia e governo do Brasil. Por exemplo, 'PTA' é 'Plano de Trabalho Anual', 'RAG' é 'Relatório Anual de Gestão' e 'MTI' é 'Empresa Mato-grossense de Tecnologia da Informação' 'OMs' é 'Oportunidade de melhorias'.
         - Foque nos substantivos, entidades e palavras-chave mais importantes.
         - Coloque os termos mais importantes entre aspas para uma busca exata.
         - A saída deve ser APENAS a query de busca, sem nenhuma outra explicação.
-        - Dê preferência para buscar no domínio 'mti.mt.gov.br' quando o contexto for claramente interno.
+        - Análise o contexto da MTI no site mti.mt.gov.br para buscar mais informações relevantes sobre todos os tópicos.
+        - Maioria das suas buscas serão relacionadas à Gestão.
+        - Busque apenas em arquivos que estejam em Português.
 
         Pergunta do Usuário: "{question}"
         
@@ -100,7 +99,7 @@ def _transform_query_for_web_search(question: str) -> str:
         """
         response = chat_model.invoke(prompt)
         optimized_query = response.content.strip().replace('"', '')
-        logger.info(f"Query otimizada gerada: '{optimized_query}'")
+        logger.info(f"Query otimizada gerada: {optimized_query}")
         return optimized_query
     except Exception as e:
         logger.error(f"❌ Erro ao transformar a query com LLM: {e}. Usando a pergunta original.")
@@ -191,14 +190,11 @@ class WebSearchTool:
         return self.search_with_tavily(query, num_results)
 
     def format_results_for_context(self, results: list[WebSearchResult]) -> str:
-        """Formata os resultados para serem injetados no contexto da IA."""
         if not results: return "Nenhuma informação relevante encontrada na web para esta consulta."
-        
         answer_section = ""
         if results and results[0].direct_answer:
             answer = results.pop(0)
             answer_section = f"### 💡 **RESPOSTA DIRETA DA WEB (via Tavily)**\n{answer.direct_answer}\n"
-            
         source_texts = []
         for i, result in enumerate(results[:4], 1):
             source_type, source_icon = "Fonte", "🔗"
@@ -209,10 +205,7 @@ class WebSearchTool:
             snippet = result.snippet
             limited_content = f"{snippet[:500]}..." if len(snippet) > 500 else snippet
             source_texts.append(f"**{source_icon} {source_type} {i}:** {result.title}\n**🌐 URL:** {result.url}\n**📝 Conteúdo Relevante:** {limited_content}\n")
-            
         sources_section = f"### 📚 **FONTES CONSULTADAS**\n" + "\n".join(source_texts) if source_texts else ""
-        
-        # Este é o prompt CORRETO para este local
         instructions = """
 **📋 Instruções para a IA:**
 - A resposta e as fontes acima foram fornecidas pela busca web.
@@ -247,6 +240,7 @@ def should_use_web_search(question: str) -> bool:
     logger.info("ℹ️ Nenhuma palavra-chave de busca web encontrada. Usando apenas contexto interno.")
     return False
 
+# --- FUNÇÃO PRINCIPAL MODIFICADA ---
 def enhance_context_with_web_search(
     original_context: str, original_question: str, web_results_count: int = 4
 ) -> str:
@@ -254,7 +248,7 @@ def enhance_context_with_web_search(
     try:
         tool = get_web_search_tool()
         if not tool.client:
-            logger.warning("⚠️ Cliente Tavily não configurado. Pulando enriquecimento com busca web.")
+            logger.warning("⚠️ Nenhum resultado encontrado na web - Cliente Tavily não configurado.")
             return original_context
     except Exception as e:
         logger.error(f"❌ Erro ao inicializar a ferramenta de busca: {e}. Mantendo contexto original.")
@@ -263,7 +257,7 @@ def enhance_context_with_web_search(
     # Transforma a pergunta original em uma query de busca otimizada
     search_query = _transform_query_for_web_search(original_question)
     
-    logger.info(f"🚀 Iniciando busca web (Tavily) para query otimizada: '{search_query}'...")
+    logger.info(f"🚀 Iniciando busca web (Tavily) para query otimizada: {search_query}...")
     
     user_link_content = process_user_links(original_question)
     web_content = search_web_and_format(search_query, web_results_count)
