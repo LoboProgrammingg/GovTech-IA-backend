@@ -11,9 +11,8 @@ from .reflection import (
 from .web_search import (
     WebSearchResult,
     WebSearchTool,
-    async_search_web_and_format,
+    create_web_search_tool,
     enhance_context_with_web_search,
-    get_web_search_tool,
     search_web_and_format,
     should_use_web_search,
 )
@@ -21,13 +20,11 @@ from .web_search import (
 __all__ = [
     "WebSearchTool",
     "WebSearchResult",
-    "get_web_search_tool",
-    "search_web_and_format",
-    "async_search_web_and_format",
+    "create_web_search_tool",
+    "search_web_search_and_format",
     "should_use_web_search",
     "enhance_context_with_web_search",
     "WebSearchConfig",
-
     "ReflectionTool",
     "ReflectionInput",
     "ReflectionResult",
@@ -35,6 +32,5 @@ __all__ = [
     "enhance_response_with_reflection",
     "should_use_reflection",
     "ReflectionConfig",
-    
     "ToolConfig",
 ]
