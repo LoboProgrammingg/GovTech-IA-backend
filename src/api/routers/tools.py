@@ -213,7 +213,7 @@ async def get_tools_status(current_user: dict = Depends(get_current_user)):
         "web_search": {
             "enabled": WebSearchConfig.is_web_search_enabled(),
             "provider": "tavily",
-            "has_api_key": bool(os.getenv("TAVILY_API_KEY")),
+            "has_api_key": bool(os.getenv("TAVILY_API_KEY", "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")),
             "keywords_count": len(web_search_config["keywords"]),
         },
         "reflection": {
