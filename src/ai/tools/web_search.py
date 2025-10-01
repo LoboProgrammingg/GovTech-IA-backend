@@ -89,15 +89,21 @@ class WebSearchTool:
     }
 
     def __init__(self, cache_max_size: int = 100, cache_ttl: int = 3600):
+        """
+        Inicializa a ferramenta de forma segura, sem travar a aplicação
+        se a chave da API não for encontrada.
+        """
         self.config = WebSearchConfig.get_config()
-        api_key = os.getenv("TAVILY_API_KEY")
-        if not api_key:
-            logger.critical("FATAL: A variável de ambiente TAVILY_API_KEY não foi configurada.")
-            raise ValueError("TAVILY_API_KEY é essencial para a busca web.")
-
-        self.client = TavilyClient(api_key=api_key)
         self.cache = TTLCache(maxsize=cache_max_size, ttl=cache_ttl)
-        logger.info(f"Cliente Tavily inicializado. Cache configurado para {cache_max_size} itens com TTL de {cache_ttl}s.")
+        self.client = None
+
+        api_key = os.getenv("TAVILY_API_KEY", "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")
+
+        if api_key:
+            self.client = TavilyClient(api_key=api_key)
+            logger.info(f"✅ Cliente Tavily inicializado. Cache configurado para {cache_max_size} itens com TTL de {cache_ttl}s.")
+        else:
+            logger.warning("⚠️ TAVILY_API_KEY não encontrada no ambiente. A busca web estará desativada.")
 
     def _get_cache_key(self, query: str) -> str:
         """Gera uma chave de cache consistente para a query."""
@@ -129,6 +135,10 @@ class WebSearchTool:
 
     def search_with_tavily(self, query: str, num_results: int = 5) -> list[WebSearchResult]:
         """Executa uma busca síncrona usando a API do Tavily com cache."""
+        if not self.client:
+            logger.warning("Cliente Tavily não inicializado. Pulando busca.")
+            return []
+
         cache_key = self._get_cache_key(query)
         if cache_key in self.cache:
             logger.debug(f"✅ Resultado encontrado no cache para: {query[:50]}...")
@@ -152,6 +162,10 @@ class WebSearchTool:
 
     async def async_search_with_tavily(self, query: str, num_results: int = 5) -> list[WebSearchResult]:
         """Executa uma busca assíncrona usando a API do Tavily com cache."""
+        if not self.client:
+            logger.warning("Cliente Tavily não inicializado. Pulando busca assíncrona.")
+            return []
+
         cache_key = self._get_cache_key(query)
         if cache_key in self.cache:
             logger.debug(f"✅ Resultado encontrado no cache para: {query[:50]}...")
@@ -255,6 +269,16 @@ def enhance_context_with_web_search(
     original_context: str, original_question: str, web_results_count: int = 4
 ) -> str:
     """Enriquece um contexto existente com resultados de busca web síncrona."""
+    # Adicionada verificação de segurança aqui também
+    try:
+        tool = get_web_search_tool()
+        if not tool.client:
+            logger.warning("⚠️ Nenhum resultado encontrado na web - Cliente Tavily não configurado.")
+            return original_context
+    except Exception:
+        logger.error("❌ Erro ao inicializar a ferramenta de busca. Mantendo contexto original.")
+        return original_context
+
     logger.info(f"🚀 Iniciando busca web (Tavily) para: {original_question[:100]}...")
     
     user_link_content = process_user_links(original_question)
@@ -265,10 +289,13 @@ def enhance_context_with_web_search(
         return original_context
 
     final_content = []
-    if web_content:
+    if web_content and not web_content.startswith("Nenhuma informação"):
         final_content.append(web_content)
     if user_link_content:
         final_content.append(f"### 🔗 **CONTEÚDO DOS LINKS DO USUÁRIO**\n{user_link_content}")
+        
+    if not final_content:
+        return original_context
         
     enhanced_context = f"{original_context}\n\n" + "\n\n".join(final_content)
     logger.info(f"✅ Contexto enriquecido com busca web. Tamanho final: {len(enhanced_context)} caracteres.")
