@@ -163,30 +163,3 @@ def create_enhanced_memory_pipeline(
 
     logger.info("Pipeline RAG com memória PostgreSQL criado com sucesso")
     return core_rag_chain
-
-
-async def stream_chat_response(
-    pergunta: str,
-    session_id: str,
-    use_web_search: bool = False,
-    use_reflection: bool = False,
-):
-
-    logger.info(
-        f"Iniciando stream para sessão {session_id} com web_search={use_web_search} e reflection={use_reflection}"
-    )
-    try:
-        pipeline = create_enhanced_memory_pipeline(
-            use_web_search=use_web_search, use_reflection=use_reflection
-        )
-
-        inputs = {"pergunta": pergunta, "session_id": session_id}
-
-        async for chunk in pipeline.astream(inputs):
-            yield chunk
-        
-        logger.info(f"Stream para sessão {session_id} concluído com sucesso.")
-
-    except Exception as e:
-        logger.error(f"Erro durante o streaming para a sessão {session_id}: {e}")
-        yield "Ocorreu um erro ao processar sua solicitação. Por favor, tente novamente."
