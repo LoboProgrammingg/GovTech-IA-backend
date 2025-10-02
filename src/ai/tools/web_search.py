@@ -5,7 +5,7 @@ from typing import List, Optional
 
 import requests
 from bs4 import BeautifulSoup
-from cachetools import TTLCache, cached
+from cachetools import TTLCache
 from dotenv import load_dotenv
 from tavily import TavilyClient
 
@@ -15,11 +15,9 @@ from .config import WebSearchConfig
 load_dotenv()
 logger = get_tools_logger()
 
-
 # ==============================================================================
-# BÔNUS: Cache para o conteúdo de URLs individuais
-# Cada URL baixada fica em cache por 10 minutos (600 segundos) para evitar
-# downloads repetidos da mesma página.
+# Cache para o conteúdo de URLs individuais
+# Cada URL baixada fica em cache por 10 minutos (600 segundos).
 # ==============================================================================
 url_content_cache = TTLCache(maxsize=128, ttl=600)
 
@@ -30,9 +28,14 @@ def extract_urls_from_text(text: str) -> List[str]:
     return re.findall(url_pattern, text)
 
 
-@cached(url_content_cache)
 def fetch_url_content(url: str, timeout: int = 10) -> Optional[str]:
-    """Busca o conteúdo de uma URL, agora com cache."""
+    """Busca o conteúdo de uma URL, com cache manual explícito e robusto."""
+    
+    # Lógica de cache manual explícita
+    if url in url_content_cache:
+        logger.info(f"CACHE HIT (URL Content): Retornando do cache para {url}")
+        return url_content_cache[url]
+
     logger.info(f"CACHE MISS (URL Content): Baixando conteúdo de {url}")
     try:
         headers = {
@@ -40,16 +43,24 @@ def fetch_url_content(url: str, timeout: int = 10) -> Optional[str]:
         }
         response = requests.get(url, headers=headers, timeout=timeout)
         response.raise_for_status()
+        
         soup = BeautifulSoup(response.content, "html.parser")
-        for script in soup(["script", "style", "nav", "footer", "header"]):
-            script.decompose()
-        text = soup.get_text()
-        lines = (line.strip() for line in text.splitlines())
-        chunks = (phrase.strip() for line in lines for phrase in line.split(" "))
-        text = " ".join(chunk for chunk in chunks if chunk)
-        return text[:5000]
+        # Remove elementos irrelevantes
+        for element in soup(["script", "style", "nav", "footer", "header", "aside"]):
+            element.decompose()
+            
+        # Extrai o texto de forma mais limpa
+        text = soup.get_text(separator=" ", strip=True)
+        
+        # Limita o tamanho e armazena o resultado no cache
+        content = text[:5000]
+        url_content_cache[url] = content
+        return content
+        
     except Exception as e:
         logger.error(f"❌ Erro ao buscar conteúdo da URL {url}: {e}")
+        # Armazena None no cache para evitar novas tentativas em URLs que falharam
+        url_content_cache[url] = None
         return None
 
 
@@ -72,7 +83,6 @@ def process_user_links(question: str) -> str:
 @dataclass
 class WebSearchResult:
     """Estrutura de dados para um resultado de busca, com suporte a resposta direta."""
-
     title: str
     url: str
     snippet: str
@@ -85,11 +95,7 @@ class WebSearchTool:
 
     def __init__(self):
         self.config = WebSearchConfig.get_config()
-        self.api_key = os.getenv("TAVILY_API_KEY")
-
-        # Lógica de cache refatorada para usar TTLCache
-        # maxsize: Máximo de 100 buscas diferentes em cache.
-        # ttl: Cada busca fica em cache por 3600 segundos (1 hora).
+        self.api_key = os.getenv("TAVILY_API_KEY", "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")
         self.tavily_cache = TTLCache(maxsize=100, ttl=3600)
 
         if not self.api_key:
@@ -98,15 +104,12 @@ class WebSearchTool:
         else:
             self.client = TavilyClient(api_key=self.api_key)
 
-    def search_with_tavily(
-        self, query: str, num_results: int = 5
-    ) -> List[WebSearchResult]:
+    def search_with_tavily(self, query: str, num_results: int = 5) -> List[WebSearchResult]:
         """Executa uma busca síncrona otimizada usando a API do Tavily com cache."""
         if not self.client:
             logger.warning("Cliente Tavily não inicializado. Pulando busca.")
             return []
 
-        # Lógica de cache simplificada
         if query in self.tavily_cache:
             logger.debug(f"✅ Resultado encontrado no cache (Tavily): {query[:50]}...")
             return self.tavily_cache[query][:num_results]
@@ -141,7 +144,6 @@ class WebSearchTool:
                 )
 
             if results:
-                # Salva no cache
                 self.tavily_cache[query] = results
 
             return results
@@ -149,25 +151,18 @@ class WebSearchTool:
             logger.error(f"❌ Erro inesperado na busca Tavily: {e}")
             return []
 
-    async def async_search_with_tavily(
-        self, query: str, num_results: int = 5
-    ) -> List[WebSearchResult]:
+    async def async_search_with_tavily(self, query: str, num_results: int = 5) -> List[WebSearchResult]:
         """Executa uma busca assíncrona otimizada usando a API do Tavily com cache."""
         if not self.client:
             logger.warning("Cliente Tavily não inicializado. Pulando busca.")
             return []
 
-        # Lógica de cache simplificada (funciona da mesma forma para async)
         if query in self.tavily_cache:
-            logger.debug(
-                f"✅ Resultado encontrado no cache (Tavily ASYNC): {query[:50]}..."
-            )
+            logger.debug(f"✅ Resultado encontrado no cache (Tavily ASYNC): {query[:50]}...")
             return self.tavily_cache[query][:num_results]
 
         try:
-            logger.info(
-                f"CACHE MISS (Tavily ASYNC): Buscando com API: {query[:100]}..."
-            )
+            logger.info(f"CACHE MISS (Tavily ASYNC): Buscando com API: {query[:100]}...")
             response = await self.client.asearch(
                 query=query,
                 search_depth="advanced",
@@ -196,7 +191,6 @@ class WebSearchTool:
                 )
 
             if results:
-                # Salva no cache
                 self.tavily_cache[query] = results
 
             return results
@@ -204,9 +198,7 @@ class WebSearchTool:
             logger.error(f"❌ Erro inesperado na busca ASYNC Tavily: {e}")
             return []
 
-    def search(
-        self, query: str, num_results: int = None, provider: str = None
-    ) -> List[WebSearchResult]:
+    def search(self, query: str, num_results: int = None, provider: str = None) -> List[WebSearchResult]:
         """Método principal de busca síncrona, focado em Tavily."""
         num_results = num_results or self.config.get("num_results", 5)
         return self.search_with_tavily(query, num_results)
@@ -216,7 +208,6 @@ class WebSearchTool:
         if not results:
             return "Nenhuma informação relevante encontrada na web para esta consulta."
 
-        # ... (O restante da sua lógica de formatação permanece idêntico) ...
         answer_section = ""
         sources_section = []
         if results and results[0].direct_answer:
@@ -229,24 +220,14 @@ class WebSearchTool:
             source_icon = "🔗"
             source_type = "Fonte"
             url_lower = result.url.lower()
-            if any(
-                domain in url_lower
-                for domain in ["gov.br", "tcu.gov.br", "mti.mt.gov.br"]
-            ):
+            if any(domain in url_lower for domain in ["gov.br", "tcu.gov.br", "mti.mt.gov.br"]):
                 source_icon = "🏛️"
                 source_type = "Fonte Oficial"
-            elif any(
-                domain in url_lower
-                for domain in ["iso.org", "cobit.org", "pmi.org", "gartner.com"]
-            ):
+            elif any(domain in url_lower for domain in ["iso.org", "cobit.org", "pmi.org", "gartner.com"]):
                 source_icon = "📋"
                 source_type = "Fonte Especializada"
 
-            limited_content = (
-                result.snippet[:500] + "..."
-                if len(result.snippet) > 500
-                else result.snippet
-            )
+            limited_content = (result.snippet[:500] + "..." if len(result.snippet) > 500 else result.snippet)
             sources_section.append(
                 f"**{source_icon} {source_type} {i}:** {result.title}\n"
                 f"**🌐 URL:** {result.url}\n"
@@ -268,7 +249,6 @@ class WebSearchTool:
 """
         )
         return "\n".join(filter(None, final_output))
-
 
 # ==============================================================================
 # Funções de alto nível que utilizam a ferramenta
@@ -293,22 +273,12 @@ async def async_search_web_and_format(query: str, num_results: int = None) -> st
 
 
 def should_use_web_search(question: str) -> bool:
-    """
-    Determina se a busca web deve ser acionada para uma dada pergunta.
-    """
+    """Determina se a busca web deve ser acionada para uma dada pergunta."""
     lower_question = question.lower()
     search_keywords = [
-        "pesquise na web",
-        "busque na web",
-        "procure na web",
-        "pesquisa web",
-        "busca web",
-        "web search",
-        "pesquise sobre",
-        "busque por",
-        "encontre na internet",
-        "google",
-        "tavily",
+        "pesquise na web", "busque na web", "procure na web", "pesquisa web",
+        "busca web", "web search", "pesquise sobre", "busque por",
+        "encontre na internet", "google", "tavily",
     ]
     if any(keyword in lower_question for keyword in search_keywords):
         logger.info("✅ Ativação da busca web por palavra-chave explícita.")
@@ -316,39 +286,31 @@ def should_use_web_search(question: str) -> bool:
     if "http://" in lower_question or "https://" in lower_question:
         logger.info("✅ Ativação da busca web pela presença de um link.")
         return True
-    logger.info(
-        "ℹ️ Nenhuma palavra-chave de busca web ou link encontrado. Usando apenas contexto interno."
-    )
+    logger.info("ℹ️ Nenhuma palavra-chave de busca web ou link encontrado. Usando apenas contexto interno.")
     return False
 
 
-def enhance_context_with_web_search(
-    original_context: str, original_question: str, web_results_count: int = 4
-) -> str:
+def enhance_context_with_web_search(original_context: str, original_question: str, web_results_count: int = 4) -> str:
     """Enriquece um contexto existente com resultados de busca web síncrona."""
-    logger.info(
-        f"🚀 INICIANDO BUSCA WEB OTIMIZADA (Tavily) - Pergunta: {original_question[:100]}..."
-    )
+    logger.info(f"🚀 INICIANDO BUSCA WEB OTIMIZADA (Tavily) - Pergunta: {original_question[:100]}...")
+    
     user_link_content = process_user_links(original_question)
     web_content = search_web_and_format(original_question, web_results_count)
-    if (
-        web_content
-        == "Nenhuma informação relevante encontrada na web para esta consulta."
-        and not user_link_content
-    ):
-        logger.warning(
-            "⚠️ Nenhum resultado encontrado na web - mantendo contexto original"
-        )
+    
+    if (web_content == "Nenhuma informação relevante encontrada na web para esta consulta." and not user_link_content):
+        logger.warning("⚠️ Nenhum resultado encontrado na web - mantendo contexto original")
         return original_context
 
-    combined_content = [web_content]
+    combined_content = []
     if user_link_content:
         user_link_formatted = f"""### 🔗 **CONTEÚDO DOS LINKS ENVIADOS PELO USUÁRIO**
 {user_link_content}"""
         combined_content.append(user_link_formatted)
+    
+    # Adiciona o conteúdo da web se houver
+    if web_content != "Nenhuma informação relevante encontrada na web para esta consulta.":
+        combined_content.append(web_content)
 
     enhanced_context = f"{original_context}\n\n" + "\n\n".join(combined_content)
-    logger.info(
-        f"✅ Contexto com web search (Tavily): {len(enhanced_context)} caracteres"
-    )
+    logger.info(f"✅ Contexto com web search (Tavily): {len(enhanced_context)} caracteres")
     return enhanced_context
