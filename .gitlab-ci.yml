@@ -73,7 +73,7 @@ deploy-production:
     ENTITY_NAME: "ia-markdown-api"
   environment:
     name: production
-    url: https://back-govtech-ia.mti.mt.gov.br/docs
+    url: https://back-govtech-ia.mti.mt.gov.br
   when: manual
   only:
     - main
