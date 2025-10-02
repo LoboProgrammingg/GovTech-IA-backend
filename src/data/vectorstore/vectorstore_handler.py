@@ -48,9 +48,13 @@ logger.info("🔧 Carregando modelo de embedding do Gemini...")
 try:
     GEMINI_API_KEY = validate_env_variable("GEMINI_API_KEY")
     embeddings = GoogleGenerativeAIEmbeddings(
-        model="models/embedding-001", google_api_key=GEMINI_API_KEY
+        model="models/gemini-embedding-001",
+        google_api_key=GEMINI_API_KEY,
+        task_type="retrieval_document",
     )
-    logger.info("✅ Modelo de embedding do Gemini carregado com sucesso")
+    logger.info(
+        "✅ Modelo de embedding do Gemini (otimizado para RAG) carregado com sucesso"
+    )
 except Exception as e:
     logger.critical(f"❌ Falha crítica ao carregar o modelo de embedding do Gemini: {e}")
     embeddings = None
@@ -130,6 +134,7 @@ def _execute_vectorstore_creation(
             collection_name=collection_name,
             connection_string=connection_string,
             pre_delete_collection=pre_delete,
+            use_jsonb=True,
         )
         logger.info(f"✅ Vectorstore {action} no PostgreSQL: {collection_name}")
         return "created"
@@ -161,6 +166,7 @@ def collection_exists(collection_name: str) -> bool:
             collection_name=collection_name,
             connection_string=connection_string,
             embedding_function=embeddings,
+            use_jsonb=True,
         )
         db.similarity_search("test", k=1)
         return True
@@ -185,6 +191,7 @@ def load_vectorstore(collection_name: str) -> PGVector | None:
             collection_name=collection_name,
             connection_string=connection_string,
             embedding_function=embeddings,
+            use_jsonb=True,
         )
         return vectorstore
     except Exception as e:

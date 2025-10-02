@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from ...ai.retriever.default_configs import DEFAULT_RETRIEVER_CONFIGS
+from ...ai.retriever import config_manager
+from ...ai.retriever.retrievers import clear_retriever_cache
 from ...ai.retriever.section import Section
 from ...core.security import get_current_user
 from ..logging_config import get_configs_logger
@@ -23,117 +24,75 @@ router = APIRouter(
 @router.get(
     "/retrievers",
     summary="Listar configurações dos retrievers",
-    description="Retorna todas as configurações dos retrievers com nome da collection, search_type, k, fetch_k, etc.",
+    description="Retorna as configurações ATUAIS (do arquivo JSON) dos retrievers.",
     response_model=ConfigsListResponse,
 )
 async def list_retriever_configs(current_user: dict = Depends(get_current_user)):
     try:
         logger.info(
-            f"📋 Listando configurações dos retrievers para usuário: {current_user.get('preferred_username')}"
+            f"📋 Listando configurações dos retrievers para: {current_user.get('preferred_username')}"
         )
 
-        configs_list = []
-        for section, (vectorstore_getter, config) in DEFAULT_RETRIEVER_CONFIGS.items():
-            function_name = vectorstore_getter.__name__
-            collection_name = function_name.replace("get_", "").replace(
-                "_vectorstore", ""
-            )
+        current_configs = config_manager.get_configurations()
 
-            config_info = {
-                "section": section.value,
-                "collection_name": collection_name,
-                "search_type": config.get("search_type", "mmr"),
-                "k": config.get("k", 5),
-                "fetch_k": config.get("fetch_k", 20),
-                "rerank_top_n": config.get("rerank_top_n", 2),
-                "use_reranker": config.get("use_reranker", True),
-                "function_name": function_name,
-            }
-            configs_list.append(config_info)
-
-        logger.info(f"✅ Configurações listadas: {len(configs_list)} retrievers")
         return {
             "status": "success",
-            "message": f"Configurações de {len(configs_list)} retrievers encontradas",
-            "data": configs_list,
+            "message": f"Configurações de {len(current_configs)} retrievers encontradas",
+            "data": current_configs,
         }
 
     except Exception as e:
-        logger.error(f"❌ Erro ao listar configurações: {e}")
+        logger.error(f"❌ Erro ao listar configurações: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Erro interno ao listar configurações: {str(e)}",
+            detail="Erro interno ao listar configurações.",
         )
 
 
 @router.get(
     "/retrievers/{section_name}",
     summary="Obter configuração específica do retriever",
-    description="Retorna a configuração de um retriever específico por nome da seção.",
+    description="Retorna a configuração ATUAL de um retriever específico.",
     response_model=ConfigResponse,
 )
 async def get_retriever_config(
     section_name: str, current_user: dict = Depends(get_current_user)
 ):
     try:
-        logger.info(
-            f"ℹ️ Buscando configuração do retriever: {section_name} para usuário: {current_user.get('preferred_username')}"
-        )
-
-        section = None
-        for s in Section:
-            if s.value.lower() == section_name.lower():
-                section = s
-                break
-
-        if not section:
+        try:
+            section_enum = Section[section_name.upper()]
+        except KeyError:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Seção '{section_name}' não encontrada",
+                status_code=404, detail=f"Seção '{section_name}' é inválida."
             )
 
-        if section not in DEFAULT_RETRIEVER_CONFIGS:
+        config = config_manager.get_configuration(section_enum)
+        if not config:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Configuração para seção '{section_name}' não encontrada",
+                status_code=404,
+                detail=f"Configuração para '{section_name}' não encontrada.",
             )
 
-        vectorstore_getter, config = DEFAULT_RETRIEVER_CONFIGS[section]
-        function_name = vectorstore_getter.__name__
-        collection_name = function_name.replace("get_", "").replace("_vectorstore", "")
-
-        config_info = {
-            "section": section.value,
-            "collection_name": collection_name,
-            "search_type": config.get("search_type", "mmr"),
-            "k": config.get("k", 5),
-            "fetch_k": config.get("fetch_k", 20),
-            "rerank_top_n": config.get("rerank_top_n", 2),
-            "use_reranker": config.get("use_reranker", True),
-            "function_name": function_name,
-        }
-
-        logger.info(f"✅ Configuração encontrada para: {section_name}")
         return {
             "status": "success",
             "message": f"Configuração encontrada para {section_name}",
-            "data": config_info,
+            "data": config,
         }
 
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"❌ Erro ao buscar configuração: {e}")
+        logger.error(f"❌ Erro ao buscar configuração: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Erro interno ao buscar configuração: {str(e)}",
+            detail="Erro interno ao buscar configuração.",
         )
 
 
 @router.put(
     "/retrievers/{section_name}",
     summary="Atualizar configuração do retriever",
-    description="Atualiza a configuração de um retriever específico.",
+    description="Atualiza e SALVA a configuração de um retriever específico.",
     response_model=ConfigUpdateResponse,
 )
 async def update_retriever_config(
@@ -143,106 +102,62 @@ async def update_retriever_config(
 ):
     try:
         logger.info(
-            f"🔄 Atualizando configuração do retriever: {section_name} para usuário: {current_user.get('preferred_username')}"
+            f"🔄 Atualizando config de '{section_name}' por: {current_user.get('preferred_username')}"
         )
 
-        section = None
-        for s in Section:
-            if s.value.lower() == section_name.lower():
-                section = s
-                break
-
-        if not section:
+        try:
+            section_enum = Section[section_name.upper()]
+        except KeyError:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Seção '{section_name}' não encontrada",
+                status_code=404, detail=f"Seção '{section_name}' é inválida."
             )
 
-        if section not in DEFAULT_RETRIEVER_CONFIGS:
+        update_data = config_update.model_dump(exclude_unset=True)
+        if not update_data:
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Configuração para seção '{section_name}' não encontrada",
+                status_code=400, detail="Nenhum dado de atualização fornecido."
             )
 
-        vectorstore_getter, current_config = DEFAULT_RETRIEVER_CONFIGS[section]
-
-        config_dict = config_update.dict(exclude_none=True)
-
-        if not config_dict:
+        updated_config = config_manager.update_configuration(section_enum, update_data)
+        if not updated_config:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Nenhum campo válido fornecido para atualização",
+                status_code=404, detail="Seção não encontrada para atualização."
             )
 
-        updated_config = current_config.copy()
-        updated_config.update(config_dict)
-
-        DEFAULT_RETRIEVER_CONFIGS[section] = (vectorstore_getter, updated_config)
-
-        function_name = vectorstore_getter.__name__
-        collection_name = function_name.replace("get_", "").replace("_vectorstore", "")
-
-        response_data = {
-            "section": section.value,
-            "collection_name": collection_name,
-            "search_type": updated_config.get("search_type", "mmr"),
-            "k": updated_config.get("k", 5),
-            "fetch_k": updated_config.get("fetch_k", 20),
-            "rerank_top_n": updated_config.get("rerank_top_n", 2),
-            "use_reranker": updated_config.get("use_reranker", True),
-            "function_name": function_name,
-            "updated_fields": list(config_dict.keys()),
-        }
-
-        logger.info(f"✅ Configuração atualizada para: {section_name}")
+        clear_retriever_cache()
 
         return {
             "status": "success",
-            "message": f"Configuração atualizada com sucesso para {section_name}",
-            "data": response_data,
+            "message": f"Configuração para '{section_name}' atualizada e salva com sucesso.",
+            "data": {"updated_section": section_name, "new_config": updated_config},
         }
 
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"❌ Erro ao atualizar configuração: {e}")
+        logger.error(f"❌ Erro ao atualizar configuração: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Erro interno ao atualizar configuração: {str(e)}",
+            detail="Erro interno ao atualizar a configuração.",
         )
 
 
 @router.get(
     "/sections",
     summary="Listar seções disponíveis",
-    description="Retorna todas as seções disponíveis para configuração.",
     response_model=SectionsListResponse,
 )
 async def list_available_sections(current_user: dict = Depends(get_current_user)):
-    try:
-        logger.info(
-            f"📋 Listando seções disponíveis para usuário: {current_user.get('preferred_username')}"
-        )
-
-        sections = [
-            {
-                "name": section.value,
-                "display_name": section.value.replace("_", " ").title(),
-                "has_config": section in DEFAULT_RETRIEVER_CONFIGS,
-            }
-            for section in Section
-        ]
-
-        logger.info(f"✅ Seções listadas: {len(sections)} seções")
-        return {
-            "status": "success",
-            "message": f"{len(sections)} seções encontradas",
-            "data": sections,
+    """Retorna todas as seções disponíveis para configuração."""
+    sections = [
+        {
+            "name": section.name,  # Usar .name para o PUT, .value para display
+            "display_name": section.value.replace("_", " ").title(),
         }
-
-    except Exception as e:
-        logger.error(f"❌ Erro ao listar seções: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Erro interno ao listar seções: {str(e)}",
-        )
+        for section in Section
+    ]
+    return {
+        "status": "success",
+        "message": f"{len(sections)} seções encontradas",
+        "data": sections,
+    }

@@ -24,7 +24,7 @@ DEFAULT_RETRIEVER_CONFIGS = {
             k=6,
             fetch_k=22,
             rerank_top_n=2,
-            use_reranker=True,
+            use_reranker=False,
         ),
     ),
     Section.IESGO: (
@@ -34,7 +34,7 @@ DEFAULT_RETRIEVER_CONFIGS = {
             k=3,
             fetch_k=10,
             rerank_top_n=2,
-            use_reranker=True,
+            use_reranker=False,
         ),
     ),
     Section.IMGG: (
@@ -44,7 +44,7 @@ DEFAULT_RETRIEVER_CONFIGS = {
             k=2,
             fetch_k=10,
             rerank_top_n=2,
-            use_reranker=True,
+            use_reranker=False,
         ),
     ),
     Section.INDICADORES: (
@@ -54,7 +54,7 @@ DEFAULT_RETRIEVER_CONFIGS = {
             k=6,
             fetch_k=21,
             rerank_top_n=2,
-            use_reranker=True,
+            use_reranker=False,
         ),
     ),
     Section.DIAGNOSTICO_IMGG: (
@@ -84,7 +84,7 @@ DEFAULT_RETRIEVER_CONFIGS = {
             k=6,
             fetch_k=14,
             rerank_top_n=3,
-            use_reranker=True,
+            use_reranker=False,
         ),
     ),
     Section.PADROES: (
@@ -104,7 +104,7 @@ DEFAULT_RETRIEVER_CONFIGS = {
             k=6,
             fetch_k=22,
             rerank_top_n=3,
-            use_reranker=True,
+            use_reranker=False,
         ),
     ),
     Section.RISCOS: (
@@ -121,9 +121,9 @@ DEFAULT_RETRIEVER_CONFIGS = {
         get_estatuto_vectorstore,
         dict(
             search_type="mmr",
-            k=5,
-            fetch_k=15,
-            rerank_top_n=2,
+            k=8,
+            fetch_k=30,
+            rerank_top_n=4,
             use_reranker=True,
         ),
     ),
@@ -131,8 +131,8 @@ DEFAULT_RETRIEVER_CONFIGS = {
         get_estrutura_processos_vectorstore,
         dict(
             search_type="mmr",
-            k=3,
-            fetch_k=3,
+            k=7,
+            fetch_k=30,
             rerank_top_n=3,
             use_reranker=True,
         ),
@@ -154,7 +154,7 @@ DEFAULT_RETRIEVER_CONFIGS = {
             k=6,
             fetch_k=25,
             rerank_top_n=2,
-            use_reranker=True,
+            use_reranker=False,
         ),
     ),
 }

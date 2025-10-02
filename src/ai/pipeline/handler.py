@@ -24,6 +24,10 @@ logger = get_pipeline_logger()
 def create_pipeline_with_separated_vectorstores(
     use_web_search: bool = False, use_reflection: bool = False
 ):
+    """
+    Cria uma pipeline RAG usando a LangChain Expression Language (LCEL),
+    otimizada para lidar com múltiplos vector stores de forma paralela.
+    """
     config = config_manager.get_config("multi_vectorstore")
 
     retriever_map = {
@@ -40,6 +44,7 @@ def create_pipeline_with_separated_vectorstores(
 
     content_preparation = RunnableParallel(content_preparation_steps)
 
+    # Lógica condicional para combinar os contextos
     if use_web_search and use_reflection:
         logger.info("Criando pipeline COM web search E reflection")
         combine_contexts_step = content_preparation | (
@@ -68,7 +73,7 @@ def create_pipeline_with_separated_vectorstores(
 
     core_rag_chain = (
         combine_contexts_step
-        | get_prompt_template(use_json=True)
+        | get_prompt_template()
         | ChatGoogleGenerativeAI(
             model=config["model"],
             temperature=config["temperature"],
@@ -81,7 +86,7 @@ def create_pipeline_with_separated_vectorstores(
         | StrOutputParser()
     )
 
-    logger.info("Pipeline RAG criado com sucesso")
+    logger.info("Pipeline RAG com histórico criado com sucesso")
     return RunnableWithMessageHistory(
         core_rag_chain,
         get_session_history,
@@ -91,6 +96,7 @@ def create_pipeline_with_separated_vectorstores(
 
 
 async def get_session_history(session_id: str) -> list:
+    """Obtém o histórico de conversas de forma assíncrona para a pipeline."""
     try:
         history = await database_memory_handler.get_conversation_history(
             session_id, limit=20
@@ -104,13 +110,17 @@ async def get_session_history(session_id: str) -> list:
 def create_enhanced_memory_pipeline(
     use_web_search: bool = False, use_reflection: bool = False
 ):
+    """
+    Cria uma pipeline RAG que gerencia a memória manualmente de forma assíncrona,
+    adequada para cenários onde a LCEL não oferece a flexibilidade necessária.
+    """
     config = config_manager.get_config("multi_vectorstore")
 
     retriever_map = {
         f"{s.name.lower()}_contexto": get_retriever_for_section(s) for s in Section
     }
 
-    async def enhanced_pipeline_with_memory(inputs):
+    async def enhanced_pipeline_with_memory(inputs: dict):
         session_id = inputs.get("session_id", "default")
         question = inputs.get("pergunta", "")
 
@@ -148,7 +158,7 @@ def create_enhanced_memory_pipeline(
 
     core_rag_chain = (
         enhanced_pipeline_with_memory
-        | get_prompt_template(use_json=True)
+        | get_prompt_template()
         | ChatGoogleGenerativeAI(
             model=config["model"],
             temperature=config["temperature"],
@@ -161,5 +171,5 @@ def create_enhanced_memory_pipeline(
         | StrOutputParser()
     )
 
-    logger.info("Pipeline RAG com memória PostgreSQL criado com sucesso")
+    logger.info("Pipeline RAG com memória aprimorada criado com sucesso")
     return core_rag_chain

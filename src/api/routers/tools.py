@@ -1,14 +1,18 @@
+import os  # <-- Importação adicionada
 from datetime import datetime
 from typing import Any, Dict, List
 
+from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from ...ai.tools.config import ReflectionConfig, WebSearchConfig
 from ...ai.tools.reflection import create_reflection_tool
-from ...ai.tools.web_search import search_web_and_format
+from ...ai.tools.web_search import async_search_web_and_format
 from ...core.security import get_current_user
 from ..logging_config import get_tools_logger
+
+load_dotenv()
 
 logger = get_tools_logger()
 
@@ -81,11 +85,13 @@ async def get_web_search_config(current_user: dict = Depends(get_current_user)):
 
     response = WebSearchConfigResponse(
         enabled=WebSearchConfig.is_web_search_enabled(),
-        provider=config["provider"],
+        provider="tavily",
         num_results=config["num_results"],
         timeout=config["timeout"],
         keywords=config["keywords"],
-        has_api_key=bool(config["serper_api_key"]),
+        # --- ALTERADO AQUI ---
+        # Verifica diretamente a variável de ambiente.
+        has_api_key=bool(os.getenv("TAVILY_API_KEY")),
     )
 
     logger.info(
@@ -108,7 +114,9 @@ async def test_web_search(
     )
 
     try:
-        results = search_web_and_format(test_request.query, test_request.num_results)
+        results = await async_search_web_and_format(
+            test_request.query, test_request.num_results
+        )
 
         response = WebSearchTestResponse(
             query=test_request.query, results=results, status="success"
@@ -120,7 +128,7 @@ async def test_web_search(
         return response
 
     except Exception as e:
-        logger.error(f"❌ Erro no teste de busca na web: {e}")
+        logger.error(f"❌ Erro no teste de busca na web: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Erro ao testar busca na web: {str(e)}",
@@ -181,7 +189,7 @@ async def test_reflection(
         return response
 
     except Exception as e:
-        logger.error(f"❌ Erro no teste de reflexão: {e}")
+        logger.error(f"❌ Erro no teste de reflexão: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Erro ao testar reflexão: {str(e)}",
@@ -204,8 +212,8 @@ async def get_tools_status(current_user: dict = Depends(get_current_user)):
     status_info = {
         "web_search": {
             "enabled": WebSearchConfig.is_web_search_enabled(),
-            "provider": web_search_config["provider"],
-            "has_api_key": bool(web_search_config["serper_api_key"]),
+            "provider": "tavily",
+            "has_api_key": bool(os.getenv("TAVILY_API_KEY")),
             "keywords_count": len(web_search_config["keywords"]),
         },
         "reflection": {
