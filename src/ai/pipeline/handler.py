@@ -2,7 +2,7 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnableParallel
 from langchain_core.runnables.history import RunnableWithMessageHistory
 from langchain_google_genai import ChatGoogleGenerativeAI
-
+# Retornando handler.py
 from ..logging_config import get_pipeline_logger
 from ..memory.database_memory import database_memory_handler
 from ..prompt.prompt_template import get_prompt_template
