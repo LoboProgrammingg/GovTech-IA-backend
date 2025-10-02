@@ -15,6 +15,7 @@ from .config import WebSearchConfig
 load_dotenv()
 logger = get_tools_logger()
 
+# TESTE
 # ==============================================================================
 # Cache para o conteúdo de URLs individuais
 # Cada URL baixada fica em cache por 10 minutos (600 segundos).
