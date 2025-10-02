@@ -2,14 +2,14 @@ import os
 from functools import lru_cache
 from typing import List
 
-# --- INÍCIO DAS ADIÇÕES E CORREÇÕES ---
+# --- INÍCIO DAS ADIÇÕES E CORREÇÕES FINAIS ---
 from cachetools import LRUCache
-# Pydantic é usado pelo LangChain para validação
-from pydantic.v1 import Field 
+# Usaremos PrivateAttr para o estado interno do cache
+from pydantic.v1 import PrivateAttr
 from langchain_core.callbacks import CallbackManagerForRetrieverRun
 from langchain_core.documents import Document
 from langchain_core.retrievers import BaseRetriever
-# --- FIM DAS ADIÇÕES E CORREÇÕES ---
+# --- FIM DAS ADIÇÕES E CORREÇÕES FINAIS ---
 
 from langchain.retrievers.contextual_compression import ContextualCompressionRetriever
 from langchain_cohere import CohereRerank
@@ -23,39 +23,34 @@ logger = get_retriever_logger()
 
 
 # ==============================================================================
-# CLASSE WRAPPER DE CACHE (IMPLEMENTAÇÃO CORRIGIDA COM PYDANTIC)
+# CLASSE WRAPPER DE CACHE (IMPLEMENTAÇÃO DEFINITIVA COM PrivateAttr)
 # ==============================================================================
 class CachedRetriever(BaseRetriever):
     """
-    Wrapper que adiciona um cache LRU aos resultados de um retriever base,
-    agora 100% compatível com a validação Pydantic do LangChain.
+    Wrapper que adiciona um cache LRU aos resultados, usando PrivateAttr
+    para gerenciar o estado interno de forma compatível com LangChain/Pydantic.
     """
     base_retriever: BaseRetriever
     
-    # CORREÇÃO: Usamos Field com default_factory para inicializar o cache.
-    # Isso diz ao Pydantic como criar o cache se ele não for fornecido.
-    # exclude=True é uma boa prática para não incluir o cache ao serializar o objeto.
-    cache: LRUCache = Field(
-        default_factory=lambda: LRUCache(maxsize=512), exclude=True
-    )
-
-    # O método __init__ customizado não é mais necessário.
+    # CORREÇÃO DEFINITIVA: Usamos PrivateAttr para o cache.
+    # O underscore `_cache` é uma convenção para atributos privados.
+    _cache: LRUCache = PrivateAttr(default_factory=lambda: LRUCache(maxsize=512))
 
     def _get_relevant_documents(
         self, query: str, *, run_manager: CallbackManagerForRetrieverRun
     ) -> List[Document]:
         """
-        Verifica o cache manualmente usando a 'query' como chave.
+        Verifica o cache privado (`self._cache`) usando a 'query' como chave.
         """
-        if query in self.cache:
+        if query in self._cache:
             logger.info(f"CACHE HIT (Resultado): Retornando do cache para a query: '{query[:50]}...'")
-            return self.cache[query]
+            return self._cache[query]
 
         logger.info(f"CACHE MISS (Resultado): Executando busca real para a query: '{query[:50]}...'")
         result = self.base_retriever.get_relevant_documents(
             query, callbacks=run_manager.get_child()
         )
-        self.cache[query] = result
+        self._cache[query] = result
         return result
 
 
@@ -128,10 +123,7 @@ def create_retriever(
 # ==============================================================================
 @lru_cache(maxsize=len(Section) * 2)
 def get_retriever_for_section(section: Section) -> BaseRetriever:
-    """
-    Obtém uma instância de retriever para a seção especificada, usando cache
-    para o objeto e para os resultados da query.
-    """
+    # (Esta função permanece exatamente a mesma)
     logger.debug(f"🔍 Obtendo retriever para seção: {section.value}")
     if section not in DEFAULT_RETRIEVER_CONFIGS:
         logger.error(
@@ -148,7 +140,6 @@ def get_retriever_for_section(section: Section) -> BaseRetriever:
              logger.info(
                 f"✅ Objeto retriever para {section.value} obtido. Aplicando wrapper de cache de resultados."
             )
-             # A chamada continua a mesma, mas agora não vai mais gerar o erro de validação
              return CachedRetriever(base_retriever=retriever_instance)
         else:
             return retriever_instance
@@ -161,8 +152,6 @@ def get_retriever_for_section(section: Section) -> BaseRetriever:
 
 
 def clear_retriever_cache():
-    """
-    Limpa o cache de OBJETOS retrievers.
-    """
+    # (Esta função permanece exatamente a mesma)
     logger.info("🧹 Limpando o cache de objetos retrievers...")
     get_retriever_for_section.cache_clear()
