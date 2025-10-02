@@ -1,10 +1,17 @@
 import os
 from functools import lru_cache
+from typing import List
 
 # Imports para o Re-ranker
 from langchain.retrievers.contextual_compression import ContextualCompressionRetriever
 from langchain_cohere import CohereRerank
 
+# Imports de LangChain Core para o Wrapper de Cache
+from langchain_core.callbacks import CallbackManagerForRetrieverRun
+from langchain_core.documents import Document
+from langchain_core.retrievers import BaseRetriever
+
+# Imports do seu projeto
 from ..logging_config import get_retriever_logger
 from . import config_manager
 from .default_configs import DEFAULT_RETRIEVER_CONFIGS
@@ -13,21 +20,38 @@ from .section import Section
 logger = get_retriever_logger()
 
 
-def create_empty_retriever():
+class CachedRetriever(BaseRetriever):
+    """
+    Um wrapper que adiciona um cache LRU (Least Recently Used) aos resultados
+    de um retriever base.
+    """
+
+    base_retriever: BaseRetriever
+
+    @lru_cache(maxsize=1024)
+    def _get_relevant_documents(
+        self, query: str, *, run_manager: CallbackManagerForRetrieverRun
+    ) -> List[Document]:
+        """
+        Executa a busca de documentos e armazena o resultado em cache.
+        A chave do cache é a `query`.
+        """
+        logger.info(
+            f"CACHE MISS (Resultado): Executando busca real para a query: '{query[:60]}...'"
+        )
+        return self.base_retriever.get_relevant_documents(
+            query, callbacks=run_manager.get_child()
+        )
+
+
+def create_empty_retriever() -> BaseRetriever:
     """Cria um retriever que sempre retorna uma lista vazia para evitar erros."""
 
-    class EmptyRetriever:
-        def invoke(self, query):
+    class EmptyRetriever(BaseRetriever):
+        def _get_relevant_documents(
+            self, query: str, *, run_manager: CallbackManagerForRetrieverRun
+        ) -> List[Document]:
             return []
-
-        async def ainvoke(self, query):
-            return []
-
-        def get_relevant_documents(self, query):
-            return self.invoke(query)
-
-        async def aget_relevant_documents(self, query):
-            return await self.ainvoke(query)
 
     return EmptyRetriever()
 
@@ -39,7 +63,7 @@ def create_retriever(
     fetch_k=65,
     rerank_top_n=5,
     use_reranker=True,
-):
+) -> BaseRetriever:
     """
     Cria uma instância de retriever otimizada, com reranker opcional.
     """
@@ -62,14 +86,8 @@ def create_retriever(
             )
             return base_retriever
 
-        # --- CORREÇÃO APLICADA AQUI ---
-        # Usa a chave hardcoded como um valor padrão se a variável de ambiente não existir.
-        cohere_api_key = os.getenv(
-            "COHERE_API_KEY", "amGaKiz0fk4n3otleCw0LdzLir1DEtVLw3xtsjPF"
-        )
-
+        cohere_api_key = os.getenv("COHERE_API_KEY")
         if not cohere_api_key:
-            # Este bloco agora só será atingido se a chave hardcoded também for removida.
             logger.warning(
                 "⚠️ COHERE_API_KEY não encontrada. Reranker desativado, usando retriever base."
             )
@@ -92,16 +110,19 @@ def create_retriever(
 
     except Exception as e:
         logger.error(
-            f"❌ Erro ao criar retriever para {vectorstore_getter.__name__}: {e}", exc_info=True
+            f"❌ Erro ao criar retriever para {vectorstore_getter.__name__}: {e}",
+            exc_info=True,
         )
         return create_empty_retriever()
 
 
 @lru_cache(maxsize=len(Section) * 2)
-def get_retriever_for_section(section: Section):
+def get_retriever_for_section(section: Section) -> BaseRetriever:
     """
-    Obtém uma instância de retriever para a seção especificada, usando cache.
-    Esta é a única função que deve ser chamada de fora para obter um retriever.
+    Obtém uma instância de retriever para a seção especificada, aplicando
+    dois níveis de cache:
+    1. Cache de Objeto: Evita recriar o objeto retriever a cada chamada.
+    2. Cache de Resultado: Evita reexecutar a mesma busca repetidamente.
     """
     logger.debug(f"🔍 Obtendo retriever para seção: {section.value}")
 
@@ -117,12 +138,15 @@ def get_retriever_for_section(section: Section):
         config_data = config_manager.get_configuration(section)
         final_config = {**default_config, **(config_data or {})}
 
-        retriever = create_retriever(vectorstore_getter, **final_config)
-        if retriever:
+        retriever_instance = create_retriever(vectorstore_getter, **final_config)
+
+        if not isinstance(retriever_instance, type(create_empty_retriever())):
             logger.info(
-                f"✅ Retriever para {section.value} obtido com sucesso (do cache ou recém-criado)."
+                f"✅ Objeto retriever para {section.value} obtido. Aplicando wrapper de cache de resultados."
             )
-        return retriever
+            return CachedRetriever(base_retriever=retriever_instance)
+        else:
+            return retriever_instance
 
     except Exception as e:
         logger.error(
@@ -134,9 +158,12 @@ def get_retriever_for_section(section: Section):
 
 def clear_retriever_cache():
     """
-    Limpa o cache de retrievers. Essencial para ser chamado após qualquer
-    atualização de configuração via API para garantir que as novas
-    configurações sejam aplicadas.
+    Limpa o cache de OBJETOS retrievers. Essencial para ser chamado após
+    qualquer atualização de configuração via API.
+
+    Atenção: Isso limpa o cache que armazena os objetos retriever, mas não
+    limpa o cache de resultados de instâncias que já estão em uso. Para uma
+    limpeza total do cache de resultados, a aplicação precisaria ser reiniciada.
     """
-    logger.info("🧹 Limpando o cache de todos os retrievers...")
+    logger.info("🧹 Limpando o cache de objetos retrievers...")
     get_retriever_for_section.cache_clear()
