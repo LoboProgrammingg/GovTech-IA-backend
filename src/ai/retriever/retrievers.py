@@ -4,8 +4,7 @@ from typing import List
 
 # --- INÍCIO DAS ADIÇÕES E CORREÇÕES FINAIS ---
 from cachetools import LRUCache
-# Usaremos PrivateAttr para o estado interno do cache
-from pydantic.v1 import PrivateAttr
+# REMOVIDO: from pydantic.v1 import PrivateAttr
 from langchain_core.callbacks import CallbackManagerForRetrieverRun
 from langchain_core.documents import Document
 from langchain_core.retrievers import BaseRetriever
@@ -23,30 +22,42 @@ logger = get_retriever_logger()
 
 
 # ==============================================================================
-# CLASSE WRAPPER DE CACHE (IMPLEMENTAÇÃO DEFINITIVA COM PrivateAttr)
+# CLASSE WRAPPER DE CACHE (IMPLEMENTAÇÃO CORRIGIDA E ROBUSTA)
 # ==============================================================================
 class CachedRetriever(BaseRetriever):
     """
-    Wrapper que adiciona um cache LRU aos resultados, usando PrivateAttr
-    para gerenciar o estado interno de forma compatível com LangChain/Pydantic.
+    Wrapper que adiciona um cache LRU aos resultados.
+
+    A inicialização do cache é feita no construtor (__init__) para garantir
+    que cada instância tenha seu próprio cache, evitando o erro de tipo
+    causado pelo uso incorreto de PrivateAttr.
     """
     base_retriever: BaseRetriever
     
-    # CORREÇÃO DEFINITIVA: Usamos PrivateAttr para o cache.
-    # O underscore `_cache` é uma convenção para atributos privados.
-    _cache: LRUCache = PrivateAttr(default_factory=lambda: LRUCache(maxsize=512))
+    # Declaramos o atributo aqui para type hinting, mas ele será inicializado no __init__.
+    _cache: LRUCache
+
+    def __init__(self, **data):
+        """
+        Construtor que inicializa o retriever base e o cache LRU privado.
+        """
+        super().__init__(**data)
+        # CORREÇÃO: Inicializamos o cache aqui.
+        # Isso garante que self._cache seja uma instância real de LRUCache.
+        self._cache = LRUCache(maxsize=512)
 
     def _get_relevant_documents(
         self, query: str, *, run_manager: CallbackManagerForRetrieverRun
     ) -> List[Document]:
         """
-        Verifica o cache privado (`self._cache`) usando a 'query' como chave.
+        Verifica o cache privado (self._cache) usando a 'query' como chave.
+        Agora 'self._cache' é um objeto LRUCache real, suportando o operador 'in'.
         """
         if query in self._cache:
-            logger.info(f"CACHE HIT (Resultado): Retornando do cache para a query: '{query[:50]}...'")
+            logger.info(f"CACHE HIT: Retornando do cache para a query: '{query[:50]}...'")
             return self._cache[query]
 
-        logger.info(f"CACHE MISS (Resultado): Executando busca real para a query: '{query[:50]}...'")
+        logger.info(f"CACHE MISS: Executando busca real para a query: '{query[:50]}...'")
         result = self.base_retriever.get_relevant_documents(
             query, callbacks=run_manager.get_child()
         )
@@ -137,10 +148,10 @@ def get_retriever_for_section(section: Section) -> BaseRetriever:
         retriever_instance = create_retriever(vectorstore_getter, **final_config)
         
         if retriever_instance and not isinstance(retriever_instance, type(create_empty_retriever())):
-             logger.info(
-                f"✅ Objeto retriever para {section.value} obtido. Aplicando wrapper de cache de resultados."
-            )
-             return CachedRetriever(base_retriever=retriever_instance)
+              logger.info(
+                  f"✅ Objeto retriever para {section.value} obtido. Aplicando wrapper de cache de resultados."
+              )
+              return CachedRetriever(base_retriever=retriever_instance)
         else:
             return retriever_instance
     except Exception as e:
