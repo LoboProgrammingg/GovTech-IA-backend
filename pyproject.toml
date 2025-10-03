@@ -43,6 +43,7 @@ asyncpg = "^0.30.0"
 tavily-python = "^0.7.12"
 langchain-cohere = "^0.4.6"
 cachetools = "^6.2.0"
+langchain-google-community = "^2.0.10"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^7.4.0"
