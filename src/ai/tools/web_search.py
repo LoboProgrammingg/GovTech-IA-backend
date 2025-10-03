@@ -9,16 +9,17 @@ from cachetools import TTLCache
 from dotenv import load_dotenv
 from tavily import TavilyClient
 
+# NOVO: Importações para o Google Drive
+from langchain_google_community.document_loaders import GoogleDriveLoader
+
 from ..logging_config import get_tools_logger
 from .config import WebSearchConfig
 
 load_dotenv()
 logger = get_tools_logger()
 
-# TESTE
 # ==============================================================================
 # Cache para o conteúdo de URLs individuais
-# Cada URL baixada fica em cache por 10 minutos (600 segundos).
 # ==============================================================================
 url_content_cache = TTLCache(maxsize=128, ttl=600)
 
@@ -29,10 +30,64 @@ def extract_urls_from_text(text: str) -> List[str]:
     return re.findall(url_pattern, text)
 
 
+# NOVO: Função dedicada para carregar conteúdo do Google Drive
+# ==============================================================================
+def fetch_google_drive_content(url: str) -> Optional[str]:
+    """
+    Busca o conteúdo de uma URL do Google Drive (arquivo ou pasta) usando LangChain.
+    """
+    if url in url_content_cache:
+        logger.info(f"CACHE HIT (Google Drive): Retornando do cache para {url}")
+        return url_content_cache[url]
+
+    logger.info(f"CACHE MISS (Google Drive): Acessando conteúdo de {url}")
+    try:
+        # Extrai o ID do arquivo ou pasta da URL
+        match = re.search(r'(?:folders|file/d)/([^/?]+)', url)
+        if not match:
+            logger.error(f"❌ URL do Google Drive inválida ou formato não suportado: {url}")
+            return None
+        
+        target_id = match.group(1)
+        
+        # A autenticação é gerenciada automaticamente pela variável de ambiente
+        # GOOGLE_APPLICATION_CREDENTIALS que aponta para o seu arquivo .json.
+        loader = GoogleDriveLoader(
+            ids=[target_id],
+            # recursive=True permite que o loader entre em subpastas se o link for de uma pasta.
+            recursive=True,
+        )
+
+        logger.info(f"Carregando documentos do Drive com ID: {target_id}...")
+        docs = loader.load()
+
+        if not docs:
+            logger.warning(f"⚠️ Nenhum documento encontrado ou acessível em {url}. Verifique o compartilhamento.")
+            return "Nenhum conteúdo encontrado. Verifique se o link está correto e se foi compartilhado com o e-mail da conta de serviço."
+
+        # Concatena o conteúdo de todos os documentos encontrados, formatando-os.
+        content_parts = []
+        for doc in docs:
+            source_name = doc.metadata.get("source", "Origem desconhecida").split('/')[-1]
+            content_parts.append(f"--- INÍCIO DO DOCUMENTO: {source_name} ---\n\n{doc.page_content}")
+        
+        content = "\n\n--- FIM DO DOCUMENTO ---\n\n".join(content_parts)
+        
+        # Limita o tamanho e armazena o resultado no cache
+        limited_content = content[:20000] # Limite maior para documentos internos
+        url_content_cache[url] = limited_content
+        logger.info(f"✅ Conteúdo de {len(docs)} arquivo(s) do Google Drive carregado com sucesso.")
+        return limited_content
+
+    except Exception as e:
+        logger.error(f"❌ Erro ao buscar conteúdo do Google Drive {url}: {e}")
+        # Armazena None no cache para evitar novas tentativas
+        url_content_cache[url] = None
+        return f"Não foi possível acessar o conteúdo do Google Drive. Detalhe do Erro: {e}"
+
+
 def fetch_url_content(url: str, timeout: int = 10) -> Optional[str]:
-    """Busca o conteúdo de uma URL, com cache manual explícito e robusto."""
-    
-    # Lógica de cache manual explícita
+    """Busca o conteúdo de uma URL pública, com cache."""
     if url in url_content_cache:
         logger.info(f"CACHE HIT (URL Content): Retornando do cache para {url}")
         return url_content_cache[url]
@@ -46,38 +101,48 @@ def fetch_url_content(url: str, timeout: int = 10) -> Optional[str]:
         response.raise_for_status()
         
         soup = BeautifulSoup(response.content, "html.parser")
-        # Remove elementos irrelevantes
         for element in soup(["script", "style", "nav", "footer", "header", "aside"]):
             element.decompose()
             
-        # Extrai o texto de forma mais limpa
         text = soup.get_text(separator=" ", strip=True)
-        
-        # Limita o tamanho e armazena o resultado no cache
         content = text[:5000]
         url_content_cache[url] = content
         return content
         
     except Exception as e:
         logger.error(f"❌ Erro ao buscar conteúdo da URL {url}: {e}")
-        # Armazena None no cache para evitar novas tentativas em URLs que falharam
         url_content_cache[url] = None
         return None
 
 
+# MODIFICADO: Esta função agora delega para o handler correto
 def process_user_links(question: str) -> str:
-    """Processa links enviados pelo usuário e retorna o conteúdo."""
+    """
+    Processa links na pergunta do usuário, roteando para o handler apropriado
+    (Google Drive ou Web Padrão).
+    """
     urls = extract_urls_from_text(question)
     if not urls:
         return ""
+    
     logger.info(f"🔗 Links encontrados na pergunta: {urls}")
     link_contents = []
+    
     for url in urls:
-        content = fetch_url_content(url)
+        content = None
+        # Roteamento baseado no domínio da URL
+        if "drive.google.com" in url:
+            logger.info(f"Detectado link do Google Drive. Usando o loader apropriado: {url}")
+            content = fetch_google_drive_content(url)
+        else:
+            logger.info(f"Detectado link da web padrão. Usando o fetcher padrão: {url}")
+            content = fetch_url_content(url)
+            
         if content:
             link_contents.append(f"**Conteúdo de {url}:**\n{content}")
         else:
             link_contents.append(f"**Link {url}:** Não foi possível acessar o conteúdo")
+            
     return "\n\n".join(link_contents) if link_contents else ""
 
 
