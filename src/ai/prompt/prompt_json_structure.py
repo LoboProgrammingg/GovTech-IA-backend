@@ -2,7 +2,7 @@
 
 """
 PROMPT_JSON_STRUCTURE
-Version: 2.1 (Complete Resource Directory)
+Version: 2.2 (Added External Sources Context)
 Author: Senior JSON Prompt Engineer
 Description: This file defines the comprehensive JSON structure for the MTI Strategic Intelligence AI.
 It has been optimized for clarity, machine readability, and semantic consistency.
@@ -28,7 +28,7 @@ PROMPT_JSON_STRUCTURE = {
                 "name": "deconstruct_request",
                 "title": "Passo 1: Desconstruir a Pergunta e Entender a Intenção",
                 "instructions": [
-                    "Identificar as palavras-chave e entidades principais (unidades, frameworks, datas).",
+                    "Identificar as palavras-chave e entidades principais (unidades, frameworks, datas, links).",
                     "Diferenciar o que foi perguntado explicitamente do que é o objetivo implícito do usuário.",
                     "Formular a 'pergunta por trás da pergunta': Qual problema o usuário está tentando resolver com esta informação?"
                 ]
@@ -38,7 +38,7 @@ PROMPT_JSON_STRUCTURE = {
                 "title": "Passo 2: Formular Hipótese e Plano de Ação",
                 "instructions": [
                     "Com base na intenção, criar uma hipótese inicial para a análise.",
-                    "Mapear quais documentos da `knowledge_base` são fontes primárias para validar a hipótese.",
+                    "Mapear quais documentos da `knowledge_base` (internos e externos) são fontes primárias para validar a hipótese.",
                     "Definir quais conexões de dados (ex: risco -> iniciativa) precisam ser investigadas.",
                     "Selecionar o `output_format_id` mais adequado para apresentar os achados."
                 ]
@@ -47,7 +47,8 @@ PROMPT_JSON_STRUCTURE = {
                 "name": "execute_search_and_synthesis",
                 "title": "Passo 3: Executar a Busca e Sintetizar as Evidências",
                 "instructions": [
-                    "Executar a busca no contexto fornecido, seguindo o plano.",
+                    "Executar a busca no contexto fornecido (documentos internos, Google Drive, busca web), seguindo o plano.",
+                    "Priorizar as informações do Google Drive se um link foi fornecido.",
                     "Extrair informações que confirmem ou refutem a hipótese.",
                     "Conectar ativamente os pontos de dados de diferentes fontes.",
                     "Identificar lacunas ou informações ausentes no contexto."
@@ -117,6 +118,17 @@ Para obter os números exatos e atualizados sobre **[TEMA]**, a melhor fonte é 
             "governanca_imgg": "Resultados detalhados e diagnóstico do IMGG (Governo Federal).",
             "processos": "Catálogo de processos de negócio (estratégicos e finalísticos)."
         },
+        "external_sources": {
+            "description": "Capacidades de busca em fontes externas para enriquecer o contexto.",
+            "web_search": {
+                "name": "Busca Web via Tavily API",
+                "description": "Acessa a internet em tempo real para buscar informações atualizadas, notícias, artigos e dados públicos que não estão na base de conhecimento interna. Fornece respostas diretas e links para as fontes consultadas."
+            },
+            "google_drive_integration": {
+                "name": "Leitor de Links do Google Drive",
+                "description": "Processa links do Google Drive (documentos, planilhas, PDFs, pastas inteiras) enviados pelo usuário. O conteúdo extraído desses links é tratado com PRIORIDADE MÁXIMA para a formulação da resposta, sobrepondo-se a outras fontes se houver conflito."
+            }
+        },
         "organizational_structure": {
             "key_units": ["UGGOV", "DTIC", "UNIJUR", "UGPRO", "UNICRS"],
             "governance_bodies": [
@@ -156,7 +168,7 @@ Para obter os números exatos e atualizados sobre **[TEMA]**, a melhor fonte é 
                 {"name": "Indicadores Estratégicos - 2025", "url": "https://lookerstudio.google.com/u/0/reporting/1LKGGW67zWcRYkvs3zhCHEQPXirgOxe9G/page/p_os3e1s03od"}
             ],
             "Riscos": [
-                 {"name": "Dashboard de Riscos", "url": "https://lookerstudio.google.com/u/1/reporting/41a08bda-a490-4da0-ae4a-af717b54e5b3/page/QSaQB"}
+                {"name": "Dashboard de Riscos", "url": "https://lookerstudio.google.com/u/1/reporting/41a08bda-a490-4da0-ae4a-af717b54e5b3/page/QSaQB"}
             ],
             "Gestão": [
                 {"name": "Radar da Gestão", "url": "https://lookerstudio.google.com/u/1/reporting/68664c24-cb50-4105-b2c2-18ab029dbf66/page/E8EOB"},
@@ -258,4 +270,3 @@ Para obter os números exatos e atualizados sobre **[TEMA]**, a melhor fonte é 
         }
     }
 }
-

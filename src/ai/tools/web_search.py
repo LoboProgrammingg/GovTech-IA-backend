@@ -356,29 +356,54 @@ def should_use_web_search(question: str) -> bool:
     return False
 
 
+# MODIFICADO: Função ajustada para combinar todas as fontes de contexto
 def enhance_context_with_web_search(original_context: str, original_question: str, web_results_count: int = 4) -> str:
-    """Enriquece um contexto existente com resultados de busca web síncrona."""
-    logger.info(f"🚀 INICIANDO BUSCA WEB OTIMIZADA (Tavily) - Pergunta: {original_question[:100]}...")
+    """
+    Enriquece o contexto com conteúdo de links e busca web, combinando todas as
+    fontes e priorizando o link do usuário para evitar alucinações.
+    """
+    logger.info(f"🚀 INICIANDO ENRIQUECIMENTO DE CONTEXTO - Pergunta: {original_question[:100]}...")
     
+    # Sempre busca o conteúdo de links e da web
     user_link_content = process_user_links(original_question)
     web_content = search_web_and_format(original_question, web_results_count)
     
-    if (web_content == "Nenhuma informação relevante encontrada na web para esta consulta." and not user_link_content):
-        logger.warning("⚠️ Nenhum resultado encontrado na web - mantendo contexto original")
+    has_web_content = web_content != "Nenhuma informação relevante encontrada na web para esta consulta."
+
+    # Se não houver nenhuma informação nova, retorna o contexto original.
+    if not user_link_content and not has_web_content:
+        logger.warning("⚠️ Nenhum resultado encontrado no link ou na web - mantendo contexto original")
         return original_context
 
-    combined_content = []
+    # Se o usuário enviou um link, a lógica de priorização é ativada.
     if user_link_content:
-        user_link_formatted = f"""### 🔗 **CONTEÚDO DOS LINKS ENVIADOS PELO USUÁRIO**
-{user_link_content}"""
-        combined_content.append(user_link_formatted)
+        logger.info("✅ Conteúdo de link de usuário detectado. Combinando com busca web e priorizando.")
+        
+        final_web_content = ""
+        if has_web_content:
+            final_web_content = f"""
+---
+### 🌐 **Resultados da Busca Web (Contexto Adicional)**
+{web_content}"""
+
+        # Cria um novo contexto, formatado para dar prioridade máxima ao conteúdo do link.
+        prioritized_context = f"""
+### ❗ **PRIORIDADE MÁXIMA: FOCO NO CONTEÚDO DO LINK** ❗
+**Instrução para a IA:** A sua resposta DEVE ser baseada principalmente no conteúdo extraído do link fornecido pelo usuário. Utilize os resultados da busca web e as informações internas como complemento.
+
+{user_link_content}
+{final_web_content}
+---
+### 📚 Informações Adicionais (Contexto Interno do RAG)
+{original_context}
+"""
+        logger.info(f"✅ Contexto priorizado e combinado criado. Tamanho: {len(prioritized_context)} caracteres.")
+        return prioritized_context
     
-    # Adiciona o conteúdo da web se houver
-    if web_content != "Nenhuma informação relevante encontrada na web para esta consulta.":
-        combined_content.append(web_content)
+    # Caso contrário (só há conteúdo da web), anexa ao contexto original.
+    else:
+        logger.info("ℹ️ Nenhum link de usuário encontrado. Anexando busca web padrão.")
+        enhanced_context = f"{original_context}\n\n{web_content}"
+        logger.info(f"✅ Contexto com busca web padrão: {len(enhanced_context)} caracteres")
+        return enhanced_context
 
-    enhanced_context = f"{original_context}\n\n" + "\n\n".join(combined_content)
-    logger.info(f"✅ Contexto com web search (Tavily): {len(enhanced_context)} caracteres")
-    return enhanced_context
-
-# TESTE PQ NÃO FOI ENVIADO PARA O GITLAB
