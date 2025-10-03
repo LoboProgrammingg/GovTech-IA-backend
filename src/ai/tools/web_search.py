@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 from tavily import TavilyClient
 
 # NOVO: Importações para o Google Drive
-from langchain_google_community.document_loaders import GoogleDriveLoader
+from langchain_community.document_loaders import GoogleDriveLoader
 
 from ..logging_config import get_tools_logger
 from .config import WebSearchConfig
