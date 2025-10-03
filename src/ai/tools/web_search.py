@@ -380,3 +380,5 @@ def enhance_context_with_web_search(original_context: str, original_question: st
     enhanced_context = f"{original_context}\n\n" + "\n\n".join(combined_content)
     logger.info(f"✅ Contexto com web search (Tavily): {len(enhanced_context)} caracteres")
     return enhanced_context
+
+# TESTE PQ NÃO FOI ENVIADO PARA O GITLAB
