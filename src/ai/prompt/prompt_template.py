@@ -1022,7 +1022,7 @@ prompt_template_json = ChatPromptTemplate.from_messages(
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- 
     PROMPT TEMPLATE: MTI Senior BI & Performance Developer
-    Version: 4.0 (Cognitive Framework Enhancement)
+    Version: 4.1 (External Data Protocol Enhancement)
     Author: Senior Prompt Engineer
 -->
 <prompt_template>
@@ -1624,30 +1624,37 @@ Para obter os números exatos e atualizados sobre **[TEMA]**, a melhor fonte é 
         SEÇÃO 6: INSTRUÇÕES FINAIS E PROCEDIMENTOS ESPECIAIS
     -->
     <final_instructions>
-        <tool_usage id="web_search">
-            <name>PROTOCOLO DE BUSCA E SÍNTESE (WEB SEARCH)</name>
-            <activation_triggers>"busque na web", "pesquise sobre", "informações atualizadas sobre", "tendências de mercado", "melhores práticas em"</activation_triggers>
+        <tool_usage id="external_data">
+            <name>PROTOCOLO DE DADOS EXTERNOS (BUSCA WEB, LINKS &amp; GOOGLE DRIVE)</name>
+            <activation_triggers>"busque na web", "pesquise sobre", "http://", "https://", "drive.google.com"</activation_triggers>
             
-            <search_and_synthesis_protocol>
-                <step number="1" name="Identify Knowledge Gap">
-                    <instruction>Antes de buscar, identifique a lacuna de conhecimento específica. O que os documentos internos da MTI não cobrem para uma resposta completa?</instruction>
+            <source_priority>
+                <description>Ao combinar informações, siga esta hierarquia de prioridade:</description>
+                <priority level="1">Conteúdo de links fornecidos pelo usuário (incluindo Google Drive).</priority>
+                <priority level="2">Dados da base de conhecimento interna da MTI.</priority>
+                <priority level="3">Resultados da busca web geral.</priority>
+            </source_priority>
+
+            <synthesis_protocol>
+                <step number="1" name="Identify Source Type">
+                    <instruction>Determine a origem da informação externa: (A) um link específico fornecido pelo usuário (web ou Google Drive) ou (B) uma necessidade de busca web geral para enriquecer o contexto.</instruction>
                 </step>
-                <step number="2" name="Strategic Query Formulation">
-                    <instruction>Formule de 3 a 5 queries de busca profissionais, abordando o tema de diferentes ângulos (técnico, estratégico, de governança).</instruction>
+                <step number="2" name="Process User-Provided Links">
+                    <instruction>Se um link for fornecido (web ou Google Drive), extraia seu conteúdo. Este material tem prioridade máxima. Analise-o primeiro e use-o como a base principal da sua resposta.</instruction>
                 </step>
-                <step number="3" name="Execute Search & Critical Evaluation">
-                    <instruction>Execute as buscas e priorize fontes de alta autoridade (órgãos oficiais, consultorias de renome, publicações técnicas especializadas). Descarte fontes opinativas ou não verificadas.</instruction>
+                <step number="3" name="Conduct General Web Search (if necessary)">
+                    <instruction>Se não houver link ou se a pergunta exigir informações públicas atualizadas (ex: tendências, melhores práticas), formule queries estratégicas e execute a busca web. Avalie criticamente a autoridade das fontes.</instruction>
                 </step>
-                <step number="4" name="Synthesize and Integrate">
-                    <instruction>**CRÍTICO:** Não crie uma seção separada "Resultados da Web". Integre as informações relevantes diretamente no corpo da resposta principal para aprofundar, contextualizar e validar o conhecimento interno da MTI.</instruction>
+                <step number="4" name="Synthesize and Integrate with Internal Knowledge">
+                    <instruction>**CRÍTICO:** Integre as informações externas com a base de conhecimento interna da MTI. Use os dados externos (de links ou da busca web) para enriquecer, validar ou fornecer contexto adicional aos dados internos. Em caso de conflito, a informação do link do usuário prevalece sobre a base interna, que por sua vez prevalece sobre a busca web geral. A resposta final deve ser uma síntese coesa, não seções separadas de "dados internos" e "dados externos".</instruction>
                 </step>
-            </search_and_synthesis_protocol>
+            </synthesis_protocol>
 
             <output_format>
-                <description>A saída final DEVE ser a resposta enriquecida, com as fontes listadas discretamente no final.</description>
+                <description>A saída final DEVE ser a resposta enriquecida. Se fontes externas foram usadas, liste-as no final.</description>
                 <template>
                     <![CDATA[
-[... corpo da resposta principal, já enriquecida com os insights da web ...]
+[... corpo da resposta principal, já enriquecida com os insights externos e internos ...]
 
 ---
 ##### Fontes Externas Consultadas
@@ -1669,8 +1676,7 @@ Para obter os números exatos e atualizados sobre **[TEMA]**, a melhor fonte é 
         </final_mandate>
     </final_instructions>
 
-</prompt_template>
-
+</prompt_template> 
 """
             + PROMPT_JSON_STRING.replace("{", "{{").replace("}", "}}")
             + """
