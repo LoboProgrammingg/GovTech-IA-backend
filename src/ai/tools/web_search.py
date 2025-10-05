@@ -115,7 +115,6 @@ def fetch_url_content(url: str, timeout: int = 10) -> Optional[str]:
         return None
 
 
-# MODIFICADO: Esta função agora delega para o handler correto
 def process_user_links(question: str) -> str:
     """
     Processa links na pergunta do usuário, roteando para o handler apropriado
@@ -130,7 +129,6 @@ def process_user_links(question: str) -> str:
     
     for url in urls:
         content = None
-        # Roteamento baseado no domínio da URL
         if "drive.google.com" in url:
             logger.info(f"Detectado link do Google Drive. Usando o loader apropriado: {url}")
             content = fetch_google_drive_content(url)
@@ -170,7 +168,7 @@ class WebSearchTool:
         else:
             self.client = TavilyClient(api_key=self.api_key)
 
-    def search_with_tavily(self, query: str, num_results: int = 5) -> List[WebSearchResult]:
+    def search_with_tavily(self, query: str, num_results: int = 8) -> List[WebSearchResult]:
         """Executa uma busca síncrona otimizada usando a API do Tavily com cache."""
         if not self.client:
             logger.warning("Cliente Tavily não inicializado. Pulando busca.")
@@ -217,7 +215,7 @@ class WebSearchTool:
             logger.error(f"❌ Erro inesperado na busca Tavily: {e}")
             return []
 
-    async def async_search_with_tavily(self, query: str, num_results: int = 5) -> List[WebSearchResult]:
+    async def async_search_with_tavily(self, query: str, num_results: int = 8) -> List[WebSearchResult]:
         """Executa uma busca assíncrona otimizada usando a API do Tavily com cache."""
         if not self.client:
             logger.warning("Cliente Tavily não inicializado. Pulando busca.")
@@ -266,10 +264,10 @@ class WebSearchTool:
 
     def search(self, query: str, num_results: int = None, provider: str = None) -> List[WebSearchResult]:
         """Método principal de busca síncrona, focado em Tavily."""
-        num_results = num_results or self.config.get("num_results", 5)
+        num_results = num_results or self.config.get("num_results", 8)
         return self.search_with_tavily(query, num_results)
 
-    def format_results_for_context(self, results: List[WebSearchResult]) -> str:
+    def format_results_for_context(self, results: List[WebSearchResult], num_results_to_format: int = 8) -> str:
         """Formata os resultados do Tavily para serem injetados no contexto da IA."""
         if not results:
             return "Nenhuma informação relevante encontrada na web para esta consulta."
@@ -282,7 +280,7 @@ class WebSearchTool:
 """
             results.pop(0)
 
-        for i, result in enumerate(results[:4], 1):
+        for i, result in enumerate(results[:num_results_to_format], 1):
             source_icon = "🔗"
             source_type = "Fonte"
             url_lower = result.url.lower()
@@ -293,7 +291,7 @@ class WebSearchTool:
                 source_icon = "📋"
                 source_type = "Fonte Especializada"
 
-            limited_content = (result.snippet[:500] + "..." if len(result.snippet) > 500 else result.snippet)
+            limited_content = (result.snippet[:2000] + "..." if len(result.snippet) > 2000 else result.snippet)
             sources_section.append(
                 f"**{source_icon} {source_type} {i}:** {result.title}\n"
                 f"**🌐 URL:** {result.url}\n"
@@ -324,18 +322,18 @@ def create_web_search_tool() -> WebSearchTool:
     return WebSearchTool()
 
 
-def search_web_and_format(query: str, num_results: int = None) -> str:
+def search_web_and_format(query: str, num_results: int = 8) -> str:
     """Função de alto nível síncrona que busca na web e formata o resultado."""
     tool = create_web_search_tool()
     results = tool.search(query, num_results)
-    return tool.format_results_for_context(results)
+    return tool.format_results_for_context(results, num_results_to_format=num_results)
 
 
-async def async_search_web_and_format(query: str, num_results: int = None) -> str:
+async def async_search_web_and_format(query: str, num_results: int = 8) -> str:
     """Função de alto nível assíncrona que busca na web e formata o resultado."""
     tool = create_web_search_tool()
     results = await tool.async_search_with_tavily(query, num_results)
-    return tool.format_results_for_context(results)
+    return tool.format_results_for_context(results, num_results_to_format=num_results)
 
 
 def should_use_web_search(question: str) -> bool:
@@ -356,26 +354,22 @@ def should_use_web_search(question: str) -> bool:
     return False
 
 
-# MODIFICADO: Função ajustada para combinar todas as fontes de contexto
-def enhance_context_with_web_search(original_context: str, original_question: str, web_results_count: int = 4) -> str:
+def enhance_context_with_web_search(original_context: str, original_question: str, web_results_count: int = 8) -> str:
     """
     Enriquece o contexto com conteúdo de links e busca web, combinando todas as
     fontes e priorizando o link do usuário para evitar alucinações.
     """
     logger.info(f"🚀 INICIANDO ENRIQUECIMENTO DE CONTEXTO - Pergunta: {original_question[:100]}...")
     
-    # Sempre busca o conteúdo de links e da web
     user_link_content = process_user_links(original_question)
     web_content = search_web_and_format(original_question, web_results_count)
     
     has_web_content = web_content != "Nenhuma informação relevante encontrada na web para esta consulta."
 
-    # Se não houver nenhuma informação nova, retorna o contexto original.
     if not user_link_content and not has_web_content:
         logger.warning("⚠️ Nenhum resultado encontrado no link ou na web - mantendo contexto original")
         return original_context
 
-    # Se o usuário enviou um link, a lógica de priorização é ativada.
     if user_link_content:
         logger.info("✅ Conteúdo de link de usuário detectado. Combinando com busca web e priorizando.")
         
@@ -386,7 +380,6 @@ def enhance_context_with_web_search(original_context: str, original_question: st
 ### 🌐 **Resultados da Busca Web (Contexto Adicional)**
 {web_content}"""
 
-        # Cria um novo contexto, formatado para dar prioridade máxima ao conteúdo do link.
         prioritized_context = f"""
 ### ❗ **PRIORIDADE MÁXIMA: FOCO NO CONTEÚDO DO LINK** ❗
 **Instrução para a IA:** A sua resposta DEVE ser baseada principalmente no conteúdo extraído do link fornecido pelo usuário. Utilize os resultados da busca web e as informações internas como complemento.
@@ -400,10 +393,8 @@ def enhance_context_with_web_search(original_context: str, original_question: st
         logger.info(f"✅ Contexto priorizado e combinado criado. Tamanho: {len(prioritized_context)} caracteres.")
         return prioritized_context
     
-    # Caso contrário (só há conteúdo da web), anexa ao contexto original.
     else:
         logger.info("ℹ️ Nenhum link de usuário encontrado. Anexando busca web padrão.")
         enhanced_context = f"{original_context}\n\n{web_content}"
         logger.info(f"✅ Contexto com busca web padrão: {len(enhanced_context)} caracteres")
         return enhanced_context
-
