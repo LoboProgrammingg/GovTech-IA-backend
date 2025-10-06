@@ -18,10 +18,7 @@ from .config import WebSearchConfig
 load_dotenv()
 logger = get_tools_logger()
 
-# ==============================================================================
-# Cache para o conteúdo de URLs individuais
-# ==============================================================================
-url_content_cache = TTLCache(maxsize=128, ttl=600)
+url_content_cache = TTLCache(maxsize=128, ttl=3600)
 
 
 def extract_urls_from_text(text: str) -> List[str]:
@@ -30,11 +27,11 @@ def extract_urls_from_text(text: str) -> List[str]:
     return re.findall(url_pattern, text)
 
 
-# NOVO: Função dedicada para carregar conteúdo do Google Drive
-# ==============================================================================
 def fetch_google_drive_content(url: str) -> Optional[str]:
     """
     Busca o conteúdo de uma URL do Google Drive (arquivo ou pasta) usando LangChain.
+    - Se a URL for de um arquivo, busca apenas esse arquivo.
+    - Se a URL for de uma pasta, busca recursivamente todos os arquivos dentro dela.
     """
     if url in url_content_cache:
         logger.info(f"CACHE HIT (Google Drive): Retornando do cache para {url}")
@@ -42,7 +39,6 @@ def fetch_google_drive_content(url: str) -> Optional[str]:
 
     logger.info(f"CACHE MISS (Google Drive): Acessando conteúdo de {url}")
     try:
-        # Extrai o ID do arquivo ou pasta da URL
         match = re.search(r'(?:folders|file/d)/([^/?]+)', url)
         if not match:
             logger.error(f"❌ URL do Google Drive inválida ou formato não suportado: {url}")
@@ -50,12 +46,17 @@ def fetch_google_drive_content(url: str) -> Optional[str]:
         
         target_id = match.group(1)
         
-        # A autenticação é gerenciada automaticamente pela variável de ambiente
-        # GOOGLE_APPLICATION_CREDENTIALS que aponta para o seu arquivo .json.
+        is_folder = "folders" in url
+        if is_folder:
+            logger.info(f"🔗 Detectado link de PASTA. A busca será recursiva.")
+            recursive_search = True
+        else:
+            logger.info(f"📄 Detectado link de ARQUIVO. A busca será direta (não recursiva).")
+            recursive_search = False
+
         loader = GoogleDriveLoader(
             ids=[target_id],
-            # recursive=True permite que o loader entre em subpastas se o link for de uma pasta.
-            recursive=True,
+            recursive=recursive_search,
         )
 
         logger.info(f"Carregando documentos do Drive com ID: {target_id}...")
@@ -65,7 +66,6 @@ def fetch_google_drive_content(url: str) -> Optional[str]:
             logger.warning(f"⚠️ Nenhum documento encontrado ou acessível em {url}. Verifique o compartilhamento.")
             return "Nenhum conteúdo encontrado. Verifique se o link está correto e se foi compartilhado com o e-mail da conta de serviço."
 
-        # Concatena o conteúdo de todos os documentos encontrados, formatando-os.
         content_parts = []
         for doc in docs:
             source_name = doc.metadata.get("source", "Origem desconhecida").split('/')[-1]
@@ -73,15 +73,13 @@ def fetch_google_drive_content(url: str) -> Optional[str]:
         
         content = "\n\n--- FIM DO DOCUMENTO ---\n\n".join(content_parts)
         
-        # Limita o tamanho e armazena o resultado no cache
-        limited_content = content[:20000] # Limite maior para documentos internos
+        limited_content = content[:20000]
         url_content_cache[url] = limited_content
         logger.info(f"✅ Conteúdo de {len(docs)} arquivo(s) do Google Drive carregado com sucesso.")
         return limited_content
 
     except Exception as e:
         logger.error(f"❌ Erro ao buscar conteúdo do Google Drive {url}: {e}")
-        # Armazena None no cache para evitar novas tentativas
         url_content_cache[url] = None
         return f"Não foi possível acessar o conteúdo do Google Drive. Detalhe do Erro: {e}"
 
@@ -314,9 +312,6 @@ class WebSearchTool:
         )
         return "\n".join(filter(None, final_output))
 
-# ==============================================================================
-# Funções de alto nível que utilizam a ferramenta
-# ==============================================================================
 def create_web_search_tool() -> WebSearchTool:
     """Cria uma instância da ferramenta de busca web."""
     return WebSearchTool()
