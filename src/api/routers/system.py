@@ -1,11 +1,11 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 
 from ...core.security import get_current_user
-from ...data.vectorstore.ingestion import (
+from ...vectors.vectorstore.ingestion import (
     process_and_ingest_documents,
     process_and_ingest_documents_force,
 )
-from ...data.vectorstore.vectorstore_handler import list_available_vectorstores
+from ...vectors.vectorstore.vectorstore_handler import list_available_vectorstores
 from ..dependencies import get_pipeline_multi_vs
 from ..logging_config import get_system_logger
 from ..schemas.system import ReindexResponse
@@ -98,7 +98,7 @@ async def get_vectorstore_status(current_user: dict = Depends(get_current_user))
 
         for collection_name in available_collections:
             try:
-                from ...data.vectorstore.vectorstore_handler import load_vectorstore
+                from ...vectors.vectorstore.vectorstore_handler import load_vectorstore
 
                 vectorstore = load_vectorstore(f"collection_{collection_name}")
 
@@ -133,7 +133,7 @@ async def get_vectorstore_status(current_user: dict = Depends(get_current_user))
                 }
 
         try:
-            from ...data.vectorstore.vectorstore_handler import embeddings
+            from ...vectors.vectorstore.vectorstore_handler import embeddings
 
             embedding_status = "active" if embeddings else "not_loaded"
         except Exception as e:
