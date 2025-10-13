@@ -29,9 +29,9 @@ def extract_urls_from_text(text: str) -> List[str]:
 
 def fetch_google_drive_content(url: str) -> Optional[str]:
     """
-    Busca o conteúdo de uma URL do Google Drive (arquivo ou pasta) usando LangChain.
-    - Se a URL for de um arquivo, busca apenas esse arquivo.
-    - Se a URL for de uma pasta, busca recursivamente todos os arquivos dentro dela.
+    Busca o conteúdo de uma URL do Google Drive (arquivo или pasta) usando LangChain.
+    Primeiro, tenta a autenticação via GOOGLE_APPLICATION_CREDENTIALS.
+    Se falhar, usa um arquivo de fallback em 'config/ai/agent-leitor-drive.json'.
     """
     if url in url_content_cache:
         logger.info(f"CACHE HIT (Google Drive): Retornando do cache para {url}")
@@ -39,25 +39,45 @@ def fetch_google_drive_content(url: str) -> Optional[str]:
 
     logger.info(f"CACHE MISS (Google Drive): Acessando conteúdo de {url}")
     try:
-        match = re.search(r'(?:folders|file/d)/([^/?]+)', url)
+        match = re.search(r'/(?:folders|file/d)/([a-zA-Z0-9_-]+)', url)
+        
         if not match:
-            logger.error(f"❌ URL do Google Drive inválida ou formato não suportado: {url}")
-            return None
+            logger.error(f"❌ Não foi possível extrair um ID de arquivo/pasta da URL: {url}")
+            return "Formato de URL do Google Drive inválido. Use o link completo do arquivo ou da pasta."
         
         target_id = match.group(1)
+        logger.info(f"🔎 ID extraído da URL: {target_id}")
+                
+        credentials_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
         
+        if credentials_path:
+            logger.info("✅ Credenciais encontradas via variável de ambiente 'GOOGLE_APPLICATION_CREDENTIALS'.")
+        else:
+            logger.warning("⚠️ Variável 'GOOGLE_APPLICATION_CREDENTIALS' não encontrada. Tentando fallback...")
+            fallback_path = "config/ai/agent-leitor-drive.json"
+            
+            if os.path.exists(fallback_path):
+                credentials_path = fallback_path
+                logger.info(f"✅ Credencial de fallback encontrada e carregada de: {credentials_path}")
+            else:
+                logger.error("❌ Credenciais não encontradas na variável de ambiente nem no caminho de fallback.")
+                return "Erro de configuração: As credenciais do Google não foram encontradas no ambiente."
+
         is_folder = "folders" in url
         if is_folder:
             logger.info(f"🔗 Detectado link de PASTA. A busca será recursiva.")
-            recursive_search = True
+            loader = GoogleDriveLoader(
+                folder_id=target_id,
+                recursive=True,
+                service_account_key=credentials_path 
+            )
         else:
             logger.info(f"📄 Detectado link de ARQUIVO. A busca será direta (não recursiva).")
-            recursive_search = False
-
-        loader = GoogleDriveLoader(
-            ids=[target_id],
-            recursive=recursive_search,
-        )
+            loader = GoogleDriveLoader(
+                document_ids=[target_id],
+                recursive=False,
+                service_account_key=credentials_path
+            )
 
         logger.info(f"Carregando documentos do Drive com ID: {target_id}...")
         docs = loader.load()
@@ -73,15 +93,15 @@ def fetch_google_drive_content(url: str) -> Optional[str]:
         
         content = "\n\n--- FIM DO DOCUMENTO ---\n\n".join(content_parts)
         
-        limited_content = content[:20000]
+        limited_content = content[:20000] 
         url_content_cache[url] = limited_content
         logger.info(f"✅ Conteúdo de {len(docs)} arquivo(s) do Google Drive carregado com sucesso.")
         return limited_content
 
     except Exception as e:
-        logger.error(f"❌ Erro ao buscar conteúdo do Google Drive {url}: {e}")
+        logger.error(f"❌ Erro ao buscar conteúdo do Google Drive {url}: {e}", exc_info=True)
         url_content_cache[url] = None
-        return f"Não foi possível acessar o conteúdo do Google Drive. Detalhe do Erro: {e}"
+        return f"Não foi possível acessar o conteúdo do Google Drive. Verifique as permissões de compartilhamento e a validade das credenciais. Detalhe do Erro: {e}"
 
 
 def fetch_url_content(url: str, timeout: int = 10) -> Optional[str]:

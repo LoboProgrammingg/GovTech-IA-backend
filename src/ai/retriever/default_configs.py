@@ -1,4 +1,4 @@
-from ...data.vectorstore.vectorstore_handler import (
+from ...vectors.vectorstore.vectorstore_handler import (
     get_colaborador_vectorstore,
     get_diagnostico_iesgo_vectorstore,
     get_diagnostico_imgg_vectorstore,
