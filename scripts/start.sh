@@ -177,7 +177,7 @@ import os
 sys.path.append('/app')
 
 try:
-    from src.data.vectorstore.ingestion import process_and_ingest_documents
+    from src.vectors.vectorstore.ingestion import process_and_ingest_documents
     result = process_and_ingest_documents()
     print('✅ Vetores criados com sucesso')
     print(f'📊 Resultado: {result}')
