@@ -10,7 +10,7 @@ from ...ai.tools.config import ReflectionConfig, WebSearchConfig
 from ...ai.tools.reflection import create_reflection_tool
 from ...ai.tools.web_search import async_search_web_and_format
 from ...core.security import get_current_user
-from ..logging_config import get_tools_logger
+from src.api.logging_config import get_tools_logger
 
 load_dotenv()
 

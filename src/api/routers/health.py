@@ -1,7 +1,8 @@
 from fastapi import APIRouter
 
 from ...core.config import get_settings
-from ..logging_config import get_router_logger
+from src.api.logging_config import get_router_logger
+
 from ..utils.responses import success_response
 
 logger = get_router_logger()

@@ -7,7 +7,7 @@ from ...ai.pipeline.stream import get_response_stream
 from ...ai.retriever.retrievers import get_retriever_for_section
 from ...ai.retriever.section import Section
 from ...core.security import get_current_user
-from ..logging_config import get_chat_logger
+from src.api.logging_config import get_chat_logger
 from ..schemas.chat import ChatRequest, ChatResponse
 
 load_dotenv()

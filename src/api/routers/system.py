@@ -7,7 +7,7 @@ from ...vectors.vectorstore.ingestion import (
 )
 from ...vectors.vectorstore.vectorstore_handler import list_available_vectorstores
 from ..dependencies import get_pipeline_multi_vs
-from ..logging_config import get_system_logger
+from src.api.logging_config import get_system_logger
 from ..schemas.system import ReindexResponse
 
 logger = get_system_logger()

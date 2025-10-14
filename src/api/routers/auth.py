@@ -5,7 +5,7 @@ from fastapi import APIRouter, Header, HTTPException, status
 from pydantic import BaseModel, Field
 
 from ...core.config import get_settings
-from ..logging_config import get_auth_logger
+from src.api.logging_config import get_auth_logger
 
 logger = get_auth_logger()
 settings = get_settings()

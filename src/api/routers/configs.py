@@ -4,7 +4,7 @@ from ...ai.retriever import config_manager
 from ...ai.retriever.retrievers import clear_retriever_cache
 from ...ai.retriever.section import Section
 from ...core.security import get_current_user
-from ..logging_config import get_configs_logger
+from src.api.logging_config import get_configs_logger
 from ..schemas.configs import (
     ConfigResponse,
     ConfigsListResponse,

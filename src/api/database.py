@@ -5,7 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import NullPool
 
 from ..core.config import get_settings
-from .logging_config import get_database_logger
+from src.api.logging_config import get_database_logger
+
 
 logger = get_database_logger()
 

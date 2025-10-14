@@ -4,7 +4,8 @@ from fastapi import APIRouter, Body, Depends, HTTPException, status
 
 from ...core.config import get_settings
 from ...core.security import get_current_user
-from ..logging_config import get_documents_logger
+from src.api.logging_config import get_documents_logger
+
 from ..schemas.document import Document, DocumentListResponse
 
 logger = get_documents_logger()
