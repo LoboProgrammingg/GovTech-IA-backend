@@ -3,7 +3,7 @@ from typing import Any, Optional
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from .logging_config import get_responses_logger
+from src.api.logging_config import get_responses_logger
 
 logger = get_responses_logger()
 

@@ -11,7 +11,7 @@ from sqlalchemy import text
 
 from ..core.config import settings
 from .database import get_db_session
-from .logging_config import get_main_logger
+from src.api.logging_config import get_main_logger
 from .routers import (
     chat,
     configs,

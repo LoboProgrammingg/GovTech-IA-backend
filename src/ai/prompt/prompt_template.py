@@ -1653,7 +1653,7 @@ A unidade contribui diretamente para os seguintes objetivos estratégicos:
 # ⛓️ **Análise da Cadeia de Valor de Processos da MTI**
 
 > A Cadeia de Valor da MTI organiza os processos da empresa em três categorias fundamentais, que garantem o alinhamento estratégico, a entrega de valor ao cliente e o suporte necessário às operações.
-
+A 
 ---
 
 ### 🎯 **Processos Estratégicos**

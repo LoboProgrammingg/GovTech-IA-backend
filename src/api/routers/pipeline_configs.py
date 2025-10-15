@@ -9,7 +9,8 @@ from ...ai.pipeline.config_manager import (
 )
 from ...core.security import get_current_user
 from ..database import get_db
-from ..logging_config import get_pipeline_configs_logger
+from src.api.logging_config import get_pipeline_configs_logger
+
 from ..models import PipelineConfig
 from ..schemas.pipeline import (
     PipelineConfigCreate,
